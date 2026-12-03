@@ -64,7 +64,7 @@
               v-model="form[f.key]"
               :label="fieldLabel(f)"
               label-placement="stacked"
-              :type="f.type"
+              :type="inputType(f)"
               :inputmode="f.type === 'number' ? 'decimal' : undefined"
             />
           </ion-item>
@@ -193,6 +193,8 @@ const articleChoisi = () => (props.entity === 'depenses_personnelles' ? pick.val
 watch(() => props.isOpen, (open) => open && init(), { immediate: true })
 
 const visibleFields = computed(() => def.value.fields.filter((f) => !f.showIf || f.showIf(form)))
+/** Type HTML du champ de saisie (les images et listes ont leurs propres composants). */
+const inputType = (f: Field): 'text' | 'number' | 'date' => (f.type === 'number' || f.type === 'date' ? f.type : 'text')
 const isImage = (f: Field) => f.type === 'image' || f.type === 'images'
 const mainFields = computed(() => visibleFields.value.filter((f) => !isImage(f)))
 const imageFields = computed(() => visibleFields.value.filter(isImage))
