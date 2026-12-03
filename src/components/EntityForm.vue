@@ -11,18 +11,13 @@
 
     <ion-content class="ion-padding">
       <!-- Dépense personnelle : repartir d'un article du catalogue (désignation, catégorie et prix). -->
-      <ion-item v-if="entity === 'depenses_personnelles' && !row">
-        <ion-select
-          v-model="pick"
-          label="Choisir un article existant"
-          label-placement="stacked"
-          :interface="articlesTries.length > 8 ? 'modal' : 'popover'"
-          placeholder="Facultatif"
-        >
-          <ion-select-option value="">Aucun, saisir à la main</ion-select-option>
-          <ion-select-option v-for="a in articlesTries" :key="a.uuid" :value="a.uuid">{{ a.nom }}</ion-select-option>
-        </ion-select>
-      </ion-item>
+      <ref-picker
+        v-if="entity === 'depenses_personnelles' && !row"
+        v-model="pick"
+        label="Choisir un article existant"
+        :options="articleOptions"
+        placeholder="Facultatif : sinon, saisir à la main"
+      />
 
       <template v-for="f in visibleFields" :key="f.key">
         <image-picker
@@ -32,27 +27,24 @@
           :multiple="f.type === 'images'"
         />
 
-        <ion-item v-else-if="f.type === 'ref'">
-          <ion-select
+        <div v-else-if="f.type === 'ref'" class="ref-row">
+          <ref-picker
             v-model="form[f.key]"
+            class="ref-picker"
             :label="fieldLabel(f)"
-            label-placement="stacked"
-            :interface="refOptions(f).length > 8 ? 'modal' : 'popover'"
+            :options="refOptions(f)"
+            :required="f.required"
             :placeholder="f.required ? 'Choisir' : 'Aucun'"
-          >
-            <ion-select-option v-if="!f.required" value="">Aucun</ion-select-option>
-            <ion-select-option v-for="o in refOptions(f)" :key="o.uuid" :value="o.uuid">{{ o.label }}</ion-select-option>
-          </ion-select>
+          />
           <ion-button
             v-if="f.quickAdd && canCreate(f.ref!)"
-            slot="end"
             fill="clear"
             :aria-label="`Nouveau : ${entityByKey(f.ref!).title}`"
             @click="openQuick(f)"
           >
             <ion-icon slot="icon-only" :icon="addCircleOutline" />
           </ion-button>
-        </ion-item>
+        </div>
 
         <ion-item v-else-if="f.type === 'select'">
           <ion-select v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" interface="popover">
@@ -121,6 +113,7 @@ import {
 } from '@ionic/vue'
 import { addCircleOutline, copyOutline } from 'ionicons/icons'
 import ImagePicker from './ImagePicker.vue'
+import RefPicker, { type PickerOption } from './RefPicker.vue'
 import { entityByKey, type EntityKey, type Field, type Row } from '../services/entities'
 import { add, duplicate, lookup, update, visible } from '../services/store'
 import { canCreate } from '../services/permissions'
@@ -145,14 +138,16 @@ const emit = defineEmits<{
 const def = computed(() => entityByKey(props.entity))
 
 /** Éléments liés proposés par un champ, triés par ordre alphabétique. */
-const refOptions = (f: Field) =>
-  sortByLabel(
-    visible(f.ref!).map((o) => ({ uuid: o.uuid, label: entityByKey(f.ref!).label(o, lookup) })),
+const refOptions = (f: Field): PickerOption[] => {
+  const target = entityByKey(f.ref!)
+  return sortByLabel(
+    visible(f.ref!).map((o) => ({ uuid: o.uuid, label: target.label(o, lookup), sub: target.subtitle?.(o, lookup) || undefined })),
     (o) => o.label,
   )
+}
 const fieldLabel = (f: Field) => f.labelFor?.(form) ?? f.label
 const sortedOptions = (f: Field) => sortByLabel(f.options ?? [], (o) => o.label)
-const articlesTries = computed(() => sortByLabel(visible('articles'), (a) => String(a.nom ?? '')))
+const articleOptions = computed(() => refOptions({ key: 'article_uuid', label: '', type: 'ref', ref: 'articles' }))
 const form = reactive<Record<string, any>>({})
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -304,6 +299,14 @@ function onQuickSaved(uuid: string) {
 </script>
 
 <style scoped>
+.ref-row {
+  display: flex;
+  align-items: center;
+}
+.ref-picker {
+  flex: 1;
+  min-width: 0;
+}
 .footer-actions {
   display: flex;
   flex-direction: column;

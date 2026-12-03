@@ -55,7 +55,7 @@
       </ion-note>
 
       <ion-list v-if="rows.length" inset>
-        <ion-item-sliding v-for="row in rows" :key="row.uuid">
+        <ion-item-sliding v-for="row in shownRows" :key="row.uuid">
           <ion-item-options v-if="entity === 'emprunts' && canEdit(entity, row)" side="start">
             <ion-item-option color="success" @click="toggleRepaid(row, $event)">
               <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
@@ -111,6 +111,11 @@
         </ion-button>
       </div>
 
+      <!-- Affichage progressif : 40 lignes à la fois, la suite se charge en défilant. -->
+      <ion-infinite-scroll :disabled="shownRows.length >= rows.length" threshold="300px" @ion-infinite="onInfinite">
+        <ion-infinite-scroll-content />
+      </ion-infinite-scroll>
+
       <ion-note v-if="!canCreate(entity)" class="ion-padding ion-text-center" style="display: block">
         Votre rôle (lecteur) permet seulement de consulter les données communes.
       </ion-note>
@@ -133,11 +138,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonBackButton, IonContent, IonList,
   IonItem, IonLabel, IonIcon, IonNote, IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption,
-  IonSegment, IonSegmentButton, IonSearchbar, IonRefresher, IonRefresherContent, toastController,
+  IonSegment, IonSegmentButton, IonSearchbar, IonRefresher, IonRefresherContent, IonInfiniteScroll, IonInfiniteScrollContent, toastController,
 } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import {
@@ -206,6 +211,17 @@ const rows = computed(() => {
   const q = normalize(query.value.trim())
   return q ? all.filter((r) => normalize(searchText(r)).includes(q)) : all
 })
+
+// --- Affichage progressif : on ne dessine que les premières lignes, la suite arrive au défilement
+const PAGE = 40
+const limit = ref(PAGE)
+const shownRows = computed(() => rows.value.slice(0, limit.value))
+watch([query, depensesMonth, () => props.entity], () => (limit.value = PAGE))
+
+function onInfinite(ev: Event) {
+  limit.value += PAGE
+  setTimeout(() => (ev.target as unknown as { complete: () => void }).complete(), 0)
+}
 
 // --- Affichage d'une ligne
 const thumb = (row: Row) => def.value.image?.(row) ?? null

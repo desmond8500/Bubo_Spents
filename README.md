@@ -99,3 +99,7 @@ Résumé > icône graphique : total, nombre, moyenne, répartition par catégori
 ## Dépenses par mois
 
 Les listes de dépenses (générales et personnelles) affichent un mois à la fois, avec le nombre de dépenses et le total du mois ; les flèches changent de mois. La recherche porte sur tous les mois.
+
+## Recherche d'un article et affichage progressif
+
+Les champs « Article », « Catégorie », « Marque »… ouvrent une liste avec recherche (accents et casse ignorés, nom et détail). Les longues listes, dans ces fenêtres comme dans les écrans de l'application, ne dessinent que 40 lignes à la fois et chargent la suite en défilant.
