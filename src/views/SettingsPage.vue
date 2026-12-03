@@ -99,7 +99,7 @@
         <ion-list-header><ion-label>Données</ion-label></ion-list-header>
         <ion-item v-if="canCreate('articles')" button router-link="/settings/import" detail>
           <ion-icon slot="start" :icon="cloudUploadOutline" />
-          <ion-label>Importer des articles, marques, fournisseurs</ion-label>
+          <ion-label>Importer des dépenses, articles, marques, fournisseurs</ion-label>
         </ion-item>
         <ion-item button :detail="false" @click="confirmClear">
           <ion-icon slot="start" :icon="trashOutline" color="danger" />

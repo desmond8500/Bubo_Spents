@@ -11,6 +11,7 @@
 
     <ion-content class="ion-padding">
       <ion-segment :value="type" @ion-change="onType">
+        <ion-segment-button value="depenses"><ion-label>Dépenses</ion-label></ion-segment-button>
         <ion-segment-button value="articles"><ion-label>Articles</ion-label></ion-segment-button>
         <ion-segment-button value="marques"><ion-label>Marques</ion-label></ion-segment-button>
         <ion-segment-button value="fournisseurs"><ion-label>Fournisseurs</ion-label></ion-segment-button>
@@ -20,6 +21,10 @@
         Fichier CSV (séparateur « ; » ou « , »), avec une ligne d'en-tête. Colonnes :<br />
         <strong>{{ IMPORT_COLUMNS[type] }}</strong>
         <template v-if="type === 'articles'"><br />Les marques, fournisseurs et catégories inconnus sont créés automatiquement.</template>
+        <template v-if="type === 'depenses'">
+          <br />Une ligne = un achat, ajouté aux dépenses générales à votre nom. Les articles, boutiques (fournisseurs) et
+          catégories inconnus sont créés. Le prix de l'article est celui du dernier achat.
+        </template>
         <br />Les lignes déjà présentes sont ignorées : vous pouvez réimporter un fichier sans créer de doublons.
       </ion-note>
 
@@ -48,8 +53,8 @@
           </ion-card-subtitle>
         </ion-card-header>
         <ion-card-content>
-          <p v-if="result.createdMarques || result.createdFournisseurs || result.createdCategories">
-            Créés au passage : {{ result.createdMarques }} marque(s), {{ result.createdFournisseurs }} fournisseur(s), {{ result.createdCategories }} catégorie(s).
+          <p v-if="result.createdMarques || result.createdFournisseurs || result.createdCategories || result.createdArticles">
+            Créés au passage : {{ result.createdArticles }} article(s), {{ result.createdMarques }} marque(s), {{ result.createdFournisseurs }} fournisseur(s), {{ result.createdCategories }} catégorie(s).
           </p>
           <ul v-if="result.errors.length" class="problems">
             <li v-for="e in result.errors.slice(0, 10)" :key="e">{{ e }}</li>
@@ -82,7 +87,7 @@ import {
 } from '../services/importer'
 import { state, sync } from '../services/store'
 
-const type = ref<ImportType>('articles')
+const type = ref<ImportType>('depenses')
 const input = ref<HTMLInputElement | null>(null)
 const fileName = ref('')
 const buffer = ref<ArrayBuffer | null>(null)

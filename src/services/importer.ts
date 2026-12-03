@@ -1,9 +1,10 @@
 import { decodeCsv, normalizeText, parseCsv, toRecords } from './csv'
-import { MAX_IMPORT_ROWS, planImport, type ImportType } from './importPlan'
+import { MAX_IMPORT_ROWS, planImport, type ImportType as CatalogType } from './importPlan'
+import { articleKey, planExpenses } from './importExpenses'
 import { canCreate } from './permissions'
 import { addMany, visible } from './store'
 
-export type { ImportType } from './importPlan'
+export type ImportType = CatalogType | 'depenses'
 
 export interface ImportSummary {
   type: ImportType
@@ -12,11 +13,13 @@ export interface ImportSummary {
   createdMarques: number
   createdFournisseurs: number
   createdCategories: number
+  createdArticles: number
   errors: string[]
   warnings: string[]
 }
 
 export const IMPORT_COLUMNS: Record<ImportType, string> = {
+  depenses: 'date (AAAA-MM-JJ ou JJ/MM/AAAA) ; designation ; boutique ; prix ; quantite ; montant ; categorie',
   marques: 'nom ; description ; logo (adresse http)',
   fournisseurs: 'nom ; description ; logo (adresse http)',
   articles:
@@ -46,10 +49,12 @@ export async function importCsv(type: ImportType, buffer: ArrayBuffer): Promise<
     throw new Error(`Trop de lignes (${records.length}). Limite : ${MAX_IMPORT_ROWS} par import.`)
   }
 
+  if (type === 'depenses') return importExpenses(records)
+
   const parNom = (key: 'marques' | 'fournisseurs' | 'categories') =>
     visible(key).map((r) => ({ uuid: r.uuid, nom: String(r.nom ?? '') }))
 
-  const plan = planImport(type, records, {
+  const plan = planImport(type as CatalogType, records, {
     marques: parNom('marques'),
     fournisseurs: parNom('fournisseurs'),
     categories: parNom('categories'),
@@ -67,6 +72,7 @@ export async function importCsv(type: ImportType, buffer: ArrayBuffer): Promise<
     createdMarques: 0,
     createdFournisseurs: 0,
     createdCategories: 0,
+    createdArticles: 0,
     errors: plan.errors,
     warnings: plan.warnings,
   }
@@ -102,8 +108,78 @@ export async function importCsv(type: ImportType, buffer: ArrayBuffer): Promise<
       })),
     )
   } else {
-    await addMany(type, plan.rows)
+    await addMany(type as CatalogType, plan.rows)
   }
+
+  summary.created = plan.rows.length
+  return summary
+}
+
+/** Importe des dépenses générales : crée au passage les articles, boutiques et catégories qui n'existent pas. */
+async function importExpenses(records: ReturnType<typeof toRecords>): Promise<ImportSummary> {
+  const plan = planExpenses(records, {
+    articles: visible('articles').map((r) => ({ uuid: r.uuid, nom: String(r.nom ?? '') })),
+    fournisseurs: visible('fournisseurs').map((r) => ({ nom: String(r.nom ?? '') })),
+    categories: visible('categories').map((r) => ({ nom: String(r.nom ?? '') })),
+    depenses: visible('depenses').map((r) => ({
+      article_uuid: String(r.article_uuid ?? ''),
+      date: String(r.date ?? ''),
+      montant: r.montant,
+      quantite: r.quantite,
+    })),
+  })
+
+  const summary: ImportSummary = {
+    type: 'depenses',
+    created: 0,
+    skipped: plan.skipped,
+    createdMarques: 0,
+    createdFournisseurs: plan.newFournisseurs.length,
+    createdCategories: plan.newCategories.length,
+    createdArticles: plan.newArticles.length,
+    errors: plan.errors,
+    warnings: plan.warnings,
+  }
+  if (!plan.rows.length) return summary
+
+  if (plan.newFournisseurs.length) {
+    await addMany('fournisseurs', plan.newFournisseurs.map((nom) => ({ nom, description: null, logo: null })))
+  }
+  if (plan.newCategories.length) {
+    await addMany('categories', plan.newCategories.map((nom) => ({ nom, description: null })))
+  }
+
+  const parNom = (key: 'fournisseurs' | 'categories') =>
+    new Map(visible(key).map((r) => [normalizeText(String(r.nom)), r.uuid as string]))
+  const fournisseurs = parNom('fournisseurs')
+  const categories = parNom('categories')
+
+  const articles = new Map(visible('articles').map((r) => [articleKey(String(r.nom ?? '')), r.uuid as string]))
+  const created = await addMany(
+    'articles',
+    plan.newArticles.map((a) => ({
+      nom: a.nom,
+      prix: a.prix,
+      description: null,
+      images: [],
+      marque_uuid: null,
+      fournisseur_uuid: a.fournisseur ? (fournisseurs.get(normalizeText(a.fournisseur)) ?? null) : null,
+      categorie_uuid: a.categorie ? (categories.get(normalizeText(a.categorie)) ?? null) : null,
+    })),
+  )
+  plan.newArticles.forEach((a, i) => articles.set(a.key, created[i].uuid))
+
+  await addMany(
+    'depenses',
+    plan.rows.map((r) => ({
+      article_uuid: articles.get(r.articleKey)!,
+      categorie_uuid: r.categorie ? (categories.get(normalizeText(r.categorie)) ?? null) : null,
+      quantite: r.quantite,
+      montant: r.montant,
+      mode_paiement: null,
+      date: r.date,
+    })),
+  )
 
   summary.created = plan.rows.length
   return summary

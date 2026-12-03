@@ -70,6 +70,8 @@ Le budget est commun. N'importe qui peut le créditer (Résumé > Budget). Solde
 
 ## Importer des données (CSV)
 
+**Dépenses** : colonnes `date` (AAAA-MM-JJ ou JJ/MM/AAAA), `designation`, `boutique`, `prix`, `quantite`, `montant`, `categorie` (les autres colonnes, comme `auteur`, sont ignorées). Une ligne = un achat ajouté aux dépenses générales du compte connecté. Les articles, boutiques (fournisseurs) et catégories inconnus sont créés ; le prix de l'article est celui du dernier achat. Un achat déjà présent (même article, date, quantité, montant) est ignoré : on peut relancer le même fichier sans doublon.
+
 Paramètres > Importer. Fichier CSV avec ligne d'en-tête, séparateur `;`, `,` ou tabulation, UTF-8 ou Windows-1252 ; 2 Mo et 2000 lignes maximum.
 
 | Type | Colonnes |
