@@ -2,78 +2,178 @@
   <ion-modal :is-open="isOpen" @didDismiss="emit('close')">
     <ion-header>
       <ion-toolbar>
-        <ion-title>{{ row ? 'Modifier' : 'Nouveau' }}</ion-title>
-        <ion-buttons slot="end">
-          <ion-button @click="emit('close')">Fermer</ion-button>
+        <ion-buttons slot="start">
+          <ion-button @click="emit('close')">Annuler</ion-button>
         </ion-buttons>
+        <ion-title>{{ title }}</ion-title>
       </ion-toolbar>
     </ion-header>
 
-    <ion-content>
-      <ion-list inset class="form-card">
-        <!-- Dépense personnelle : repartir d'un article du catalogue (désignation, catégorie et prix). -->
-        <ref-picker
-          v-if="entity === 'depenses_personnelles' && !row"
-          v-model="pick"
-          label="Choisir un article existant"
-          :options="articleOptions"
-          placeholder="Facultatif : sinon, saisir à la main"
-        />
-
-        <template v-for="f in mainFields" :key="f.key">
+    <ion-content class="form-content">
+      <!-- Dépense personnelle : repartir d'un article du catalogue (désignation, catégorie et prix). -->
+      <template v-if="entity === 'depenses_personnelles' && !row">
+        <p class="section-title">Raccourci</p>
+        <ion-list inset>
           <ref-picker
-            v-if="f.type === 'ref'"
-            v-model="form[f.key]"
-            :label="fieldLabel(f)"
-            :options="refOptions(f)"
-            :required="f.required"
-            :placeholder="f.required ? 'Choisir' : 'Aucun'"
-          >
-            <template v-if="f.quickAdd && canCreate(f.ref!)" #end>
-              <ion-button
-                slot="end"
-                fill="clear"
-                size="small"
-                :aria-label="`Nouveau : ${entityByKey(f.ref!).title}`"
-                @click.stop="openQuick(f)"
+            v-model="pick"
+            label="Partir d'un article du catalogue"
+            :options="articleOptions"
+            placeholder="Facultatif"
+          />
+        </ion-list>
+      </template>
+
+      <template v-for="sec in sections" :key="sec.title">
+        <p v-if="sec.title" class="section-title">{{ sec.title }}</p>
+
+        <!-- Champs secondaires repliés tant qu'ils sont vides -->
+        <ion-list v-if="sec.collapsed" inset>
+          <ion-item button :detail="false" @click="showAdvanced = true">
+            <ion-icon slot="start" :icon="addOutline" color="primary" />
+            <ion-label color="primary">
+              Ajouter : {{ sec.rows.flat().map((f) => f.label.toLowerCase()).join(', ') }}
+            </ion-label>
+          </ion-item>
+        </ion-list>
+
+        <ion-list v-else inset>
+          <div v-for="(r, i) in sec.rows" :key="i" class="row" :class="{ pair: r.length > 1 }">
+            <div v-for="f in r" :key="f.key" class="cell" :class="{ missing: isMissing(f) }">
+              <!-- Montant mis en avant -->
+              <div v-if="f.emphasis" class="hero">
+                <label :for="`f-${f.key}`">{{ fieldLabel(f) }}</label>
+                <div class="hero-input">
+                  <input
+                    :id="`f-${f.key}`"
+                    v-model="form[f.key]"
+                    inputmode="decimal"
+                    placeholder="0"
+                    autocomplete="off"
+                    @focus="selectAll"
+                  />
+                  <span v-if="currency" class="currency">{{ currency }}</span>
+                </div>
+                <small v-if="f.key === 'montant' && prixArticle !== null" class="hint">
+                  Prix de l'article {{ fmt(prixArticle) }} × quantité
+                </small>
+              </div>
+
+              <ref-picker
+                v-else-if="f.type === 'ref'"
+                v-model="form[f.key]"
+                :label="fieldLabel(f)"
+                :options="refOptions(f)"
+                :required="f.required"
+                :placeholder="f.required ? 'Choisir' : 'Aucun'"
               >
-                <ion-icon slot="icon-only" :icon="addCircleOutline" />
-              </ion-button>
-            </template>
-          </ref-picker>
+                <template v-if="f.quickAdd && canCreate(f.ref!)" #end>
+                  <ion-button
+                    slot="end"
+                    fill="clear"
+                    size="small"
+                    :aria-label="`Nouveau : ${entityByKey(f.ref!).title}`"
+                    @click.stop="openQuick(f)"
+                  >
+                    <ion-icon slot="icon-only" :icon="addCircleOutline" />
+                  </ion-button>
+                </template>
+              </ref-picker>
 
-          <ion-item v-else-if="f.type === 'select'">
-            <ion-select v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" interface="popover">
-              <ion-select-option v-if="!f.required" value="">Non précisé</ion-select-option>
-              <ion-select-option v-for="o in sortedOptions(f)" :key="o.value" :value="o.value">{{ o.label }}</ion-select-option>
-            </ion-select>
-          </ion-item>
+              <!-- Liste courte : pastilles -->
+              <div v-else-if="f.type === 'select' && f.chips" class="chips-field">
+                <span class="chips-label">{{ fieldLabel(f) }}</span>
+                <div class="chips" role="radiogroup" :aria-label="f.label">
+                  <button
+                    v-for="o in f.options"
+                    :key="o.value"
+                    type="button"
+                    role="radio"
+                    class="chip"
+                    :class="{ on: form[f.key] === o.value }"
+                    :aria-checked="form[f.key] === o.value"
+                    @click="form[f.key] = form[f.key] === o.value && !f.required ? '' : o.value"
+                  >{{ o.label }}</button>
+                </div>
+              </div>
 
-          <ion-item v-else-if="f.type === 'toggle'">
-            <ion-toggle :checked="!!form[f.key]" @ion-change="form[f.key] = $event.detail.checked">
-              {{ f.label }}
-            </ion-toggle>
-          </ion-item>
+              <ion-item v-else-if="f.type === 'select'">
+                <ion-select
+                  v-model="form[f.key]"
+                  :label="fieldLabel(f)"
+                  label-placement="stacked"
+                  interface="action-sheet"
+                  :placeholder="f.required ? 'Choisir' : 'Non précisé'"
+                  cancel-text="Annuler"
+                >
+                  <ion-select-option v-if="!f.required" value="">Non précisé</ion-select-option>
+                  <ion-select-option v-for="o in sortedOptions(f)" :key="o.value" :value="o.value">{{ o.label }}</ion-select-option>
+                </ion-select>
+              </ion-item>
 
-          <ion-item v-else-if="f.type === 'textarea'">
-            <ion-textarea v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" :auto-grow="true" />
-          </ion-item>
+              <ion-item v-else-if="f.type === 'toggle'">
+                <ion-toggle :checked="!!form[f.key]" @ion-change="form[f.key] = $event.detail.checked">
+                  {{ f.label }}
+                </ion-toggle>
+              </ion-item>
 
-          <ion-item v-else>
-            <ion-input
-              v-model="form[f.key]"
-              :label="fieldLabel(f)"
-              label-placement="stacked"
-              :type="inputType(f)"
-              :inputmode="f.type === 'number' ? 'decimal' : undefined"
-            />
-          </ion-item>
-        </template>
-      </ion-list>
+              <ion-item v-else-if="f.type === 'textarea'">
+                <ion-textarea
+                  v-model="form[f.key]"
+                  :label="fieldLabel(f)"
+                  label-placement="stacked"
+                  :auto-grow="true"
+                  :rows="2"
+                  :placeholder="f.placeholder"
+                />
+              </ion-item>
 
-      <div v-for="f in imageFields" :key="f.key" class="images">
-        <image-picker v-model="form[f.key]" :label="fieldLabel(f)" :multiple="f.type === 'images'" />
-      </div>
+              <!-- Quantité : boutons − et + -->
+              <ion-item v-else-if="f.stepper">
+                <ion-label>{{ fieldLabel(f) }}</ion-label>
+                <div slot="end" class="stepper">
+                  <ion-button fill="clear" size="small" aria-label="Moins" :disabled="toNumber(form[f.key]) <= 1" @click="step(f, -1)">
+                    <ion-icon slot="icon-only" :icon="removeOutline" />
+                  </ion-button>
+                  <input v-model="form[f.key]" inputmode="decimal" :aria-label="f.label" @focus="selectAll" />
+                  <ion-button fill="clear" size="small" aria-label="Plus" @click="step(f, 1)">
+                    <ion-icon slot="icon-only" :icon="addOutline" />
+                  </ion-button>
+                </div>
+              </ion-item>
+
+              <ion-item v-else-if="f.type === 'date'">
+                <ion-input v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" type="date" />
+                <div slot="end" class="quick-dates">
+                  <button type="button" class="chip small" :class="{ on: form[f.key] === today() }" @click="form[f.key] = today()">
+                    Aujourd'hui
+                  </button>
+                  <button type="button" class="chip small" :class="{ on: form[f.key] === yesterday() }" @click="form[f.key] = yesterday()">
+                    Hier
+                  </button>
+                </div>
+              </ion-item>
+
+              <div v-else-if="isImage(f)" class="images">
+                <image-picker v-model="form[f.key]" :label="fieldLabel(f)" :multiple="f.type === 'images'" />
+              </div>
+
+              <ion-item v-else>
+                <ion-input
+                  v-model="form[f.key]"
+                  :label="fieldLabel(f)"
+                  label-placement="stacked"
+                  :type="inputType(f)"
+                  :inputmode="f.type === 'number' ? 'decimal' : undefined"
+                  :placeholder="f.placeholder"
+                  autocapitalize="sentences"
+                />
+              </ion-item>
+
+              <small v-if="isMissing(f)" class="error">Obligatoire</small>
+            </div>
+          </div>
+        </ion-list>
+      </template>
 
       <!-- Ajout rapide d'un élément lié (ex. un nouvel article depuis une dépense). -->
       <EntityForm
@@ -88,18 +188,22 @@
     <ion-footer class="ion-no-border">
       <ion-toolbar>
         <div class="footer-actions">
-          <ion-note v-if="!valid" class="missing">Il manque : {{ missing.join(', ') }}</ion-note>
-          <ion-button expand="block" :disabled="!valid || saving" @click="save">Enregistrer</ion-button>
-          <ion-button
-            v-if="row && def.duplicable && canCreate(entity)"
-            expand="block"
-            fill="outline"
-            :disabled="saving"
-            @click="onDuplicate"
-          >
-            <ion-icon slot="start" :icon="copyOutline" />
-            Dupliquer
-          </ion-button>
+          <ion-note v-if="tried && !valid" color="danger" class="missing-note">Il manque : {{ missing.join(', ') }}</ion-note>
+          <div class="buttons">
+            <ion-button
+              v-if="row && def.duplicable && canCreate(entity)"
+              fill="outline"
+              :disabled="saving"
+              aria-label="Dupliquer"
+              @click="onDuplicate"
+            >
+              <ion-icon slot="icon-only" :icon="copyOutline" />
+            </ion-button>
+            <ion-button class="save" expand="block" :disabled="saving" @click="save">
+              <ion-icon slot="start" :icon="checkmarkOutline" />
+              Enregistrer
+            </ion-button>
+          </div>
         </div>
       </ion-toolbar>
     </ion-footer>
@@ -110,12 +214,13 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
   IonModal, IonHeader, IonFooter, IonNote, IonList, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonItem, IonIcon, IonInput,
-  IonTextarea, IonSelect, IonSelectOption, IonToggle, toastController,
+  IonTextarea, IonSelect, IonSelectOption, IonToggle, IonLabel, toastController,
 } from '@ionic/vue'
-import { addCircleOutline, copyOutline } from 'ionicons/icons'
+import { addCircleOutline, addOutline, checkmarkOutline, copyOutline, removeOutline } from 'ionicons/icons'
 import ImagePicker from './ImagePicker.vue'
 import RefPicker, { type PickerOption } from './RefPicker.vue'
-import { entityByKey, type EntityKey, type Field, type Row } from '../services/entities'
+import { entityByKey, fmt, type EntityKey, type Field, type Row } from '../services/entities'
+import { settings } from '../services/settings'
 import { add, duplicate, lookup, update, visible } from '../services/store'
 import { canCreate } from '../services/permissions'
 import { sortByLabel } from '../services/sorting'
@@ -151,7 +256,10 @@ const sortedOptions = (f: Field) => sortByLabel(f.options ?? [], (o) => o.label)
 const articleOptions = computed(() => refOptions({ key: 'article_uuid', label: '', type: 'ref', ref: 'articles' }))
 const form = reactive<Record<string, any>>({})
 
-const today = () => new Date().toISOString().slice(0, 10)
+/** Date locale « AAAA-MM-JJ » (toISOString donnerait la veille après minuit hors fuseau UTC). */
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const today = () => isoDay(new Date())
+const yesterday = () => isoDay(new Date(Date.now() - 86_400_000))
 const toNumber = (v: unknown) => Number(String(v).replace(',', '.'))
 const filled = (v: unknown) => (Array.isArray(v) ? v.length > 0 : String(v ?? '').trim() !== '')
 
@@ -175,6 +283,10 @@ function initial(f: Field) {
 const seen = { article: '', quantite: '' }
 /** Article du catalogue choisi pour préremplir une dépense personnelle (non enregistré). */
 const pick = ref('')
+/** Après un essai d'enregistrement, les champs obligatoires vides sont signalés. */
+const tried = ref(false)
+/** Champs secondaires dépliés (sinon repliés tant qu'ils sont vides). */
+const showAdvanced = ref(false)
 
 function init() {
   for (const k of Object.keys(form)) delete form[k]
@@ -183,6 +295,8 @@ function init() {
     form[f.key] = props.row ? (v ?? blank(f)) : initial(f)
   }
   pick.value = ''
+  tried.value = false
+  showAdvanced.value = false
   seen.article = String(form.article_uuid ?? '')
   seen.quantite = String(form.quantite ?? '')
 }
@@ -196,8 +310,51 @@ const visibleFields = computed(() => def.value.fields.filter((f) => !f.showIf ||
 /** Type HTML du champ de saisie (les images et listes ont leurs propres composants). */
 const inputType = (f: Field): 'text' | 'number' | 'date' => (f.type === 'number' || f.type === 'date' ? f.type : 'text')
 const isImage = (f: Field) => f.type === 'image' || f.type === 'images'
-const mainFields = computed(() => visibleFields.value.filter((f) => !isImage(f)))
-const imageFields = computed(() => visibleFields.value.filter(isImage))
+
+// --- Mise en page : cartes par section, deux champs courts par ligne, champs secondaires repliés
+interface Section { title: string; rows: Field[][]; collapsed: boolean }
+const sections = computed<Section[]>(() => {
+  const list: Section[] = []
+  for (const f of visibleFields.value) {
+    const title = f.section ?? ''
+    let sec = list.find((s) => s.title === title)
+    if (!sec) list.push((sec = { title, rows: [], collapsed: false }))
+    const last = sec.rows[sec.rows.length - 1]
+    if (f.half && last?.length === 1 && last[0].half) last.push(f)
+    else sec.rows.push([f])
+  }
+  for (const sec of list) {
+    const fields = sec.rows.flat()
+    sec.collapsed = !showAdvanced.value && fields.every((f) => f.advanced && !filled(form[f.key]))
+  }
+  return list
+})
+
+const title = computed(() => {
+  const noun = def.value.noun
+  if (!noun) return props.row ? 'Modifier' : 'Nouveau'
+  if (!props.row) return `${noun.feminine ? 'Nouvelle' : 'Nouveau'} ${noun.label}`
+  const article = /^[aeiouyéèh]/i.test(noun.label) ? "l'" : noun.feminine ? 'la ' : 'le '
+  return `Modifier ${article}${noun.label}`
+})
+
+const currency = computed(() => settings.currency.trim())
+/** Prix unitaire de l'article choisi (dépenses), affiché sous le montant. */
+const prixArticle = computed(() => {
+  if (props.entity !== 'depenses' && props.entity !== 'depenses_personnelles') return null
+  const p = lookup('articles', articleChoisi())
+  return p ? Number(p.prix) : null
+})
+
+function step(f: Field, delta: number) {
+  const n = toNumber(form[f.key])
+  form[f.key] = Number.isFinite(n) ? Math.max(1, Math.round((n + delta) * 100) / 100) : 1
+}
+/** Un montant ou une quantité se retape d'un coup : tout est sélectionné à l'entrée dans le champ. */
+const selectAll = (e: FocusEvent) => (e.target as HTMLInputElement).select()
+
+const isMissing = (f: Field) => tried.value && !!f.required && !filled(form[f.key])
+
 const missing = computed(() => visibleFields.value.filter((f) => f.required && !filled(form[f.key])).map((f) => f.label))
 const valid = computed(() => visibleFields.value.every((f) => !f.required || filled(form[f.key])))
 
@@ -254,6 +411,11 @@ async function onDuplicate() {
 
 async function save() {
   if (saving.value) return
+  if (!valid.value) {
+    tried.value = true
+    showAdvanced.value = true
+    return
+  }
   saving.value = true
   try {
     await doSave()
@@ -306,19 +468,186 @@ function onQuickSaved(uuid: string) {
 </script>
 
 <style scoped>
-.form-card {
-  margin-top: 16px;
+.form-content {
+  --padding-top: 4px;
+  --padding-bottom: 24px;
 }
+.section-title {
+  margin: 18px 32px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ion-color-medium);
+}
+.section-title:first-child {
+  margin-top: 12px;
+}
+ion-list[inset] {
+  margin-bottom: 0;
+}
+
+/* Lignes : un champ, ou deux côte à côte séparés par un filet */
+.row + .row {
+  border-top: 1px solid var(--ion-border-color);
+}
+.row.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.row.pair .cell + .cell {
+  border-inline-start: 1px solid var(--ion-border-color);
+}
+.cell {
+  min-width: 0;
+  position: relative;
+}
+.cell :deep(ion-item) {
+  --inner-border-width: 0;
+  --border-width: 0;
+}
+.cell.missing {
+  box-shadow: inset 3px 0 0 var(--ion-color-danger);
+}
+.error {
+  display: block;
+  padding: 0 16px 8px;
+  font-size: 12px;
+  color: var(--ion-color-danger);
+}
+
+/* Montant mis en avant */
+.hero {
+  padding: 14px 16px 12px;
+  text-align: center;
+}
+.hero label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ion-color-medium);
+}
+.hero-input {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px;
+}
+.hero-input input {
+  width: 100%;
+  max-width: 260px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 38px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.hero-input input::placeholder {
+  color: rgba(var(--ion-text-color-rgb), 0.25);
+}
+.currency {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ion-color-medium);
+}
+.hint {
+  color: var(--ion-color-medium);
+  font-size: 12px;
+}
+
+/* Pastilles (mode de paiement, raccourcis de date) */
+.chips-field {
+  padding: 10px 16px 12px;
+}
+.chips-label {
+  display: block;
+  font-size: 12px;
+  color: var(--ion-color-medium);
+  margin-bottom: 8px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  border: 1px solid var(--ion-border-color);
+  background: rgba(var(--ion-color-primary-rgb), 0.06);
+  color: var(--ion-text-color);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.chip.on {
+  background: var(--ion-color-primary);
+  border-color: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+.chip.small {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.quick-dates {
+  display: flex;
+  gap: 6px;
+  margin-inline-start: 8px;
+}
+
+/* Quantité */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  border-radius: 12px;
+}
+.stepper input {
+  width: 48px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .images {
-  margin: 0 16px;
+  padding: 4px 16px 8px;
 }
+
+/* Pied : Dupliquer (icône) + Enregistrer */
 .footer-actions {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 16px;
+  padding: 8px 16px calc(8px + var(--ion-safe-area-bottom, 0px));
 }
-.missing {
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+.buttons .save {
+  flex: 1;
+  margin: 0;
+  height: 48px;
+}
+.buttons ion-button:not(.save) {
+  margin: 0;
+  height: 48px;
+}
+.missing-note {
   text-align: center;
   font-size: 12px;
 }

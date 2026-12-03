@@ -32,6 +32,21 @@ export interface Field {
   quickAdd?: boolean
   /** Champ affiché seulement quand la condition est vraie (ex. date de remboursement). */
   showIf?: (form: Record<string, any>) => boolean
+
+  // --- Présentation dans le formulaire
+  /** Titre du bloc qui regroupe le champ (les champs d'un même titre forment une carte). */
+  section?: string
+  /** Champ court : deux champs « half » consécutifs partagent une ligne. */
+  half?: boolean
+  /** Montant mis en avant : grand chiffre, devise affichée. */
+  emphasis?: boolean
+  /** Liste courte affichée en pastilles plutôt qu'en menu déroulant. */
+  chips?: boolean
+  /** Nombre avec boutons − et +. */
+  stepper?: boolean
+  /** Champ secondaire : replié sous « Plus de détails » tant qu'il est vide. */
+  advanced?: boolean
+  placeholder?: string
 }
 
 export interface Row {
@@ -48,6 +63,8 @@ export type Tone = 'success' | 'danger' | 'secondary' | 'medium'
 export interface EntityDef {
   key: EntityKey
   title: string
+  /** Nom d'un élément, pour le titre du formulaire (« Nouvelle dépense », « Modifier l'article »). */
+  noun?: { label: string; feminine?: boolean }
   /** Donnée commune : visible par tous les utilisateurs (sinon privée). */
   shared?: boolean
   /** Distingue visuellement le type de dépense (icône colorée + libellé). */
@@ -114,17 +131,30 @@ const poidsLabel = (form: Record<string, any>) => {
 
 const uniteLabel = (value: unknown) => UNITES.find((u) => u.value === value)?.label.replace(/ \(.*\)$/, '') ?? ''
 
-const modeField: Field = { key: 'mode_paiement', label: 'Mode de paiement', type: 'select', options: MODES_PAIEMENT }
+const modeField: Field = {
+  key: 'mode_paiement',
+  label: 'Mode de paiement',
+  type: 'select',
+  options: MODES_PAIEMENT,
+  chips: true,
+  section: 'Paiement',
+}
+const dateField: Field = { key: 'date', label: 'Date', type: 'date', required: true, section: 'Paiement' }
+const quantiteField: Field = {
+  key: 'quantite', label: 'Quantité', type: 'number', required: true, default: 1, stepper: true, section: 'Montant',
+}
+const montantField: Field = { key: 'montant', label: 'Montant', type: 'number', required: true, emphasis: true, section: 'Montant' }
 
 export const entities: EntityDef[] = [
   {
     key: 'budgets',
     title: 'Budget',
+    noun: { label: 'crédit' },
     shared: true,
     back: '/tabs/resume',
     fields: [
-      { key: 'description', label: 'Description', type: 'text' },
-      { key: 'montant', label: 'Montant du crédit', type: 'number', required: true },
+      { key: 'montant', label: 'Montant du crédit', type: 'number', required: true, emphasis: true },
+      { key: 'description', label: 'Description', type: 'text', placeholder: 'Ex. Budget de décembre' },
       { key: 'date', label: 'Date', type: 'date', required: true },
     ],
     label: (r) => r.description || 'Crédit du budget',
@@ -135,11 +165,12 @@ export const entities: EntityDef[] = [
   {
     key: 'categories',
     title: 'Catégories',
+    noun: { label: 'catégorie', feminine: true },
     shared: true,
     back: '/tabs/catalogue',
     searchable: true,
     fields: [
-      { key: 'nom', label: 'Nom', type: 'text', required: true },
+      { key: 'nom', label: 'Nom', type: 'text', required: true, placeholder: 'Ex. Alimentation' },
       { key: 'description', label: 'Description', type: 'textarea' },
     ],
     label: (r) => r.nom,
@@ -148,16 +179,17 @@ export const entities: EntityDef[] = [
   {
     key: 'depenses',
     title: 'Dépenses générales',
+    noun: { label: 'dépense générale', feminine: true },
     shared: true,
     kind: { label: 'Générale', icon: peopleOutline, tone: 'primary' },
     searchable: true,
     fields: [
-      { key: 'article_uuid', label: 'Article', type: 'ref', ref: 'articles', required: true, quickAdd: true },
-      { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true },
-      { key: 'quantite', label: 'Quantité', type: 'number', required: true, default: 1 },
-      { key: 'montant', label: 'Montant', type: 'number', required: true },
+      { key: 'article_uuid', label: 'Article', type: 'ref', ref: 'articles', required: true, quickAdd: true, section: 'Achat' },
+      { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true, section: 'Achat' },
+      quantiteField,
+      montantField,
       modeField,
-      { key: 'date', label: 'Date', type: 'date', required: true },
+      dateField,
     ],
     label: (r, lookup) => lookup('articles', r.article_uuid)?.nom ?? 'Article supprimé',
     subtitle: (r, lookup) =>
@@ -173,15 +205,16 @@ export const entities: EntityDef[] = [
   {
     key: 'depenses_personnelles',
     title: 'Dépenses perso',
+    noun: { label: 'dépense perso', feminine: true },
     kind: { label: 'Perso', icon: personOutline, tone: 'secondary' },
     searchable: true,
     fields: [
-      { key: 'designation', label: 'Désignation', type: 'text', required: true },
-      { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true },
-      { key: 'quantite', label: 'Quantité', type: 'number', required: true, default: 1 },
-      { key: 'montant', label: 'Montant', type: 'number', required: true },
+      { key: 'designation', label: 'Désignation', type: 'text', required: true, section: 'Achat', placeholder: 'Ex. Taxi, coiffeur…' },
+      { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true, section: 'Achat' },
+      quantiteField,
+      montantField,
       modeField,
-      { key: 'date', label: 'Date', type: 'date', required: true },
+      dateField,
     ],
     label: (r) => r.designation,
     subtitle: (r, lookup) =>
@@ -197,11 +230,12 @@ export const entities: EntityDef[] = [
   {
     key: 'revenus',
     title: 'Revenus',
+    noun: { label: 'revenu' },
     fields: [
-      { key: 'description', label: 'Description', type: 'text', required: true },
-      { key: 'montant', label: 'Montant', type: 'number', required: true },
+      { ...montantField, section: undefined },
+      { key: 'description', label: 'Description', type: 'text', required: true, placeholder: 'Ex. Salaire' },
       modeField,
-      { key: 'date', label: 'Date', type: 'date', required: true },
+      dateField,
     ],
     label: (r) => r.description,
     subtitle: (r) => join(r.date, modeLabel(r.mode_paiement)),
@@ -211,17 +245,19 @@ export const entities: EntityDef[] = [
   {
     key: 'emprunts',
     title: 'Emprunts',
+    noun: { label: 'emprunt' },
     fields: [
-      { key: 'description', label: 'Description', type: 'text', required: true },
-      { key: 'montant', label: 'Montant', type: 'number', required: true },
+      { ...montantField, section: undefined },
+      { key: 'description', label: 'Description', type: 'text', required: true, placeholder: 'Ex. Prêt de Moussa' },
       modeField,
-      { key: 'date', label: 'Date', type: 'date', required: true },
-      { key: 'rembourse', label: 'Remboursé', type: 'toggle' },
+      dateField,
+      { key: 'rembourse', label: 'Remboursé', type: 'toggle', section: 'Remboursement' },
       {
         key: 'date_remboursement',
         label: 'Date de remboursement',
         type: 'date',
         default: '',
+        section: 'Remboursement',
         showIf: (form) => !!form.rembourse,
       },
     ],
@@ -239,22 +275,23 @@ export const entities: EntityDef[] = [
   {
     key: 'articles',
     title: 'Articles',
+    noun: { label: 'article' },
     shared: true,
     back: '/tabs/catalogue',
     searchable: true,
     duplicable: true,
     fields: [
-      { key: 'nom', label: 'Nom', type: 'text', required: true },
-      { key: 'reference', label: 'Référence', type: 'text' },
-      { key: 'prix', label: 'Prix', type: 'number', required: true },
+      { key: 'prix', label: 'Prix', type: 'number', required: true, emphasis: true },
+      { key: 'nom', label: 'Nom', type: 'text', required: true, placeholder: 'Ex. Riz parfumé 5 kg' },
       { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true },
-      { key: 'unite', label: 'Unité', type: 'select', options: UNITES },
-      { key: 'poids', label: 'Poids', type: 'number', labelFor: poidsLabel },
-      { key: 'description', label: 'Description', type: 'textarea' },
-      { key: 'caracteristiques', label: 'Caractéristiques', type: 'textarea' },
-      { key: 'images', label: 'Images', type: 'images' },
-      { key: 'marque_uuid', label: 'Marque', type: 'ref', ref: 'marques' },
-      { key: 'fournisseur_uuid', label: 'Fournisseur', type: 'ref', ref: 'fournisseurs' },
+      { key: 'unite', label: 'Unité', type: 'select', options: UNITES, half: true, section: 'Conditionnement' },
+      { key: 'poids', label: 'Poids', type: 'number', labelFor: poidsLabel, half: true, section: 'Conditionnement' },
+      { key: 'marque_uuid', label: 'Marque', type: 'ref', ref: 'marques', half: true, section: 'Provenance' },
+      { key: 'fournisseur_uuid', label: 'Fournisseur', type: 'ref', ref: 'fournisseurs', half: true, section: 'Provenance' },
+      { key: 'images', label: 'Photos', type: 'images', section: 'Photos' },
+      { key: 'reference', label: 'Référence', type: 'text', advanced: true, section: 'Détails' },
+      { key: 'description', label: 'Description', type: 'textarea', advanced: true, section: 'Détails' },
+      { key: 'caracteristiques', label: 'Caractéristiques', type: 'textarea', advanced: true, section: 'Détails' },
     ],
     label: (r) => r.nom,
     subtitle: (r, lookup) =>
@@ -272,13 +309,14 @@ export const entities: EntityDef[] = [
   {
     key: 'marques',
     title: 'Marques',
+    noun: { label: 'marque', feminine: true },
     shared: true,
     back: '/tabs/catalogue',
     searchable: true,
     fields: [
       { key: 'nom', label: 'Nom', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'textarea' },
-      { key: 'logo', label: 'Logo', type: 'image' },
+      { key: 'logo', label: 'Logo', type: 'image', section: 'Logo' },
     ],
     label: (r) => r.nom,
     subtitle: (r) => r.description ?? '',
@@ -287,13 +325,14 @@ export const entities: EntityDef[] = [
   {
     key: 'fournisseurs',
     title: 'Fournisseurs',
+    noun: { label: 'fournisseur' },
     shared: true,
     back: '/tabs/catalogue',
     searchable: true,
     fields: [
       { key: 'nom', label: 'Nom', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'textarea' },
-      { key: 'logo', label: 'Logo', type: 'image' },
+      { key: 'logo', label: 'Logo', type: 'image', section: 'Logo' },
     ],
     label: (r) => r.nom,
     subtitle: (r) => r.description ?? '',
