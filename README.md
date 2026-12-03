@@ -51,6 +51,20 @@ favicon). L'icône et les écrans de démarrage sont dans `assets/` :
 `npm run apk` les convertit automatiquement aux tailles Android (`npm run assets` pour le faire seul).
 Les sources vectorielles sont dans `assets/svg/`.
 
+## Doublons et articles mal nommés
+
+- **Mal nommé, sans doublon** : ouvrez l'article (ou la marque, le fournisseur) et corrigez le nom. Les dépenses
+  pointent vers l'article par son `uuid`, elles affichent donc le nouveau nom sans autre manipulation.
+- **Doublons** : dans Catalogue > Articles, Marques ou Fournisseurs, le bouton de fusion en haut liste les
+  doublons probables (même nom sans tenir compte des accents, de la casse, de la ponctuation, du pluriel,
+  de « (copie) », ou à une faute de frappe près). On peut aussi glisser une ligne puis « Fusionner », ou chercher
+  à la main les éléments à réunir.
+  On choisit l'élément conservé (le plus utilisé est proposé) et le nom final. Les dépenses (pour les articles)
+  ou les articles (pour les marques et fournisseurs) sont rattachés à l'élément conservé, ses champs vides sont
+  complétés par ceux des doublons, puis les doublons sont supprimés. Tout part au serveur à la synchronisation.
+- La fusion n'est permise que si l'on peut modifier toutes les lignes concernées : en pratique un administrateur,
+  ou un membre sur ses propres lignes.
+
 ## Synchronisation
 
 Chaque ligne créée hors ligne reçoit un `uuid` et `synced: false`. Le bouton de synchronisation envoie

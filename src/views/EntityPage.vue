@@ -7,6 +7,9 @@
         </ion-buttons>
         <ion-title>{{ def.title }}</ion-title>
         <ion-buttons slot="end">
+          <ion-button v-if="mergeable" aria-label="Fusionner des doublons" @click="openMerge()">
+            <ion-icon slot="icon-only" :icon="gitMergeOutline" />
+          </ion-button>
           <ion-button :disabled="state.syncing" @click="sync">
             <ion-icon slot="icon-only" :icon="syncOutline" />
           </ion-button>
@@ -86,6 +89,10 @@
           </ion-item>
 
           <ion-item-options v-if="canEdit(entity, row) || (def.duplicable && canCreate(entity))" side="end">
+            <ion-item-option v-if="mergeable" color="tertiary" @click="openMerge(row, $event)">
+              <ion-icon slot="top" :icon="gitMergeOutline" />
+              Fusionner
+            </ion-item-option>
             <ion-item-option v-if="def.duplicable && canCreate(entity)" color="medium" @click="onDuplicate(row, $event)">
               <ion-icon slot="top" :icon="copyOutline" />
               Dupliquer
@@ -133,6 +140,14 @@
         @close="formOpen = false"
         @duplicated="onDuplicated"
       />
+
+      <merge-modal
+        v-if="mergeable"
+        :entity="(entity as MergeableKey)"
+        :is-open="mergeOpen"
+        :start="mergeStart"
+        @close="mergeOpen = false"
+      />
     </ion-content>
   </ion-page>
 </template>
@@ -147,9 +162,11 @@ import {
 import { useRouter } from 'vue-router'
 import {
   addOutline, arrowUndoOutline, checkmarkDoneOutline, chevronBack, chevronForward, cloudDoneOutline, cloudOfflineOutline, copyOutline,
-  moonOutline, searchOutline, syncOutline, trashOutline,
+  gitMergeOutline, moonOutline, searchOutline, syncOutline, trashOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
+import MergeModal from '../components/MergeModal.vue'
+import { isMergeable, type MergeableKey } from '../services/merge'
 import { entityByKey, fmt, type EntityKey, type Row } from '../services/entities'
 import { state, lookup, duplicate, remove, restore, update, visible, sync, pendingCount } from '../services/store'
 import { compareRecent, sortByLabel } from '../services/sorting'
@@ -288,6 +305,17 @@ async function confirmRemove(row: Row, ev?: Event) {
     buttons: [{ text: 'Annuler', role: 'cancel', handler: () => void restore(entity, snapshot) }],
   })
   await toast.present()
+}
+
+// --- Fusion des doublons (marques, fournisseurs, articles)
+const mergeable = computed(() => isMergeable(props.entity) && canCreate(props.entity))
+const mergeOpen = ref(false)
+const mergeStart = ref<Row | null>(null)
+
+function openMerge(row?: Row, ev?: Event) {
+  if (ev) closeSliding(ev)
+  mergeStart.value = row ?? null
+  mergeOpen.value = true
 }
 
 async function onRefresh(ev: CustomEvent) {

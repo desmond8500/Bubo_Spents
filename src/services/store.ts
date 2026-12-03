@@ -31,7 +31,7 @@ export const lookup: Lookup = (key, uuid) =>
 
 const storageKey = (k: EntityKey) => `bubo_spents_${k}`
 
-async function persist(key: EntityKey) {
+export async function persist(key: EntityKey) {
   await Preferences.set({ key: storageKey(key), value: JSON.stringify(state[key]) })
 }
 

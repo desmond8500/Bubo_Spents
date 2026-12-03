@@ -25,6 +25,10 @@ Faire des APIs pour télécharger :
   - unité
   - poids etc
 
+## Catalogue
+
+- [x] Fusionner les doublons de marques, fournisseurs et articles
+
 ## Page resume
 
 - [x] Ajouter un bouton de syncrhonisation
