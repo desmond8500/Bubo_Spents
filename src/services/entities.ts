@@ -150,6 +150,7 @@ export const entities: EntityDef[] = [
     title: 'Dépenses générales',
     shared: true,
     kind: { label: 'Générale', icon: peopleOutline, tone: 'primary' },
+    searchable: true,
     fields: [
       { key: 'article_uuid', label: 'Article', type: 'ref', ref: 'articles', required: true, quickAdd: true },
       { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true },
@@ -173,6 +174,7 @@ export const entities: EntityDef[] = [
     key: 'depenses_personnelles',
     title: 'Dépenses perso',
     kind: { label: 'Perso', icon: personOutline, tone: 'secondary' },
+    searchable: true,
     fields: [
       { key: 'designation', label: 'Désignation', type: 'text', required: true },
       { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true },

@@ -95,3 +95,7 @@ Résumé > icône graphique : total, nombre, moyenne, répartition par catégori
 - Les listes de dépenses, revenus et emprunts montrent les plus récents d'abord ; le catalogue est classé par nom.
 - Supprimer une ligne affiche « Annuler » pendant 4 secondes au lieu d'une confirmation.
 - Tirer une liste vers le bas la synchronise. Le bouton « Enregistrer » reste visible en bas des formulaires.
+
+## Dépenses par mois
+
+Les listes de dépenses (générales et personnelles) affichent un mois à la fois, avec le nombre de dépenses et le total du mois ; les flèches changent de mois. La recherche porte sur tous les mois.

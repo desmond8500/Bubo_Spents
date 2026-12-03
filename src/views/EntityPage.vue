@@ -18,6 +18,20 @@
           <ion-segment-button value="depenses_personnelles"><ion-label>Personnelles</ion-label></ion-segment-button>
         </ion-segment>
       </ion-toolbar>
+      <ion-toolbar v-if="isDepense">
+        <div class="month-nav">
+          <ion-button fill="clear" aria-label="Mois précédent" @click="shiftMonth(-1)">
+            <ion-icon slot="icon-only" :icon="chevronBack" />
+          </ion-button>
+          <div class="month-title">
+            <strong>{{ query.trim() ? 'Recherche, tous les mois' : monthLabel }}</strong>
+            <small>{{ rows.length }} dépense(s) · {{ fmt(monthTotal) }}</small>
+          </div>
+          <ion-button fill="clear" aria-label="Mois suivant" :disabled="isCurrentMonth" @click="shiftMonth(1)">
+            <ion-icon slot="icon-only" :icon="chevronForward" />
+          </ion-button>
+        </div>
+      </ion-toolbar>
       <ion-toolbar v-if="def.searchable">
         <ion-searchbar
           :value="query"
@@ -89,7 +103,8 @@
       </div>
       <div v-else class="empty">
         <ion-icon :icon="moonOutline" />
-        <p>Rien pour l'instant.</p>
+        <p v-if="isDepense">Aucune dépense en {{ monthLabel }}.</p>
+        <p v-else>Rien pour l'instant.</p>
         <ion-button v-if="canCreate(entity)" size="small" @click="openForm()">
           <ion-icon slot="start" :icon="addOutline" />
           Ajouter
@@ -126,13 +141,15 @@ import {
 } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import {
-  addOutline, arrowUndoOutline, checkmarkDoneOutline, cloudDoneOutline, cloudOfflineOutline, copyOutline,
+  addOutline, arrowUndoOutline, checkmarkDoneOutline, chevronBack, chevronForward, cloudDoneOutline, cloudOfflineOutline, copyOutline,
   moonOutline, searchOutline, syncOutline, trashOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
 import { entityByKey, fmt, type EntityKey, type Row } from '../services/entities'
 import { state, lookup, duplicate, remove, restore, update, visible, sync, pendingCount } from '../services/store'
 import { compareRecent, sortByLabel } from '../services/sorting'
+import { periodOf, shiftPeriod } from '../services/stats'
+import { depensesMonth } from '../services/viewState'
 import { canCreate, canEdit, isMine } from '../services/permissions'
 
 const props = defineProps<{ entity: EntityKey }>()
@@ -167,8 +184,25 @@ const ordered = computed(() => {
     : sortByLabel(all, (r) => def.value.label(r, lookup))
 })
 
+// --- Mois affiché (dépenses uniquement) : une recherche porte sur tous les mois
+const currentMonth = periodOf(new Date().toISOString().slice(0, 10), 'month')
+const isCurrentMonth = computed(() => depensesMonth.value === currentMonth)
+const monthLabel = computed(() => {
+  const [y, m] = depensesMonth.value.split('-').map(Number)
+  return new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+})
+const shiftMonth = (delta: number) => {
+  depensesMonth.value = shiftPeriod(depensesMonth.value, 'month', delta)
+}
+const monthTotal = computed(() =>
+  rows.value.reduce((sum, r) => sum + (def.value.amount ? def.value.amount(r) : 0), 0),
+)
+
 const rows = computed(() => {
-  const all = ordered.value
+  const all =
+    isDepense.value && !query.value.trim()
+      ? ordered.value.filter((r) => String(r.date ?? '').slice(0, 7) === depensesMonth.value)
+      : ordered.value
   const q = normalize(query.value.trim())
   return q ? all.filter((r) => normalize(searchText(r)).includes(q)) : all
 })
@@ -247,6 +281,24 @@ async function onRefresh(ev: CustomEvent) {
 </script>
 
 <style scoped>
+.month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.month-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.month-title strong {
+  text-transform: capitalize;
+}
+.month-title small {
+  color: var(--ion-color-medium);
+  font-variant-numeric: tabular-nums;
+}
 .avatar {
   width: 44px;
   height: 44px;
