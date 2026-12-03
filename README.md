@@ -103,3 +103,20 @@ Les listes de dépenses (générales et personnelles) affichent un mois à la fo
 ## Recherche d'un article et affichage progressif
 
 Les champs « Article », « Catégorie », « Marque »… ouvrent une liste avec recherche (accents et casse ignorés, nom et détail). Les longues listes, dans ces fenêtres comme dans les écrans de l'application, ne dessinent que 40 lignes à la fois et chargent la suite en défilant.
+
+## Publier un APK sur GitHub
+
+Créer un tag lance la compilation sur GitHub (onglet Actions) et publie `bubo-spents-vX.Y.Z.apk` dans « Releases » :
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+Sans clé enregistrée, l'APK est signé avec une clé temporaire : il s'installe, mais il faut désinstaller l'ancienne version avant d'installer la suivante. Pour que les mises à jour s'installent par-dessus, créez une clé une seule fois et ajoutez-la aux secrets du dépôt (Settings > Secrets and variables > Actions) :
+
+```bash
+keytool -genkeypair -keystore bubo.jks -alias bubo -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 bubo.jks     # valeur de ANDROID_KEYSTORE_BASE64
+```
+
+Secrets attendus : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (le même mot de passe pour le fichier et la clé) et `ANDROID_KEY_ALIAS` (`bubo`). Gardez `bubo.jks` en lieu sûr : le perdre empêche toute mise à jour.

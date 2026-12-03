@@ -1,0 +1,93 @@
+name: Release APK
+
+# Publie un APK signé sur la page « Releases » à chaque tag vX.Y.Z (ou à la demande depuis l'onglet Actions).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de la release (ex. v0.1.0), créé sur la branche choisie'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dépendances et vérification des types
+        run: |
+          npm ci
+          npm run typecheck
+
+      - name: Application web
+        run: npm run build:web
+
+      - name: Projet Android
+        run: |
+          npx cap add android
+          if [ -f assets/icon-only.png ]; then npx capacitor-assets generate --android; fi
+          npx cap sync android
+
+      - name: Numéro de version
+        run: |
+          VERSION="${TAG#v}"
+          sed -i "s/versionCode 1/versionCode ${GITHUB_RUN_NUMBER}/; s/versionName \"1.0\"/versionName \"${VERSION}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+
+      - name: Compilation (release, non signée)
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            ALIAS="$KEY_ALIAS"; PASS="$KEYSTORE_PASSWORD"
+            echo "SIGNATURE=votre clé (mises à jour possibles par-dessus l'ancienne version)" >> "$GITHUB_ENV"
+          else
+            # Sans clé enregistrée : clé temporaire. L'APK s'installe, mais il faudra désinstaller l'ancienne version avant la suivante.
+            ALIAS=bubo; PASS=temporaire
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias "$ALIAS" -keyalg RSA -keysize 2048 \
+              -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Bubo Spents"
+            echo "SIGNATURE=clé temporaire (désinstaller l'ancienne version avant de mettre à jour)" >> "$GITHUB_ENV"
+          fi
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --out "bubo-spents-${TAG}.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "bubo-spents-${TAG}.apk"
+
+      - name: Publication sur GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Bubo Spents ${{ env.TAG }}
+          files: bubo-spents-${{ env.TAG }}.apk
+          generate_release_notes: true
+          body: |
+            APK Android à installer (autoriser l'installation d'applications inconnues).
+            Signature : ${{ env.SIGNATURE }}
