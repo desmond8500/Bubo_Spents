@@ -19,6 +19,10 @@
           <ion-icon :icon="swapHorizontalOutline" />
           <ion-label>Emprunts</ion-label>
         </ion-tab-button>
+        <ion-tab-button tab="cuisine" href="/tabs/cuisine">
+          <ion-icon :icon="restaurantOutline" />
+          <ion-label>Cuisine</ion-label>
+        </ion-tab-button>
         <ion-tab-button tab="catalogue" href="/tabs/catalogue">
           <ion-icon :icon="albumsOutline" />
           <ion-label>Catalogue</ion-label>
@@ -30,5 +34,5 @@
 
 <script setup lang="ts">
 import { IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/vue'
-import { statsChartOutline, cartOutline, cashOutline, swapHorizontalOutline, albumsOutline } from 'ionicons/icons'
+import { statsChartOutline, cartOutline, cashOutline, swapHorizontalOutline, albumsOutline, restaurantOutline } from 'ionicons/icons'
 </script>

@@ -11,6 +11,7 @@ export type EntityKey =
   | 'articles'
   | 'marques'
   | 'fournisseurs'
+  | 'recettes'
 
 export interface SelectOption {
   value: string
@@ -20,9 +21,9 @@ export interface SelectOption {
 export interface Field {
   key: string
   label: string
-  type: 'text' | 'textarea' | 'number' | 'date' | 'ref' | 'select' | 'toggle' | 'image' | 'images'
+  type: 'text' | 'textarea' | 'number' | 'date' | 'ref' | 'select' | 'multi' | 'toggle' | 'image' | 'images'
   ref?: EntityKey
-  /** Liste fixe de choix (type "select"). */
+  /** Liste fixe de choix (types "select" et "multi" : plusieurs choix possibles). */
   options?: SelectOption[]
   /** Libellé qui dépend des autres champs (ex. « Poids (kg) » ou « Volume (l) » selon l'unité). */
   labelFor?: (form: Record<string, any>) => string
@@ -127,6 +128,37 @@ const poidsLabel = (form: Record<string, any>) => {
     case 'piece': case 'paquet': case 'carton': case 'sac': case 'boite': return 'Poids (kg)'
     default: return 'Poids'
   }
+}
+
+/** Recettes : moments du repas (mêmes valeurs que sur le serveur). */
+export const MOMENTS: SelectOption[] = [
+  { value: 'petit_dejeuner', label: 'Petit-déjeuner' },
+  { value: 'dejeuner', label: 'Déjeuner' },
+  { value: 'diner', label: 'Dîner' },
+  { value: 'fete', label: 'Fête' },
+]
+export const TYPES_PLAT: SelectOption[] = [
+  { value: 'entree', label: 'Entrée' },
+  { value: 'plat', label: 'Plat' },
+  { value: 'dessert', label: 'Dessert' },
+  { value: 'boisson', label: 'Boisson' },
+  { value: 'gouter', label: 'Goûter' },
+]
+export const DIFFICULTES: SelectOption[] = [
+  { value: 'facile', label: 'Facile' },
+  { value: 'moyen', label: 'Moyen' },
+  { value: 'difficile', label: 'Difficile' },
+]
+const optionLabel = (list: SelectOption[], value: unknown) => list.find((o) => o.value === value)?.label ?? ''
+export const momentLabel = (value: unknown) => optionLabel(MOMENTS, value)
+export const typePlatLabel = (value: unknown) => optionLabel(TYPES_PLAT, value)
+export const difficulteLabel = (value: unknown) => optionLabel(DIFFICULTES, value)
+/** « 1 h 30 », « 45 min ». */
+export const dureeLabel = (minutes: unknown) => {
+  const m = Number(minutes)
+  if (!m) return ''
+  const h = Math.floor(m / 60)
+  return h ? `${h} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`
 }
 
 const uniteLabel = (value: unknown) => UNITES.find((u) => u.value === value)?.label.replace(/ \(.*\)$/, '') ?? ''
@@ -337,6 +369,47 @@ export const entities: EntityDef[] = [
     label: (r) => r.nom,
     subtitle: (r) => r.description ?? '',
     image: (r) => r.logo ?? null,
+  },
+  {
+    key: 'recettes',
+    title: 'Recettes',
+    noun: { label: 'recette', feminine: true },
+    shared: true,
+    back: '/tabs/cuisine',
+    searchable: true,
+    duplicable: true,
+    fields: [
+      { key: 'nom', label: 'Nom', type: 'text', required: true, placeholder: 'Ex. Thiéboudienne' },
+      { key: 'moments', label: 'Pour quel repas', type: 'multi', options: MOMENTS, required: true, section: 'Repas' },
+      { key: 'type_plat', label: 'Type de plat', type: 'select', options: TYPES_PLAT, chips: true, section: 'Repas' },
+      { key: 'personnes', label: 'Personnes', type: 'number', default: 4, stepper: true, section: 'Préparation' },
+      { key: 'duree', label: 'Durée (min)', type: 'number', half: true, section: 'Préparation', placeholder: '45' },
+      { key: 'difficulte', label: 'Difficulté', type: 'select', options: DIFFICULTES, half: true, section: 'Préparation' },
+      {
+        key: 'ingredients',
+        label: 'Ingrédients',
+        type: 'textarea',
+        section: 'Ingrédients',
+        placeholder: 'Un ingrédient par ligne\n1 kg de riz\n2 oignons',
+      },
+      {
+        key: 'etapes',
+        label: 'Étapes',
+        type: 'textarea',
+        section: 'Préparation pas à pas',
+        placeholder: 'Une étape par ligne',
+      },
+      { key: 'images', label: 'Photos', type: 'images', section: 'Photos' },
+      { key: 'description', label: 'Description', type: 'textarea', advanced: true, section: 'Détails' },
+    ],
+    label: (r) => r.nom,
+    subtitle: (r) =>
+      join(
+        (Array.isArray(r.moments) ? r.moments : []).map(momentLabel).join(', '),
+        typePlatLabel(r.type_plat),
+        dureeLabel(r.duree),
+      ),
+    image: (r) => r.images?.[0] ?? null,
   },
 ]
 

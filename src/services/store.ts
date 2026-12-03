@@ -21,6 +21,7 @@ export const state = reactive<State>({
   articles: [],
   marques: [],
   fournisseurs: [],
+  recettes: [],
   syncing: false,
   lastSync: null,
   error: null,

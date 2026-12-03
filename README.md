@@ -51,6 +51,18 @@ favicon). L'icône et les écrans de démarrage sont dans `assets/` :
 `npm run apk` les convertit automatiquement aux tailles Android (`npm run assets` pour le faire seul).
 Les sources vectorielles sont dans `assets/svg/`.
 
+## Cuisine : recettes et menu du jour
+
+L'onglet **Cuisine** propose chaque jour un petit-déjeuner, un déjeuner, un dîner et un menu de fête
+(entrée, plat, dessert, boisson selon les recettes disponibles). Les propositions changent chaque jour, restent
+les mêmes toute la journée, ne se répètent pas dans la journée et évitent celle de la veille au même repas.
+Le bouton « mélanger » d'un repas passe à une autre idée ; les flèches permettent de préparer les jours suivants.
+
+Une recette (donnée commune, synchronisée) indique pour quels repas elle convient, son type de plat, le nombre de
+personnes, la durée, la difficulté, les ingrédients et les étapes (une ligne chacun) et des photos. Sa fiche
+permet de cocher les ingrédients et recalcule les quantités en tête de ligne selon le nombre de personnes.
+Côté serveur, il faut lancer `php artisan migrate` (table `recettes`).
+
 ## Doublons et articles mal nommés
 
 - **Mal nommé, sans doublon** : ouvrez l'article (ou la marque, le fournisseur) et corrigez le nom. Les dépenses

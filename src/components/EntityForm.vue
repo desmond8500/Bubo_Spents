@@ -96,6 +96,22 @@
                 </div>
               </div>
 
+              <!-- Plusieurs choix : pastilles à cocher -->
+              <div v-else-if="f.type === 'multi'" class="chips-field">
+                <span class="chips-label">{{ fieldLabel(f) }}</span>
+                <div class="chips" role="group" :aria-label="f.label">
+                  <button
+                    v-for="o in f.options"
+                    :key="o.value"
+                    type="button"
+                    class="chip"
+                    :class="{ on: (form[f.key] ?? []).includes(o.value) }"
+                    :aria-pressed="(form[f.key] ?? []).includes(o.value)"
+                    @click="toggleMulti(f, o.value)"
+                  >{{ o.label }}</button>
+                </div>
+              </div>
+
               <ion-item v-else-if="f.type === 'select'">
                 <ion-select
                   v-model="form[f.key]"
@@ -265,7 +281,7 @@ const filled = (v: unknown) => (Array.isArray(v) ? v.length > 0 : String(v ?? ''
 
 /** Valeur vide d'un champ (pour une ligne existante qui ne l'a pas encore). */
 function blank(f: Field) {
-  if (f.type === 'images') return []
+  if (f.type === 'images' || f.type === 'multi') return []
   if (f.type === 'image') return null
   if (f.type === 'toggle') return false
   return ''
@@ -345,6 +361,11 @@ const prixArticle = computed(() => {
   const p = lookup('articles', articleChoisi())
   return p ? Number(p.prix) : null
 })
+
+function toggleMulti(f: Field, value: string) {
+  const list: string[] = Array.isArray(form[f.key]) ? form[f.key] : []
+  form[f.key] = list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
+}
 
 function step(f: Field, delta: number) {
   const n = toNumber(form[f.key])
@@ -433,7 +454,7 @@ async function doSave() {
     if (f.showIf && !f.showIf(form)) data[f.key] = f.type === 'toggle' ? false : null
     else if (f.type === 'number') data[f.key] = !f.required && !filled(v) ? null : toNumber(v)
     else if (f.type === 'toggle') data[f.key] = !!v
-    else if (f.type === 'images') data[f.key] = v ?? []
+    else if (f.type === 'images' || f.type === 'multi') data[f.key] = Array.isArray(v) ? v : []
     else data[f.key] = v === '' ? null : v
   }
 

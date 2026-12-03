@@ -66,7 +66,7 @@
             </ion-item-option>
           </ion-item-options>
 
-          <ion-item button :detail="false" @click="canEdit(entity, row) && openForm(row)">
+          <ion-item button :detail="false" @click="onRowClick(row)">
             <div v-if="def.image" slot="start" class="avatar">
               <img v-if="thumb(row)" :src="thumb(row)!" alt="" />
               <span v-else>{{ initial(row) }}</span>
@@ -141,6 +141,14 @@
         @duplicated="onDuplicated"
       />
 
+      <recipe-view
+        v-if="entity === 'recettes'"
+        :recette="viewing"
+        :is-open="viewOpen"
+        @close="viewOpen = false"
+        @edit="onEditFromView"
+      />
+
       <merge-modal
         v-if="mergeable"
         :entity="(entity as MergeableKey)"
@@ -166,6 +174,7 @@ import {
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
 import MergeModal from '../components/MergeModal.vue'
+import RecipeView from '../components/RecipeView.vue'
 import { isMergeable, type MergeableKey } from '../services/merge'
 import { entityByKey, fmt, type EntityKey, type Row } from '../services/entities'
 import { state, lookup, duplicate, remove, restore, update, visible, sync, pendingCount } from '../services/store'
@@ -258,6 +267,24 @@ const editing = ref<Row | null>(null)
 function openForm(row?: Row) {
   editing.value = row ?? null
   formOpen.value = true
+}
+
+// --- Recettes : on ouvre d'abord la fiche (lecture), « Modifier » mène au formulaire
+const viewing = ref<Row | null>(null)
+const viewOpen = ref(false)
+
+function onRowClick(row: Row) {
+  if (props.entity === 'recettes') {
+    viewing.value = row
+    viewOpen.value = true
+  } else if (canEdit(props.entity, row)) {
+    openForm(row)
+  }
+}
+
+function onEditFromView(row: Row) {
+  viewOpen.value = false
+  setTimeout(() => openForm(row), 350)
 }
 
 // --- Actions sur une ligne

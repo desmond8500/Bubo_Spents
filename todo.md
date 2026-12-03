@@ -29,6 +29,11 @@ Faire des APIs pour télécharger :
 
 - [x] Fusionner les doublons de marques, fournisseurs et articles
 
+## Cuisine
+
+- [x] Gestion des recettes
+- [x] Proposition du jour : petit-déjeuner, déjeuner, dîner et repas de fête
+
 ## Page resume
 
 - [x] Ajouter un bouton de syncrhonisation

@@ -34,6 +34,8 @@ const routes: RouteRecordRaw[] = [
       entityRoute('catalogue/categories', 'categories'),
       entityRoute('catalogue/marques', 'marques'),
       entityRoute('catalogue/fournisseurs', 'fournisseurs'),
+      { path: 'cuisine', component: () => import('../views/MenuPage.vue') },
+      entityRoute('cuisine/recettes', 'recettes'),
     ],
   },
 ]
