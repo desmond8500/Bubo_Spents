@@ -17,7 +17,7 @@ import '@ionic/vue/css/display.css'
 import '@ionic/vue/css/palettes/dark.system.css'
 import './theme/variables.css'
 
-const app = createApp(App).use(IonicVue).use(router)
+const app = createApp(App).use(IonicVue, { mode: 'ios' }).use(router)
 
 const isWebBuild = import.meta.env.PROD && !Capacitor.isNativePlatform()
 

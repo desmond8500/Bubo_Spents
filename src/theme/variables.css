@@ -155,3 +155,9 @@ ion-fab-button { --background: var(--ion-color-secondary); --color: var(--ion-co
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* Mode iOS sur toutes les plateformes : titre centré, listes arrondies, onglets compacts. */
+ion-toolbar { --min-height: 48px; }
+ion-title { font-size: 17px; }
+ion-back-button { --color: var(--ion-color-primary); }
+ion-tab-bar { height: 56px; }
