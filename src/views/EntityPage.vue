@@ -29,6 +29,10 @@
     </ion-header>
 
     <ion-content>
+      <ion-refresher slot="fixed" @ion-refresh="onRefresh">
+        <ion-refresher-content />
+      </ion-refresher>
+
       <ion-note v-if="state.error" color="danger" class="ion-padding ion-text-center" style="display: block">
         {{ state.error }}
       </ion-note>
@@ -71,7 +75,7 @@
             <ion-item-option v-if="def.duplicable && canCreate(entity)" color="medium" @click="onDuplicate(row, $event)">
               <ion-icon slot="icon-only" :icon="copyOutline" />
             </ion-item-option>
-            <ion-item-option v-if="canEdit(entity, row)" color="danger" @click="confirmRemove(row)">
+            <ion-item-option v-if="canEdit(entity, row)" color="danger" @click="confirmRemove(row, $event)">
               <ion-icon slot="icon-only" :icon="trashOutline" />
             </ion-item-option>
           </ion-item-options>
@@ -84,7 +88,11 @@
       </div>
       <div v-else class="empty">
         <ion-icon :icon="moonOutline" />
-        <p>Rien pour l'instant.<br />Appuyez sur + pour ajouter.</p>
+        <p>Rien pour l'instant.</p>
+        <ion-button v-if="canCreate(entity)" size="small" @click="openForm()">
+          <ion-icon slot="start" :icon="addOutline" />
+          Ajouter
+        </ion-button>
       </div>
 
       <ion-note v-if="!canCreate(entity)" class="ion-padding ion-text-center" style="display: block">
@@ -107,7 +115,7 @@ import { computed, ref } from 'vue'
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonBackButton, IonContent, IonList,
   IonItem, IonLabel, IonIcon, IonNote, IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption,
-  IonSegment, IonSegmentButton, IonSearchbar, alertController,
+  IonSegment, IonSegmentButton, IonSearchbar, IonRefresher, IonRefresherContent, toastController,
 } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import {
@@ -116,7 +124,8 @@ import {
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
 import { entityByKey, fmt, type EntityKey, type Row } from '../services/entities'
-import { state, lookup, duplicate, remove, update, visible, sync, pendingCount } from '../services/store'
+import { state, lookup, duplicate, remove, restore, update, visible, sync, pendingCount } from '../services/store'
+import { compareRecent, sortByLabel } from '../services/sorting'
 import { canCreate, canEdit, isMine } from '../services/permissions'
 
 const props = defineProps<{ entity: EntityKey }>()
@@ -143,8 +152,16 @@ const normalize = (s: string) =>
 const searchText = (row: Row) =>
   [def.value.label(row, lookup), def.value.subtitle?.(row, lookup), row.description].filter(Boolean).join(' ')
 
-const rows = computed(() => {
+/** Données datées : les plus récentes d'abord ; catalogue : ordre alphabétique. */
+const ordered = computed(() => {
   const all = visible(props.entity)
+  return def.value.fields.some((f) => f.key === 'date')
+    ? [...all].sort(compareRecent)
+    : sortByLabel(all, (r) => def.value.label(r, lookup))
+})
+
+const rows = computed(() => {
+  const all = ordered.value
   const q = normalize(query.value.trim())
   return q ? all.filter((r) => normalize(searchText(r)).includes(q)) : all
 })
@@ -193,16 +210,25 @@ async function toggleRepaid(row: Row, ev: Event) {
   })
 }
 
-async function confirmRemove(row: Row) {
-  const alert = await alertController.create({
-    header: 'Supprimer ?',
-    message: def.value.label(row, lookup),
-    buttons: [
-      { text: 'Annuler', role: 'cancel' },
-      { text: 'Supprimer', role: 'destructive', handler: () => remove(props.entity, row.uuid) },
-    ],
+/** Supprime tout de suite, avec un bouton pour annuler (plus rapide qu'une confirmation). */
+async function confirmRemove(row: Row, ev?: Event) {
+  if (ev) closeSliding(ev)
+  const snapshot = JSON.parse(JSON.stringify(row))
+  const entity = props.entity
+  await remove(entity, row.uuid)
+
+  const toast = await toastController.create({
+    message: `« ${def.value.label(snapshot, lookup)} » supprimé`,
+    duration: 4000,
+    position: 'bottom',
+    buttons: [{ text: 'Annuler', role: 'cancel', handler: () => void restore(entity, snapshot) }],
   })
-  await alert.present()
+  await toast.present()
+}
+
+async function onRefresh(ev: CustomEvent) {
+  await sync()
+  ;(ev.target as unknown as { complete: () => void }).complete()
 }
 </script>
 

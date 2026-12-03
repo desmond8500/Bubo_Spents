@@ -16,11 +16,11 @@
           v-model="pick"
           label="Choisir un article existant"
           label-placement="stacked"
-          interface="popover"
+          :interface="articlesTries.length > 8 ? 'modal' : 'popover'"
           placeholder="Facultatif"
         >
           <ion-select-option value="">Aucun, saisir à la main</ion-select-option>
-          <ion-select-option v-for="a in visible('articles')" :key="a.uuid" :value="a.uuid">{{ a.nom }}</ion-select-option>
+          <ion-select-option v-for="a in articlesTries" :key="a.uuid" :value="a.uuid">{{ a.nom }}</ion-select-option>
         </ion-select>
       </ion-item>
 
@@ -33,11 +33,15 @@
         />
 
         <ion-item v-else-if="f.type === 'ref'">
-          <ion-select v-model="form[f.key]" :label="f.label" label-placement="stacked" interface="popover">
+          <ion-select
+            v-model="form[f.key]"
+            :label="f.label"
+            label-placement="stacked"
+            :interface="refOptions(f).length > 8 ? 'modal' : 'popover'"
+            :placeholder="f.required ? 'Choisir' : 'Aucun'"
+          >
             <ion-select-option v-if="!f.required" value="">Aucun</ion-select-option>
-            <ion-select-option v-for="o in visible(f.ref!)" :key="o.uuid" :value="o.uuid">
-              {{ entityByKey(f.ref!).label(o, lookup) }}
-            </ion-select-option>
+            <ion-select-option v-for="o in refOptions(f)" :key="o.uuid" :value="o.uuid">{{ o.label }}</ion-select-option>
           </ion-select>
           <ion-button
             v-if="f.quickAdd && canCreate(f.ref!)"
@@ -53,7 +57,7 @@
         <ion-item v-else-if="f.type === 'select'">
           <ion-select v-model="form[f.key]" :label="f.label" label-placement="stacked" interface="popover">
             <ion-select-option v-if="!f.required" value="">Non précisé</ion-select-option>
-            <ion-select-option v-for="o in f.options" :key="o.value" :value="o.value">{{ o.label }}</ion-select-option>
+            <ion-select-option v-for="o in sortedOptions(f)" :key="o.value" :value="o.value">{{ o.label }}</ion-select-option>
           </ion-select>
         </ion-item>
 
@@ -78,8 +82,6 @@
         </ion-item>
       </template>
 
-      <ion-button expand="block" class="ion-margin-top" :disabled="!valid" @click="save">Enregistrer</ion-button>
-
       <!-- Ajout rapide d'un élément lié (ex. un nouvel article depuis une dépense). -->
       <EntityForm
         v-if="quick.open"
@@ -89,20 +91,30 @@
         @saved="onQuickSaved"
       />
     </ion-content>
+
+    <ion-footer class="ion-no-border">
+      <ion-toolbar>
+        <div class="footer-actions">
+          <ion-note v-if="!valid" class="missing">Remplissez les champs obligatoires.</ion-note>
+          <ion-button expand="block" :disabled="!valid || saving" @click="save">Enregistrer</ion-button>
+        </div>
+      </ion-toolbar>
+    </ion-footer>
   </ion-modal>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
-  IonModal, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonItem, IonIcon, IonInput,
-  IonTextarea, IonSelect, IonSelectOption, IonToggle,
+  IonModal, IonHeader, IonFooter, IonNote, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonItem, IonIcon, IonInput,
+  IonTextarea, IonSelect, IonSelectOption, IonToggle, toastController,
 } from '@ionic/vue'
 import { addCircleOutline } from 'ionicons/icons'
 import ImagePicker from './ImagePicker.vue'
 import { entityByKey, type EntityKey, type Field, type Row } from '../services/entities'
 import { add, lookup, update, visible } from '../services/store'
 import { canCreate } from '../services/permissions'
+import { sortByLabel } from '../services/sorting'
 
 const props = defineProps<{
   entity: EntityKey
@@ -119,6 +131,15 @@ const emit = defineEmits<{
 }>()
 
 const def = computed(() => entityByKey(props.entity))
+
+/** Éléments liés proposés par un champ, triés par ordre alphabétique. */
+const refOptions = (f: Field) =>
+  sortByLabel(
+    visible(f.ref!).map((o) => ({ uuid: o.uuid, label: entityByKey(f.ref!).label(o, lookup) })),
+    (o) => o.label,
+  )
+const sortedOptions = (f: Field) => sortByLabel(f.options ?? [], (o) => o.label)
+const articlesTries = computed(() => sortByLabel(visible('articles'), (a) => String(a.nom ?? '')))
 const form = reactive<Record<string, any>>({})
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -205,7 +226,21 @@ watch(
   },
 )
 
+const saving = ref(false)
+
 async function save() {
+  if (saving.value) return
+  saving.value = true
+  try {
+    await doSave()
+    const toast = await toastController.create({ message: 'Enregistré', duration: 1200, position: 'top', color: 'success' })
+    await toast.present()
+  } finally {
+    saving.value = false
+  }
+}
+
+async function doSave() {
   const data: Record<string, any> = {}
   for (const f of def.value.fields) {
     const v = form[f.key]
@@ -245,3 +280,16 @@ function onQuickSaved(uuid: string) {
   form[quick.field] = uuid
 }
 </script>
+
+<style scoped>
+.footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px;
+}
+.missing {
+  text-align: center;
+  font-size: 12px;
+}
+</style>

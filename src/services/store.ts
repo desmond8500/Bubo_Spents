@@ -118,6 +118,17 @@ export async function remove(key: EntityKey, uuid: string) {
   await persist(key)
 }
 
+/** Annule une suppression : `snapshot` est la ligne telle qu'elle était juste avant `remove`. */
+export async function restore(key: EntityKey, snapshot: Record<string, any>) {
+  const row = state[key].find((r) => r.uuid === snapshot.uuid)
+  if (row) {
+    Object.assign(row, { deleted: false, synced: false, updated_at: new Date().toISOString() })
+  } else {
+    state[key] = [{ ...snapshot, deleted: false, synced: false, updated_at: new Date().toISOString() } as any, ...state[key]]
+  }
+  await persist(key)
+}
+
 /** Efface toutes les données locales (celles déjà synchronisées pourront être récupérées depuis le serveur). */
 export async function clearLocal() {
   for (const e of entities) {

@@ -86,3 +86,10 @@ Résumé > icône graphique : total, nombre, moyenne, répartition par catégori
 ## Dépense personnelle depuis un article
 
 À la création, « Choisir un article existant » préremplit la désignation, la catégorie de l'article et le montant (prix × quantité).
+
+## Confort d'utilisation
+
+- Les choix des listes déroulantes sont triés par ordre alphabétique (accents et casse ignorés) ; les longues listes s'ouvrent en plein écran.
+- Les listes de dépenses, revenus et emprunts montrent les plus récents d'abord ; le catalogue est classé par nom.
+- Supprimer une ligne affiche « Annuler » pendant 4 secondes au lieu d'une confirmation.
+- Tirer une liste vers le bas la synchronise. Le bouton « Enregistrer » reste visible en bas des formulaires.
