@@ -9,70 +9,71 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content class="ion-padding">
-      <!-- Dépense personnelle : repartir d'un article du catalogue (désignation, catégorie et prix). -->
-      <ref-picker
-        v-if="entity === 'depenses_personnelles' && !row"
-        v-model="pick"
-        label="Choisir un article existant"
-        :options="articleOptions"
-        placeholder="Facultatif : sinon, saisir à la main"
-      />
-
-      <template v-for="f in visibleFields" :key="f.key">
-        <image-picker
-          v-if="f.type === 'image' || f.type === 'images'"
-          v-model="form[f.key]"
-          :label="fieldLabel(f)"
-          :multiple="f.type === 'images'"
+    <ion-content>
+      <ion-list inset class="form-card">
+        <!-- Dépense personnelle : repartir d'un article du catalogue (désignation, catégorie et prix). -->
+        <ref-picker
+          v-if="entity === 'depenses_personnelles' && !row"
+          v-model="pick"
+          label="Choisir un article existant"
+          :options="articleOptions"
+          placeholder="Facultatif : sinon, saisir à la main"
         />
 
-        <div v-else-if="f.type === 'ref'" class="ref-row">
+        <template v-for="f in mainFields" :key="f.key">
           <ref-picker
+            v-if="f.type === 'ref'"
             v-model="form[f.key]"
-            class="ref-picker"
             :label="fieldLabel(f)"
             :options="refOptions(f)"
             :required="f.required"
             :placeholder="f.required ? 'Choisir' : 'Aucun'"
-          />
-          <ion-button
-            v-if="f.quickAdd && canCreate(f.ref!)"
-            fill="clear"
-            :aria-label="`Nouveau : ${entityByKey(f.ref!).title}`"
-            @click="openQuick(f)"
           >
-            <ion-icon slot="icon-only" :icon="addCircleOutline" />
-          </ion-button>
-        </div>
+            <template v-if="f.quickAdd && canCreate(f.ref!)" #end>
+              <ion-button
+                slot="end"
+                fill="clear"
+                size="small"
+                :aria-label="`Nouveau : ${entityByKey(f.ref!).title}`"
+                @click.stop="openQuick(f)"
+              >
+                <ion-icon slot="icon-only" :icon="addCircleOutline" />
+              </ion-button>
+            </template>
+          </ref-picker>
 
-        <ion-item v-else-if="f.type === 'select'">
-          <ion-select v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" interface="popover">
-            <ion-select-option v-if="!f.required" value="">Non précisé</ion-select-option>
-            <ion-select-option v-for="o in sortedOptions(f)" :key="o.value" :value="o.value">{{ o.label }}</ion-select-option>
-          </ion-select>
-        </ion-item>
+          <ion-item v-else-if="f.type === 'select'">
+            <ion-select v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" interface="popover">
+              <ion-select-option v-if="!f.required" value="">Non précisé</ion-select-option>
+              <ion-select-option v-for="o in sortedOptions(f)" :key="o.value" :value="o.value">{{ o.label }}</ion-select-option>
+            </ion-select>
+          </ion-item>
 
-        <ion-item v-else-if="f.type === 'toggle'">
-          <ion-toggle :checked="!!form[f.key]" @ion-change="form[f.key] = $event.detail.checked">
-            {{ f.label }}
-          </ion-toggle>
-        </ion-item>
+          <ion-item v-else-if="f.type === 'toggle'">
+            <ion-toggle :checked="!!form[f.key]" @ion-change="form[f.key] = $event.detail.checked">
+              {{ f.label }}
+            </ion-toggle>
+          </ion-item>
 
-        <ion-item v-else-if="f.type === 'textarea'">
-          <ion-textarea v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" :auto-grow="true" />
-        </ion-item>
+          <ion-item v-else-if="f.type === 'textarea'">
+            <ion-textarea v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" :auto-grow="true" />
+          </ion-item>
 
-        <ion-item v-else>
-          <ion-input
-            v-model="form[f.key]"
-            :label="fieldLabel(f)"
-            label-placement="stacked"
-            :type="f.type"
-            :inputmode="f.type === 'number' ? 'decimal' : undefined"
-          />
-        </ion-item>
-      </template>
+          <ion-item v-else>
+            <ion-input
+              v-model="form[f.key]"
+              :label="fieldLabel(f)"
+              label-placement="stacked"
+              :type="f.type"
+              :inputmode="f.type === 'number' ? 'decimal' : undefined"
+            />
+          </ion-item>
+        </template>
+      </ion-list>
+
+      <div v-for="f in imageFields" :key="f.key" class="images">
+        <image-picker v-model="form[f.key]" :label="fieldLabel(f)" :multiple="f.type === 'images'" />
+      </div>
 
       <!-- Ajout rapide d'un élément lié (ex. un nouvel article depuis une dépense). -->
       <EntityForm
@@ -87,7 +88,7 @@
     <ion-footer class="ion-no-border">
       <ion-toolbar>
         <div class="footer-actions">
-          <ion-note v-if="!valid" class="missing">Remplissez les champs obligatoires.</ion-note>
+          <ion-note v-if="!valid" class="missing">Il manque : {{ missing.join(', ') }}</ion-note>
           <ion-button expand="block" :disabled="!valid || saving" @click="save">Enregistrer</ion-button>
           <ion-button
             v-if="row && def.duplicable && canCreate(entity)"
@@ -108,7 +109,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
-  IonModal, IonHeader, IonFooter, IonNote, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonItem, IonIcon, IonInput,
+  IonModal, IonHeader, IonFooter, IonNote, IonList, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonItem, IonIcon, IonInput,
   IonTextarea, IonSelect, IonSelectOption, IonToggle, toastController,
 } from '@ionic/vue'
 import { addCircleOutline, copyOutline } from 'ionicons/icons'
@@ -145,7 +146,7 @@ const refOptions = (f: Field): PickerOption[] => {
     (o) => o.label,
   )
 }
-const fieldLabel = (f: Field) => f.labelFor?.(form) ?? f.label
+const fieldLabel = (f: Field) => (f.labelFor?.(form) ?? f.label) + (f.required ? ' *' : '')
 const sortedOptions = (f: Field) => sortByLabel(f.options ?? [], (o) => o.label)
 const articleOptions = computed(() => refOptions({ key: 'article_uuid', label: '', type: 'ref', ref: 'articles' }))
 const form = reactive<Record<string, any>>({})
@@ -192,6 +193,10 @@ const articleChoisi = () => (props.entity === 'depenses_personnelles' ? pick.val
 watch(() => props.isOpen, (open) => open && init(), { immediate: true })
 
 const visibleFields = computed(() => def.value.fields.filter((f) => !f.showIf || f.showIf(form)))
+const isImage = (f: Field) => f.type === 'image' || f.type === 'images'
+const mainFields = computed(() => visibleFields.value.filter((f) => !isImage(f)))
+const imageFields = computed(() => visibleFields.value.filter(isImage))
+const missing = computed(() => visibleFields.value.filter((f) => f.required && !filled(form[f.key])).map((f) => f.label))
 const valid = computed(() => visibleFields.value.every((f) => !f.required || filled(form[f.key])))
 
 /**
@@ -299,13 +304,11 @@ function onQuickSaved(uuid: string) {
 </script>
 
 <style scoped>
-.ref-row {
-  display: flex;
-  align-items: center;
+.form-card {
+  margin-top: 16px;
 }
-.ref-picker {
-  flex: 1;
-  min-width: 0;
+.images {
+  margin: 0 16px;
 }
 .footer-actions {
   display: flex;

@@ -1,8 +1,10 @@
 <template>
-  <ion-item button :detail="false" @click="open = true">
+  <div class="picker">
+  <ion-item button :detail="false" class="field" @click="open = true">
     <ion-label position="stacked">{{ label }}</ion-label>
     <div class="value" :class="{ placeholder: !current }">{{ current?.label ?? placeholder }}</div>
     <slot name="end" />
+    <ion-icon slot="end" :icon="chevronExpandOutline" class="chevron" aria-hidden="true" />
   </ion-item>
 
   <ion-modal :is-open="open" @didDismiss="close" @didPresent="focusSearch">
@@ -46,6 +48,7 @@
       </ion-infinite-scroll>
     </ion-content>
   </ion-modal>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -54,7 +57,7 @@ import {
   IonItem, IonLabel, IonModal, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonSearchbar, IonContent,
   IonList, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent,
 } from '@ionic/vue'
-import { checkmark } from 'ionicons/icons'
+import { checkmark, chevronExpandOutline } from 'ionicons/icons'
 import { normalizeText } from '../services/csv'
 
 export interface PickerOption {
@@ -117,10 +120,21 @@ function focusSearch() {
 </script>
 
 <style scoped>
+.picker {
+  display: block;
+}
 .value {
   min-height: 24px;
-  padding-top: 4px;
+  padding: 4px 0 8px;
   width: 100%;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chevron {
+  font-size: 18px;
+  color: var(--ion-color-medium);
 }
 .value.placeholder {
   color: var(--ion-color-medium);
