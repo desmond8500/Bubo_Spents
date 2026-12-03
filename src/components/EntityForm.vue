@@ -97,6 +97,16 @@
         <div class="footer-actions">
           <ion-note v-if="!valid" class="missing">Remplissez les champs obligatoires.</ion-note>
           <ion-button expand="block" :disabled="!valid || saving" @click="save">Enregistrer</ion-button>
+          <ion-button
+            v-if="row && def.duplicable && canCreate(entity)"
+            expand="block"
+            fill="outline"
+            :disabled="saving"
+            @click="onDuplicate"
+          >
+            <ion-icon slot="start" :icon="copyOutline" />
+            Dupliquer
+          </ion-button>
         </div>
       </ion-toolbar>
     </ion-footer>
@@ -109,10 +119,10 @@ import {
   IonModal, IonHeader, IonFooter, IonNote, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonItem, IonIcon, IonInput,
   IonTextarea, IonSelect, IonSelectOption, IonToggle, toastController,
 } from '@ionic/vue'
-import { addCircleOutline } from 'ionicons/icons'
+import { addCircleOutline, copyOutline } from 'ionicons/icons'
 import ImagePicker from './ImagePicker.vue'
 import { entityByKey, type EntityKey, type Field, type Row } from '../services/entities'
-import { add, lookup, update, visible } from '../services/store'
+import { add, duplicate, lookup, update, visible } from '../services/store'
 import { canCreate } from '../services/permissions'
 import { sortByLabel } from '../services/sorting'
 
@@ -128,6 +138,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: []
   saved: [uuid: string]
+  /** Copie créée depuis une ligne existante (à ouvrir pour l'ajuster). */
+  duplicated: [row: Row]
 }>()
 
 const def = computed(() => entityByKey(props.entity))
@@ -227,6 +239,15 @@ watch(
 )
 
 const saving = ref(false)
+
+/** Duplique la ligne ouverte (les modifications non enregistrées ne sont pas reprises) puis ouvre la copie. */
+async function onDuplicate() {
+  if (!props.row) return
+  const copy = await duplicate(props.entity, props.row.uuid)
+  if (!copy) return
+  emit('duplicated', copy)
+  emit('close')
+}
 
 async function save() {
   if (saving.value) return

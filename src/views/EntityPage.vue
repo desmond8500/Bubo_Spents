@@ -73,7 +73,8 @@
 
           <ion-item-options v-if="canEdit(entity, row) || (def.duplicable && canCreate(entity))" side="end">
             <ion-item-option v-if="def.duplicable && canCreate(entity)" color="medium" @click="onDuplicate(row, $event)">
-              <ion-icon slot="icon-only" :icon="copyOutline" />
+              <ion-icon slot="top" :icon="copyOutline" />
+              Dupliquer
             </ion-item-option>
             <ion-item-option v-if="canEdit(entity, row)" color="danger" @click="confirmRemove(row, $event)">
               <ion-icon slot="icon-only" :icon="trashOutline" />
@@ -105,13 +106,19 @@
         </ion-fab-button>
       </ion-fab>
 
-      <entity-form :entity="entity" :is-open="formOpen" :row="editing" @close="formOpen = false" />
+      <entity-form
+        :entity="entity"
+        :is-open="formOpen"
+        :row="editing"
+        @close="formOpen = false"
+        @duplicated="onDuplicated"
+      />
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonBackButton, IonContent, IonList,
   IonItem, IonLabel, IonIcon, IonNote, IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption,
@@ -199,6 +206,13 @@ async function onDuplicate(row: Row, ev: Event) {
   closeSliding(ev)
   const copy = await duplicate(props.entity, row.uuid)
   if (copy) openForm(copy) // la copie s'ouvre pour être ajustée tout de suite
+}
+
+/** La copie s'ouvre une fois le formulaire d'origine refermé. */
+async function onDuplicated(copy: Row) {
+  formOpen.value = false
+  await nextTick()
+  setTimeout(() => openForm(copy), 350)
 }
 
 async function toggleRepaid(row: Row, ev: Event) {
