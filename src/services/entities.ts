@@ -24,6 +24,8 @@ export interface Field {
   ref?: EntityKey
   /** Liste fixe de choix (type "select"). */
   options?: SelectOption[]
+  /** Libellé qui dépend des autres champs (ex. « Poids (kg) » ou « Volume (l) » selon l'unité). */
+  labelFor?: (form: Record<string, any>) => string
   required?: boolean
   default?: any
   /** Type "ref" : propose un bouton pour créer l'élément lié sans quitter le formulaire. */
@@ -97,6 +99,19 @@ export const UNITES: SelectOption[] = [
   { value: 'sac', label: 'Sac' },
   { value: 'boite', label: 'Boîte' },
 ]
+/** Le champ « poids » prend le nom de la grandeur mesurée par l'unité choisie. */
+const poidsLabel = (form: Record<string, any>) => {
+  switch (form.unite) {
+    case 'kg': return 'Poids (kg)'
+    case 'g': return 'Poids (g)'
+    case 'l': return 'Volume (l)'
+    case 'ml': return 'Volume (ml)'
+    case 'm': return 'Longueur (m)'
+    case 'piece': case 'paquet': case 'carton': case 'sac': case 'boite': return 'Poids (kg)'
+    default: return 'Poids'
+  }
+}
+
 const uniteLabel = (value: unknown) => UNITES.find((u) => u.value === value)?.label.replace(/ \(.*\)$/, '') ?? ''
 
 const modeField: Field = { key: 'mode_paiement', label: 'Mode de paiement', type: 'select', options: MODES_PAIEMENT }
@@ -232,7 +247,7 @@ export const entities: EntityDef[] = [
       { key: 'prix', label: 'Prix', type: 'number', required: true },
       { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true },
       { key: 'unite', label: 'Unité', type: 'select', options: UNITES },
-      { key: 'poids', label: 'Poids', type: 'number' },
+      { key: 'poids', label: 'Poids', type: 'number', labelFor: poidsLabel },
       { key: 'description', label: 'Description', type: 'textarea' },
       { key: 'caracteristiques', label: 'Caractéristiques', type: 'textarea' },
       { key: 'images', label: 'Images', type: 'images' },

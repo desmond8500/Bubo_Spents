@@ -28,14 +28,14 @@
         <image-picker
           v-if="f.type === 'image' || f.type === 'images'"
           v-model="form[f.key]"
-          :label="f.label"
+          :label="fieldLabel(f)"
           :multiple="f.type === 'images'"
         />
 
         <ion-item v-else-if="f.type === 'ref'">
           <ion-select
             v-model="form[f.key]"
-            :label="f.label"
+            :label="fieldLabel(f)"
             label-placement="stacked"
             :interface="refOptions(f).length > 8 ? 'modal' : 'popover'"
             :placeholder="f.required ? 'Choisir' : 'Aucun'"
@@ -55,7 +55,7 @@
         </ion-item>
 
         <ion-item v-else-if="f.type === 'select'">
-          <ion-select v-model="form[f.key]" :label="f.label" label-placement="stacked" interface="popover">
+          <ion-select v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" interface="popover">
             <ion-select-option v-if="!f.required" value="">Non précisé</ion-select-option>
             <ion-select-option v-for="o in sortedOptions(f)" :key="o.value" :value="o.value">{{ o.label }}</ion-select-option>
           </ion-select>
@@ -68,13 +68,13 @@
         </ion-item>
 
         <ion-item v-else-if="f.type === 'textarea'">
-          <ion-textarea v-model="form[f.key]" :label="f.label" label-placement="stacked" :auto-grow="true" />
+          <ion-textarea v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" :auto-grow="true" />
         </ion-item>
 
         <ion-item v-else>
           <ion-input
             v-model="form[f.key]"
-            :label="f.label"
+            :label="fieldLabel(f)"
             label-placement="stacked"
             :type="f.type"
             :inputmode="f.type === 'number' ? 'decimal' : undefined"
@@ -150,6 +150,7 @@ const refOptions = (f: Field) =>
     visible(f.ref!).map((o) => ({ uuid: o.uuid, label: entityByKey(f.ref!).label(o, lookup) })),
     (o) => o.label,
   )
+const fieldLabel = (f: Field) => f.labelFor?.(form) ?? f.label
 const sortedOptions = (f: Field) => sortByLabel(f.options ?? [], (o) => o.label)
 const articlesTries = computed(() => sortByLabel(visible('articles'), (a) => String(a.nom ?? '')))
 const form = reactive<Record<string, any>>({})
