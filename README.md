@@ -157,3 +157,7 @@ L'interface s'adapte à la largeur de l'écran (règles dans `src/theme/variable
   et Statistiques), les formulaires s'ouvrent dans une fenêtre plus grande, les repas du jour s'affichent sur deux colonnes.
 - **Ordinateur** (992 px et plus) : les onglets passent dans un rail vertical à gauche ; le Résumé place le bandeau
   et le budget à gauche, les détails à droite ; les Statistiques mettent catégories et plus gros postes côte à côte.
+- **Souris** : chaque ligne de liste a un bouton « … » qui ouvre ses actions (dupliquer, fusionner, supprimer, et
+  « Remboursé » pour les emprunts) sans avoir à glisser.
+- **Zoom** : la version web autorise le zoom (accessibilité) ; l'application Android garde la WebView sans zoom
+  (réglage par défaut de Capacitor).

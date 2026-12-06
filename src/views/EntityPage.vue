@@ -86,9 +86,30 @@
               >{{ fmt(amount(row)) }}</span>
               <ion-icon class="sync" :icon="row.synced ? cloudDoneOutline : cloudOfflineOutline" />
             </div>
+            <!-- Souris : les actions de glissement (dupliquer, fusionner, supprimer...) s'ouvrent par ce bouton. -->
+            <ion-button
+              v-if="canEdit(entity, row) || (def.duplicable && canCreate(entity))"
+              slot="end"
+              class="more"
+              fill="clear"
+              color="medium"
+              aria-label="Actions"
+              @click.stop="openActions($event)"
+            >
+              <ion-icon slot="icon-only" :icon="ellipsisHorizontal" />
+            </ion-button>
           </ion-item>
 
           <ion-item-options v-if="canEdit(entity, row) || (def.duplicable && canCreate(entity))" side="end">
+            <ion-item-option
+              v-if="entity === 'emprunts' && canEdit(entity, row)"
+              class="pointer-only"
+              color="success"
+              @click="toggleRepaid(row, $event)"
+            >
+              <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
+              {{ row.rembourse ? 'Annuler' : 'Remboursé' }}
+            </ion-item-option>
             <ion-item-option v-if="mergeable" color="tertiary" @click="openMerge(row, $event)">
               <ion-icon slot="top" :icon="gitMergeOutline" />
               Fusionner
@@ -169,7 +190,7 @@ import {
 } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import {
-  addOutline, arrowUndoOutline, checkmarkDoneOutline, chevronBack, chevronForward, cloudDoneOutline, cloudOfflineOutline, copyOutline,
+  addOutline, arrowUndoOutline, checkmarkDoneOutline, chevronBack, chevronForward, cloudDoneOutline, cloudOfflineOutline, copyOutline, ellipsisHorizontal,
   gitMergeOutline, moonOutline, searchOutline, syncOutline, trashOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
@@ -289,6 +310,14 @@ function onEditFromView(row: Row) {
 
 // --- Actions sur une ligne
 /** Referme la ligne glissée après une action. */
+/** Ouvre les actions d'une ligne sans glisser (souris, clavier). */
+function openActions(ev: Event) {
+  const sliding = (ev.target as HTMLElement | null)?.closest('ion-item-sliding') as
+    | (HTMLElement & { open?: (side: 'start' | 'end') => Promise<void> })
+    | null
+  sliding?.open?.('end')
+}
+
 function closeSliding(ev: Event) {
   const sliding = (ev.target as HTMLElement | null)?.closest('ion-item-sliding') as
     | (HTMLElement & { close?: () => Promise<void> })
@@ -433,5 +462,20 @@ async function onRefresh(ev: CustomEvent) {
 .empty ion-icon {
   font-size: 56px;
   opacity: 0.5;
+}
+
+/* Bouton « Actions » et option « Remboursé » en bout de ligne : seulement avec une souris. */
+.more,
+.pointer-only {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .more {
+    display: inline-flex;
+    margin-inline-start: 4px;
+  }
+  .pointer-only {
+    display: flex;
+  }
 }
 </style>
