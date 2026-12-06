@@ -146,3 +146,14 @@ base64 -w0 bubo.jks     # valeur de ANDROID_KEYSTORE_BASE64
 ```
 
 Secrets attendus : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` (le même mot de passe pour le fichier et la clé) et `ANDROID_KEY_ALIAS` (`bubo`). Gardez `bubo.jks` en lieu sûr : le perdre empêche toute mise à jour.
+
+## Téléphone, tablette et ordinateur
+
+L'interface s'adapte à la largeur de l'écran (règles dans `src/theme/variables.css`) :
+
+- **Téléphone** (moins de 768 px) : onglets en bas ; sur les très petits écrans (380 px et moins), les onglets sont resserrés.
+  Le bouton « + » ne masque plus la dernière ligne des listes.
+- **Tablette** (768 px et plus) : le contenu est centré dans une colonne de 880 px (1200 px pour Résumé, Cuisine
+  et Statistiques), les formulaires s'ouvrent dans une fenêtre plus grande, les repas du jour s'affichent sur deux colonnes.
+- **Ordinateur** (992 px et plus) : les onglets passent dans un rail vertical à gauche ; le Résumé place le bandeau
+  et le budget à gauche, les détails à droite ; les Statistiques mettent catégories et plus gros postes côte à côte.

@@ -17,7 +17,9 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content>
+    <ion-content class="wide">
+      <div class="dashboard">
+      <div class="col col-main">
       <section class="hero">
         <div class="month">
           <ion-button fill="clear" color="light" @click="shift(-1)">
@@ -117,6 +119,9 @@
           </div>
         </ion-card-content>
       </ion-card>
+      </div>
+
+      <div class="col col-side">
 
       <ion-list inset>
         <ion-list-header>
@@ -189,6 +194,9 @@
       <div v-else class="empty">
         <ion-icon :icon="moonOutline" />
         <p>Aucune dépense de votre part ce mois-ci.</p>
+      </div>
+
+      </div>
       </div>
 
       <entity-form
@@ -535,5 +543,18 @@ const byPoste = computed(() => {
 .empty ion-icon {
   font-size: 48px;
   opacity: 0.5;
+}
+
+/* Ordinateur : bandeau et budget à gauche, détails à droite. */
+@media (min-width: 992px) {
+  .dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    padding-top: 12px;
+  }
+  .hero { padding: 12px 24px 24px; }
+  .solde { font-size: 46px; }
+  .chip strong, .bchip strong { font-size: 15px; }
 }
 </style>

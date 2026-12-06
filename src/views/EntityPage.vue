@@ -45,7 +45,7 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content>
+    <ion-content :class="{ 'with-fab': canCreate(entity) }">
       <ion-refresher slot="fixed" @ion-refresh="onRefresh">
         <ion-refresher-content />
       </ion-refresher>

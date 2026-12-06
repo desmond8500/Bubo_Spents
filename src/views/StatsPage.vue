@@ -21,7 +21,7 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content>
+    <ion-content class="wide">
       <div class="period">
         <ion-button fill="clear" aria-label="Période précédente" @click="shift(-1)">
           <ion-icon slot="icon-only" :icon="chevronBack" />
@@ -68,6 +68,7 @@
           </ion-card-content>
         </ion-card>
 
+        <div class="split">
         <ion-list inset>
           <ion-list-header><ion-label>Par catégorie</ion-label></ion-list-header>
           <ion-item v-for="c in stats.byCategory" :key="c.uuid || 'none'" lines="none" class="cat">
@@ -88,6 +89,7 @@
             <ion-note slot="end" class="total">{{ fmt(t.total) }}</ion-note>
           </ion-item>
         </ion-list>
+        </div>
       </template>
     </ion-content>
   </ion-page>
@@ -230,5 +232,14 @@ ion-card-title.small {
 .empty ion-icon {
   font-size: 48px;
   opacity: 0.5;
+}
+
+/* Ordinateur : catégories et plus gros postes côte à côte. */
+@media (min-width: 992px) {
+  .split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }
 </style>

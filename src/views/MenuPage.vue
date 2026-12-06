@@ -25,7 +25,7 @@
       </ion-toolbar>
     </ion-header>
 
-    <ion-content>
+    <ion-content class="wide">
       <div v-if="!total" class="welcome">
         <ion-icon :icon="restaurantOutline" />
         <h2>Vos idées de repas, chaque jour</h2>
@@ -39,7 +39,7 @@
         </ion-button>
       </div>
 
-      <template v-else>
+      <div v-else class="meals">
         <section v-for="meal in meals" :key="meal.moment" class="meal">
           <div class="meal-head" :class="meal.moment">
             <ion-icon :icon="meal.icon" />
@@ -83,7 +83,7 @@
             </template>
           </div>
         </section>
-      </template>
+      </div>
 
       <recipe-view :recette="viewing" :is-open="viewOpen" @close="viewOpen = false" @edit="editRecipe" />
       <entity-form entity="recettes" :is-open="formOpen" :row="editing" :defaults="defaults" @close="formOpen = false" />
@@ -311,5 +311,19 @@ function addFor(moment?: Moment, slot?: Slot) {
 .card.empty ion-icon {
   font-size: 24px;
   color: var(--ion-color-primary);
+}
+
+/* Tablette et ordinateur : les repas sur deux colonnes. */
+@media (min-width: 768px) {
+  .meals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    padding-top: 6px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:not(.empty):hover { border-color: rgba(var(--ion-color-primary-rgb), 0.45); }
+  .card.empty:not(:disabled):hover { background: rgba(var(--ion-color-primary-rgb), 0.05); }
 }
 </style>
