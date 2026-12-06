@@ -35,6 +35,25 @@
           </ion-button>
         </div>
       </ion-toolbar>
+      <ion-toolbar v-if="entity === 'emprunts' && rows.length">
+        <div class="loan-totals" :aria-label="query.trim() ? 'Totaux de la recherche' : 'Totaux des emprunts'">
+          <div>
+            <small>Total emprunté</small>
+            <strong>{{ fmt(loanTotals.total) }}</strong>
+            <span>{{ rows.length }} emprunt(s)</span>
+          </div>
+          <div>
+            <small>Remboursé</small>
+            <strong class="paid">{{ fmt(loanTotals.rembourse) }}</strong>
+            <span>{{ loanTotals.countRembourse }} emprunt(s)</span>
+          </div>
+          <div>
+            <small>Reste à rembourser</small>
+            <strong class="due">{{ fmt(loanTotals.reste) }}</strong>
+            <span>{{ rows.length - loanTotals.countRembourse }} emprunt(s)</span>
+          </div>
+        </div>
+      </ion-toolbar>
       <ion-toolbar v-if="def.searchable">
         <ion-searchbar
           :value="query"
@@ -250,6 +269,22 @@ const monthTotal = computed(() =>
   rows.value.reduce((sum, r) => sum + (def.value.amount ? def.value.amount(r) : 0), 0),
 )
 
+/** Emprunts : totaux des lignes affichées (toutes, ou celles de la recherche). */
+const loanTotals = computed(() => {
+  let total = 0
+  let rembourse = 0
+  let countRembourse = 0
+  for (const r of rows.value) {
+    const m = Number(r.montant) || 0
+    total += m
+    if (r.rembourse) {
+      rembourse += m
+      countRembourse++
+    }
+  }
+  return { total, rembourse, reste: total - rembourse, countRembourse }
+})
+
 const rows = computed(() => {
   const all =
     isDepense.value && !query.value.trim()
@@ -381,6 +416,43 @@ async function onRefresh(ev: CustomEvent) {
 </script>
 
 <style scoped>
+.loan-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 4px 12px 8px;
+}
+.loan-totals > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(var(--ion-color-primary-rgb), 0.07);
+}
+.loan-totals small,
+.loan-totals span {
+  font-size: 11px;
+  color: var(--ion-color-medium);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loan-totals strong {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loan-totals .paid {
+  color: var(--ion-color-success);
+}
+.loan-totals .due {
+  color: var(--ion-color-danger);
+}
+
 .month-nav {
   display: flex;
   align-items: center;
