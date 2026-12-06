@@ -49,7 +49,8 @@
                     inputmode="decimal"
                     placeholder="0"
                     autocomplete="off"
-                    @focus="selectAll"
+                    :readonly="f.readonlyIf?.(form)"
+                    @focus="!f.readonlyIf?.(form) && selectAll($event)"
                   />
                   <span v-if="currency" class="currency">{{ currency }}</span>
                 </div>
@@ -58,11 +59,55 @@
                 </small>
               </div>
 
+              <!-- Parts d'un emprunt : une ligne par personne -->
+              <div v-else-if="f.type === 'parts'" class="parts">
+                <div v-for="(p, i) in form[f.key]" :key="i" class="part">
+                  <ref-picker
+                    v-model="p.personne_uuid"
+                    class="part-person"
+                    :label="`Personne ${form[f.key].length > 1 ? i + 1 : ''}`"
+                    :options="refOptions(f)"
+                    placeholder="Choisir"
+                  >
+                    <template v-if="canCreate('personnes')" #end>
+                      <ion-button slot="end" fill="clear" size="small" aria-label="Nouvelle personne" @click.stop="openQuick(f, i)">
+                        <ion-icon slot="icon-only" :icon="addCircleOutline" />
+                      </ion-button>
+                    </template>
+                  </ref-picker>
+                  <div class="part-amount">
+                    <input
+                      v-model="p.montant"
+                      inputmode="decimal"
+                      placeholder="Montant"
+                      :aria-label="`Montant de la personne ${i + 1}`"
+                      @focus="selectAll"
+                    />
+                    <ion-button
+                      fill="clear"
+                      size="small"
+                      color="medium"
+                      aria-label="Retirer cette personne"
+                      @click="form[f.key].splice(i, 1)"
+                    >
+                      <ion-icon slot="icon-only" :icon="closeOutline" />
+                    </ion-button>
+                  </div>
+                </div>
+                <ion-button fill="clear" size="small" class="add-part" @click="addPart(f)">
+                  <ion-icon slot="start" :icon="personAddOutline" />
+                  {{ form[f.key].length ? 'Ajouter une personne' : fieldLabel(f) }}
+                </ion-button>
+                <small v-if="form[f.key].length > 1" class="hint parts-hint">
+                  Le montant total est la somme des parts.
+                </small>
+              </div>
+
               <ref-picker
                 v-else-if="f.type === 'ref'"
                 v-model="form[f.key]"
                 :label="fieldLabel(f)"
-                :options="refOptions(f)"
+                :options="fieldOptions(f)"
                 :required="f.required"
                 :placeholder="f.required ? 'Choisir' : 'Aucun'"
               >
@@ -232,7 +277,10 @@ import {
   IonModal, IonHeader, IonFooter, IonNote, IonList, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonItem, IonIcon, IonInput,
   IonTextarea, IonSelect, IonSelectOption, IonToggle, IonLabel, toastController,
 } from '@ionic/vue'
-import { addCircleOutline, addOutline, checkmarkOutline, copyOutline, removeOutline } from 'ionicons/icons'
+import {
+  addCircleOutline, addOutline, checkmarkOutline, closeOutline, copyOutline, personAddOutline, removeOutline,
+} from 'ionicons/icons'
+import { loanStatus, partsOf } from '../services/loans'
 import ImagePicker from './ImagePicker.vue'
 import RefPicker, { type PickerOption } from './RefPicker.vue'
 import { entityByKey, fmt, type EntityKey, type Field, type Row } from '../services/entities'
@@ -281,7 +329,7 @@ const filled = (v: unknown) => (Array.isArray(v) ? v.length > 0 : String(v ?? ''
 
 /** Valeur vide d'un champ (pour une ligne existante qui ne l'a pas encore). */
 function blank(f: Field) {
-  if (f.type === 'images' || f.type === 'multi') return []
+  if (f.type === 'images' || f.type === 'multi' || f.type === 'parts') return []
   if (f.type === 'image') return null
   if (f.type === 'toggle') return false
   return ''
@@ -309,6 +357,8 @@ function init() {
   for (const f of def.value.fields) {
     const v = props.row?.[f.key]
     form[f.key] = props.row ? (v ?? blank(f)) : initial(f)
+    // Les parts sont des objets : on édite une copie, pas la ligne enregistrée.
+    if (f.type === 'parts') form[f.key] = JSON.parse(JSON.stringify(form[f.key] ?? []))
   }
   pick.value = ''
   tried.value = false
@@ -362,6 +412,65 @@ const prixArticle = computed(() => {
   return p ? Number(p.prix) : null
 })
 
+// --- Emprunts : parts par personne
+function addPart(f: Field) {
+  form[f.key] = [...(form[f.key] ?? []), { personne_uuid: '', montant: '' }]
+}
+function cleanParts(v: unknown) {
+  return (Array.isArray(v) ? v : [])
+    .filter((p: any) => p?.personne_uuid && toNumber(p.montant) > 0)
+    .map((p: any) => ({ personne_uuid: p.personne_uuid, montant: toNumber(p.montant) }))
+}
+// Le montant de l'emprunt est la somme des parts dès qu'il y en a.
+watch(
+  () => (props.entity === 'emprunts' ? JSON.stringify(form.parts ?? []) : ''),
+  () => {
+    if (props.entity !== 'emprunts' || !Array.isArray(form.parts) || !form.parts.length) return
+    const total = form.parts.reduce((s: number, p: any) => s + (toNumber(p?.montant) || 0), 0)
+    if (total > 0) form.montant = Math.round(total * 100) / 100
+  },
+)
+
+// --- Remboursement : seules les personnes de l'emprunt sont proposées, et leur reste dû est prérempli
+const empruntChoisi = computed(() =>
+  props.entity === 'remboursements' ? lookup('emprunts', form.emprunt_uuid) : undefined,
+)
+function fieldOptions(f: Field): PickerOption[] {
+  const all = refOptions(f)
+  if (props.entity === 'remboursements' && f.key === 'personne_uuid' && empruntChoisi.value) {
+    const status = loanStatus(empruntChoisi.value).parts
+    const ids = new Set(partsOf(empruntChoisi.value).map((p) => p.personne_uuid))
+    return all
+      .filter((o) => ids.has(o.uuid))
+      .map((o) => {
+        const p = status.find((x) => x.personne_uuid === o.uuid)
+        return p ? { ...o, sub: `Reste ${fmt(p.reste)} sur ${fmt(p.montant)}` } : o
+      })
+  }
+  if (props.entity === 'remboursements' && f.key === 'emprunt_uuid') {
+    // Les emprunts déjà remboursés passent après, avec leur reste dû en sous-titre.
+    const rows = all.map((o) => {
+      const e = lookup('emprunts', o.uuid)
+      const st = e ? loanStatus(e) : null
+      const option: PickerOption = { ...o, sub: st ? (st.settled ? 'Remboursé' : `Reste ${fmt(st.reste)}`) : o.sub }
+      return { option, settled: !!st?.settled }
+    })
+    return rows.sort((a, b) => Number(a.settled) - Number(b.settled)).map((r) => r.option)
+  }
+  return all
+}
+watch(
+  () => [form.emprunt_uuid, form.personne_uuid],
+  ([emprunt, personne], old) => {
+    if (props.entity !== 'remboursements' || props.row || !empruntChoisi.value) return
+    const status = loanStatus(empruntChoisi.value).parts
+    // Une seule personne sur l'emprunt : on la choisit d'office.
+    if (emprunt !== old?.[0] && status.length === 1) form.personne_uuid = status[0].personne_uuid
+    const p = status.find((x) => x.personne_uuid === (form.personne_uuid || ''))
+    if (p && p.reste > 0) form.montant = p.reste
+  },
+)
+
 function toggleMulti(f: Field, value: string) {
   const list: string[] = Array.isArray(form[f.key]) ? form[f.key] : []
   form[f.key] = list.includes(value) ? list.filter((v) => v !== value) : [...list, value]
@@ -376,8 +485,16 @@ const selectAll = (e: FocusEvent) => (e.target as HTMLInputElement).select()
 
 const isMissing = (f: Field) => tried.value && !!f.required && !filled(form[f.key])
 
-const missing = computed(() => visibleFields.value.filter((f) => f.required && !filled(form[f.key])).map((f) => f.label))
-const valid = computed(() => visibleFields.value.every((f) => !f.required || filled(form[f.key])))
+/** Parts incomplètes : une personne sans montant, ou un montant sans personne. */
+const partsIncompletes = computed(() =>
+  Array.isArray(form.parts) &&
+  form.parts.some((p: any) => !!p?.personne_uuid !== (toNumber(p?.montant) > 0) && (p?.personne_uuid || filled(p?.montant))),
+)
+const missing = computed(() => [
+  ...visibleFields.value.filter((f) => f.required && !filled(form[f.key])).map((f) => f.label),
+  ...(partsIncompletes.value ? ['une personne ou un montant dans les parts'] : []),
+])
+const valid = computed(() => missing.value.length === 0)
 
 /**
  * Dépense : choisir un article (ou changer la quantité) recalcule le montant (prix × quantité) ;
@@ -455,6 +572,7 @@ async function doSave() {
     else if (f.type === 'number') data[f.key] = !f.required && !filled(v) ? null : toNumber(v)
     else if (f.type === 'toggle') data[f.key] = !!v
     else if (f.type === 'images' || f.type === 'multi') data[f.key] = Array.isArray(v) ? v : []
+    else if (f.type === 'parts') data[f.key] = cleanParts(v)
     else data[f.key] = v === '' ? null : v
   }
 
@@ -470,21 +588,24 @@ async function doSave() {
   emit('close')
 }
 
-const quick = reactive<{ open: boolean; entity: EntityKey; field: string }>({
+const quick = reactive<{ open: boolean; entity: EntityKey; field: string; part: number }>({
   open: false,
   entity: 'articles',
   field: '',
+  part: -1,
 })
 
-function openQuick(f: Field) {
+function openQuick(f: Field, part = -1) {
   quick.entity = f.ref!
   quick.field = f.key
+  quick.part = part
   quick.open = true
 }
 
-/** L'élément créé est sélectionné dans le champ qui l'a demandé. */
+/** L'élément créé est sélectionné dans le champ (ou la part) qui l'a demandé. */
 function onQuickSaved(uuid: string) {
-  form[quick.field] = uuid
+  if (quick.part >= 0) form[quick.field][quick.part].personne_uuid = uuid
+  else form[quick.field] = uuid
 }
 </script>
 
@@ -644,6 +765,41 @@ ion-list[inset] {
   font-variant-numeric: tabular-nums;
 }
 
+.parts {
+  padding: 4px 0 8px;
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  align-items: center;
+  border-bottom: 1px solid var(--ion-border-color);
+}
+.part-amount {
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+}
+.part-amount input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: rgba(var(--ion-color-primary-rgb), 0.06);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: var(--ion-text-color);
+  font: inherit;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.add-part {
+  margin: 6px 8px 0;
+}
+.parts-hint {
+  display: block;
+  padding: 0 16px;
+}
 .images {
   padding: 4px 16px 8px;
 }

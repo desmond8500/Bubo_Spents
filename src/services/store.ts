@@ -18,6 +18,8 @@ export const state = reactive<State>({
   depenses_personnelles: [],
   revenus: [],
   emprunts: [],
+  personnes: [],
+  remboursements: [],
   articles: [],
   marques: [],
   fournisseurs: [],
@@ -31,6 +33,14 @@ export const lookup: Lookup = (key, uuid) =>
   uuid ? state[key].find((r) => r.uuid === uuid && !r.deleted) : undefined
 
 const storageKey = (k: EntityKey) => `bubo_spents_${k}`
+
+/** Réactions aux changements locaux d'une table (ex. un remboursement met à jour son emprunt). */
+type Listener = (rows: Row[]) => void
+const listeners: Partial<Record<EntityKey, Listener[]>> = {}
+export function onChange(key: EntityKey, fn: Listener) {
+  ;(listeners[key] ??= []).push(fn)
+}
+const notify = (key: EntityKey, rows: Row[]) => listeners[key]?.forEach((fn) => fn(rows))
 
 export async function persist(key: EntityKey) {
   await Preferences.set({ key: storageKey(key), value: JSON.stringify(state[key]) })
@@ -73,6 +83,7 @@ export async function addMany(key: EntityKey, items: Array<Record<string, any>>)
 
   state[key] = [...created, ...state[key]]
   await persist(key)
+  notify(key, created as Row[])
   return created
 }
 
@@ -103,6 +114,7 @@ export async function update(key: EntityKey, uuid: string, data: Record<string, 
   if (!row) return
   Object.assign(row, data, { synced: false, updated_at: new Date().toISOString() })
   await persist(key)
+  notify(key, [row])
 }
 
 /** Supprime localement. Une ligne déjà connue du serveur est gardée comme "tombstone" jusqu'à la synchro. */
@@ -117,6 +129,7 @@ export async function remove(key: EntityKey, uuid: string) {
     state[key] = state[key].filter((r) => r.uuid !== uuid)
   }
   await persist(key)
+  notify(key, [row])
 }
 
 /** Annule une suppression : `snapshot` est la ligne telle qu'elle était juste avant `remove`. */
@@ -128,6 +141,7 @@ export async function restore(key: EntityKey, snapshot: Record<string, any>) {
     state[key] = [{ ...snapshot, deleted: false, synced: false, updated_at: new Date().toISOString() } as any, ...state[key]]
   }
   await persist(key)
+  notify(key, [snapshot as Row])
 }
 
 /** Efface toutes les données locales (celles déjà synchronisées pourront être récupérées depuis le serveur). */

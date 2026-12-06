@@ -7,6 +7,9 @@
         </ion-buttons>
         <ion-title>{{ def.title }}</ion-title>
         <ion-buttons slot="end">
+          <ion-button v-if="entity === 'emprunts'" router-link="/tabs/emprunts/personnes" aria-label="Personnes">
+            <ion-icon slot="icon-only" :icon="peopleOutline" />
+          </ion-button>
           <ion-button v-if="mergeable" aria-label="Fusionner des doublons" @click="openMerge()">
             <ion-icon slot="icon-only" :icon="gitMergeOutline" />
           </ion-button>
@@ -38,19 +41,14 @@
       <ion-toolbar v-if="entity === 'emprunts' && rows.length">
         <div class="loan-totals" :aria-label="query.trim() ? 'Totaux de la recherche' : 'Totaux des emprunts'">
           <div>
-            <small>Total emprunté</small>
-            <strong>{{ fmt(loanTotals.total) }}</strong>
-            <span>{{ rows.length }} emprunt(s)</span>
+            <small>Je dois</small>
+            <strong class="due">{{ fmt(loanTotals.emprunt.reste) }}</strong>
+            <span>sur {{ fmt(loanTotals.emprunt.total) }} emprunté · {{ loanTotals.emprunt.open }} en cours</span>
           </div>
           <div>
-            <small>Remboursé</small>
-            <strong class="paid">{{ fmt(loanTotals.rembourse) }}</strong>
-            <span>{{ loanTotals.countRembourse }} emprunt(s)</span>
-          </div>
-          <div>
-            <small>Reste à rembourser</small>
-            <strong class="due">{{ fmt(loanTotals.reste) }}</strong>
-            <span>{{ rows.length - loanTotals.countRembourse }} emprunt(s)</span>
+            <small>On me doit</small>
+            <strong class="owed">{{ fmt(loanTotals.pret.reste) }}</strong>
+            <span>sur {{ fmt(loanTotals.pret.total) }} prêté · {{ loanTotals.pret.open }} en cours</span>
           </div>
         </div>
       </ion-toolbar>
@@ -76,12 +74,40 @@
         {{ pendingCount() }} élément(s) en attente de synchronisation
       </ion-note>
 
+      <template v-if="entity === 'emprunts' && balances.length && !query.trim()">
+        <ion-list inset class="balances">
+          <ion-item button :detail="false" @click="showBalances = !showBalances">
+            <ion-icon slot="start" :icon="peopleOutline" color="primary" />
+            <ion-label>
+              <h3>Par personne</h3>
+              <p>{{ balances.length }} personne(s) avec un reste dû</p>
+            </ion-label>
+            <ion-icon slot="end" :icon="showBalances ? chevronUp : chevronDown" color="medium" />
+          </ion-item>
+          <template v-if="showBalances">
+            <ion-item v-for="b in balances" :key="b.personne_uuid" button :detail="false" @click="filterPerson(b.personne_uuid)">
+              <ion-label>
+                <h3>{{ personName(b.personne_uuid) }}</h3>
+                <p>
+                  <span v-if="b.jeDois">Je lui dois {{ fmt(b.jeDois) }}</span>
+                  <span v-if="b.jeDois && b.onMeDoit"> · </span>
+                  <span v-if="b.onMeDoit">me doit {{ fmt(b.onMeDoit) }}</span>
+                </p>
+              </ion-label>
+              <strong slot="end" :class="b.onMeDoit - b.jeDois >= 0 ? 'owed' : 'due'">
+                {{ b.onMeDoit - b.jeDois >= 0 ? '+' : '−' }}{{ fmt(Math.abs(b.onMeDoit - b.jeDois)) }}
+              </strong>
+            </ion-item>
+          </template>
+        </ion-list>
+      </template>
+
       <ion-list v-if="rows.length" inset>
         <ion-item-sliding v-for="row in shownRows" :key="row.uuid">
           <ion-item-options v-if="entity === 'emprunts' && canEdit(entity, row)" side="start">
             <ion-item-option color="success" @click="toggleRepaid(row, $event)">
               <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
-              {{ row.rembourse ? 'Annuler' : 'Remboursé' }}
+              {{ row.rembourse ? 'Annuler' : 'Soldé' }}
             </ion-item-option>
           </ion-item-options>
 
@@ -127,7 +153,7 @@
               @click="toggleRepaid(row, $event)"
             >
               <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
-              {{ row.rembourse ? 'Annuler' : 'Remboursé' }}
+              {{ row.rembourse ? 'Annuler' : 'Soldé' }}
             </ion-item-option>
             <ion-item-option v-if="mergeable" color="tertiary" @click="openMerge(row, $event)">
               <ion-icon slot="top" :icon="gitMergeOutline" />
@@ -181,6 +207,14 @@
         @duplicated="onDuplicated"
       />
 
+      <loan-view
+        v-if="entity === 'emprunts'"
+        :emprunt="viewing"
+        :is-open="viewOpen"
+        @close="viewOpen = false"
+        @edit="onEditFromView"
+      />
+
       <recipe-view
         v-if="entity === 'recettes'"
         :recette="viewing"
@@ -210,11 +244,13 @@ import {
 import { useRouter } from 'vue-router'
 import {
   addOutline, arrowUndoOutline, checkmarkDoneOutline, chevronBack, chevronForward, cloudDoneOutline, cloudOfflineOutline, copyOutline, ellipsisHorizontal,
-  gitMergeOutline, moonOutline, searchOutline, syncOutline, trashOutline,
+  chevronDown, chevronUp, gitMergeOutline, moonOutline, peopleOutline, searchOutline, syncOutline, trashOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
 import MergeModal from '../components/MergeModal.vue'
 import RecipeView from '../components/RecipeView.vue'
+import LoanView from '../components/LoanView.vue'
+import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
 import { entityByKey, fmt, type EntityKey, type Row } from '../services/entities'
 import { state, lookup, duplicate, remove, restore, update, visible, sync, pendingCount } from '../services/store'
@@ -244,8 +280,7 @@ const normalize = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-const searchText = (row: Row) =>
-  [def.value.label(row, lookup), def.value.subtitle?.(row, lookup), row.description].filter(Boolean).join(' ')
+const searchText = (row: Row) => [def.value.label(row, lookup), subtitle(row), row.description].filter(Boolean).join(' ')
 
 /** Données datées : les plus récentes d'abord ; catalogue : ordre alphabétique. */
 const ordered = computed(() => {
@@ -269,21 +304,15 @@ const monthTotal = computed(() =>
   rows.value.reduce((sum, r) => sum + (def.value.amount ? def.value.amount(r) : 0), 0),
 )
 
-/** Emprunts : totaux des lignes affichées (toutes, ou celles de la recherche). */
-const loanTotals = computed(() => {
-  let total = 0
-  let rembourse = 0
-  let countRembourse = 0
-  for (const r of rows.value) {
-    const m = Number(r.montant) || 0
-    total += m
-    if (r.rembourse) {
-      rembourse += m
-      countRembourse++
-    }
-  }
-  return { total, rembourse, reste: total - rembourse, countRembourse }
-})
+/** Emprunts : ce que je dois et ce qu'on me doit, sur les lignes affichées (toutes, ou celles de la recherche). */
+const loanTotals = computed(() => totalsBySens(rows.value))
+const balances = computed(() => (props.entity === 'emprunts' ? balancesByPerson() : []))
+const showBalances = ref(false)
+const personName = (uuid: string) => (uuid ? lookup('personnes', uuid)?.nom ?? 'Personne supprimée' : 'Sans personne')
+/** Toucher une personne filtre la liste sur son nom (les totaux suivent). */
+function filterPerson(uuid: string) {
+  if (uuid) query.value = personName(uuid)
+}
 
 const rows = computed(() => {
   const all =
@@ -308,7 +337,18 @@ function onInfinite(ev: Event) {
 // --- Affichage d'une ligne
 const thumb = (row: Row) => def.value.image?.(row) ?? null
 /** Type de dépense, détail, et auteur quand la ligne commune vient de quelqu'un d'autre. */
+/** Emprunt : sens, personnes et reste dû. */
+function loanSubtitle(row: Row) {
+  const st = loanStatus(row)
+  const names = st.parts.map((p) => (p.personne_uuid ? personName(p.personne_uuid) : '')).filter(Boolean)
+  const sens = sensOf(row) === 'pret' ? 'Prêté' : 'Emprunté'
+  const who = names.length ? `${sens} à ${names.join(', ')}` : sens
+  const etat = st.settled ? 'Soldé' : st.rembourse > 0 ? `Reste ${fmt(st.reste)}` : 'À rembourser'
+  return [who, row.date, etat].filter(Boolean).join(' · ')
+}
+
 const subtitle = (row: Row) => {
+  if (props.entity === 'emprunts') return loanSubtitle(row)
   const parts = [def.value.kind?.label, def.value.subtitle?.(row, lookup) ?? '']
   if (def.value.shared && !isMine(row) && row.auteur?.name) parts.push(`par ${row.auteur.name}`)
   return parts.filter(Boolean).join(' · ')
@@ -330,7 +370,7 @@ const viewing = ref<Row | null>(null)
 const viewOpen = ref(false)
 
 function onRowClick(row: Row) {
-  if (props.entity === 'recettes') {
+  if (props.entity === 'recettes' || props.entity === 'emprunts') {
     viewing.value = row
     viewOpen.value = true
   } else if (canEdit(props.entity, row)) {
@@ -373,13 +413,38 @@ async function onDuplicated(copy: Row) {
   setTimeout(() => openForm(copy), 350)
 }
 
+/**
+ * Glissement « Soldé » : enregistre un versement du reste pour chaque personne (annulable).
+ * « Annuler » sur un emprunt soldé : retire la case d'un ancien emprunt, sinon ouvre la fiche pour choisir le versement.
+ */
 async function toggleRepaid(row: Row, ev: Event) {
   closeSliding(ev)
-  const done = !row.rembourse
-  await update('emprunts', row.uuid, {
-    rembourse: done,
-    date_remboursement: done ? new Date().toISOString().slice(0, 10) : null,
-  })
+  if (!row.rembourse) {
+    const before = new Set(repaymentsOf(row.uuid).map((r) => r.uuid))
+    const date = new Date().toISOString().slice(0, 10)
+    await settleAll(row, date)
+    const created = repaymentsOf(row.uuid).filter((r) => !before.has(r.uuid))
+    const toast = await toastController.create({
+      message: `« ${row.description} » soldé`,
+      duration: 4000,
+      position: 'bottom',
+      buttons: [
+        {
+          text: 'Annuler',
+          role: 'cancel',
+          handler: () => {
+            if (created.length) for (const r of created) void remove('remboursements', r.uuid)
+            else void update('emprunts', row.uuid, { rembourse: false, date_remboursement: null })
+          },
+        },
+      ],
+    })
+    await toast.present()
+  } else if (!repaymentsOf(row.uuid).length) {
+    await update('emprunts', row.uuid, { rembourse: false, date_remboursement: null })
+  } else {
+    onRowClick(row)
+  }
 }
 
 /** Supprime tout de suite, avec un bouton pour annuler (plus rapide qu'une confirmation). */
@@ -418,7 +483,7 @@ async function onRefresh(ev: CustomEvent) {
 <style scoped>
 .loan-totals {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   padding: 4px 12px 8px;
 }
@@ -446,8 +511,15 @@ async function onRefresh(ev: CustomEvent) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.loan-totals .paid {
+.loan-totals .owed,
+.balances .owed {
   color: var(--ion-color-success);
+}
+.balances strong {
+  font-variant-numeric: tabular-nums;
+}
+.balances .due {
+  color: var(--ion-color-danger);
 }
 .loan-totals .due {
   color: var(--ion-color-danger);

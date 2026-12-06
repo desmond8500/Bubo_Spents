@@ -51,6 +51,18 @@ favicon). L'icône et les écrans de démarrage sont dans `assets/` :
 `npm run apk` les convertit automatiquement aux tailles Android (`npm run assets` pour le faire seul).
 Les sources vectorielles sont dans `assets/svg/`.
 
+## Emprunts et prêts à plusieurs personnes
+
+- Un emprunt a un **sens** : « On me prête » (je dois) ou « Je prête » (on me doit).
+- Il peut concerner **plusieurs personnes** : une part chacune ; le montant total est la somme des parts.
+  Les personnes se gèrent depuis l'icône en haut de la page Emprunts (ou se créent depuis le formulaire).
+- Les **remboursements se font en plusieurs fois** : la fiche de l'emprunt montre pour chaque personne sa part,
+  ce qui est remboursé et le reste, avec un bouton « Rembourser » (ou « Reçu » pour un prêt) prérempli du reste.
+  « Tout rembourser » enregistre un versement du reste pour chaque personne ; un glissement « Soldé » fait de même.
+- En tête de liste : « Je dois » et « On me doit » ; « Par personne » donne le solde de chacun (toucher une personne
+  filtre la liste). Un ancien emprunt coché « Remboursé » sans versement reste considéré comme remboursé.
+- Côté serveur : `php artisan migrate` (tables `personnes`, `remboursements`, colonnes `emprunts.sens` et `parts`).
+
 ## Cuisine : recettes et menu du jour
 
 L'onglet **Cuisine** propose chaque jour un petit-déjeuner, un déjeuner, un dîner et un menu de fête

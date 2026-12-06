@@ -5,6 +5,8 @@ import App from './App.vue'
 import router from './router'
 import { init, startAutoSync } from './services/store'
 import { loadSettings } from './services/settings'
+// Statut des emprunts tenu à jour quand on ajoute ou supprime un remboursement.
+import './services/loans'
 import { announceUpdate, reloadOnStaleChunks, setupAutoUpdate } from './services/updates'
 
 import '@ionic/vue/css/core.css'

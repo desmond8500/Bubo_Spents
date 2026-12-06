@@ -86,6 +86,9 @@ const ENTITIES: Record<string, string> = {
   depenses_personnelles: 'Dépense perso',
   revenus: 'Revenu',
   emprunts: 'Emprunt',
+  remboursements: 'Remboursement',
+  personnes: 'Personne',
+  recettes: 'Recette',
   users: 'Utilisateur',
 }
 

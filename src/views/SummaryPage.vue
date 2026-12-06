@@ -145,16 +145,23 @@
         </ion-item>
       </ion-list>
 
-      <ion-list v-if="aRembourser.count" inset>
+      <ion-list v-if="aRembourser.emprunt.open || aRembourser.pret.open" inset>
         <ion-list-header>
-          <ion-label>Emprunts</ion-label>
+          <ion-label>Emprunts et prêts</ion-label>
         </ion-list-header>
-        <ion-item router-link="/tabs/emprunts" detail>
+        <ion-item v-if="aRembourser.emprunt.open" router-link="/tabs/emprunts" detail>
           <ion-label>
-            <h3>À rembourser</h3>
-            <p>{{ aRembourser.count }} emprunt(s) non remboursé(s), tous mois confondus</p>
+            <h3>Je dois</h3>
+            <p>{{ aRembourser.emprunt.open }} emprunt(s) en cours, tous mois confondus</p>
           </ion-label>
-          <ion-note slot="end" class="total">{{ fmt(aRembourser.total) }}</ion-note>
+          <ion-note slot="end" class="total">{{ fmt(aRembourser.emprunt.reste) }}</ion-note>
+        </ion-item>
+        <ion-item v-if="aRembourser.pret.open" router-link="/tabs/emprunts" detail>
+          <ion-label>
+            <h3>On me doit</h3>
+            <p>{{ aRembourser.pret.open }} prêt(s) en cours, tous mois confondus</p>
+          </ion-label>
+          <ion-note slot="end" class="total">{{ fmt(aRembourser.pret.reste) }}</ion-note>
         </ion-item>
       </ion-list>
 
@@ -225,6 +232,7 @@ import { budgetFor } from '../services/budget'
 import { canCreate, isMine } from '../services/permissions'
 import { session } from '../services/session'
 import { lookup, state, sync, visible } from '../services/store'
+import { sensOf, totalsBySens } from '../services/loans'
 
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const currentKey = keyOf(new Date())
@@ -255,7 +263,8 @@ const totals = computed(() => {
   const saisies = sum(generalesSaisies.value)
   return {
     revenus: sum(inMonth('revenus')),
-    emprunts: sum(inMonth('emprunts')),
+    // Argent emprunté ce mois-ci (les prêts que je fais ne sont pas des entrées d'argent).
+    emprunts: sum(inMonth('emprunts').filter((r) => sensOf(r) === 'emprunt')),
     perso,
     generalesSaisies: saisies,
     generalesTous: sum(generales.value),
@@ -269,11 +278,8 @@ const usedPct = computed(() =>
 )
 const solde = computed(() => totals.value.revenus - totals.value.mesDepenses)
 
-/** Emprunts non remboursés, tous mois confondus. */
-const aRembourser = computed(() => {
-  const rows = visible('emprunts').filter((r) => !r.rembourse)
-  return { count: rows.length, total: sum(rows) }
-})
+/** Restes dus des emprunts et des prêts, tous mois confondus. */
+const aRembourser = computed(() => totalsBySens(visible('emprunts')))
 
 /** Budget commun du mois affiché (report des mois précédents + crédits − dépenses générales). */
 const budget = computed(() => budgetFor(month.value))

@@ -12,6 +12,8 @@ export type EntityKey =
   | 'marques'
   | 'fournisseurs'
   | 'recettes'
+  | 'personnes'
+  | 'remboursements'
 
 export interface SelectOption {
   value: string
@@ -21,7 +23,7 @@ export interface SelectOption {
 export interface Field {
   key: string
   label: string
-  type: 'text' | 'textarea' | 'number' | 'date' | 'ref' | 'select' | 'multi' | 'toggle' | 'image' | 'images'
+  type: 'text' | 'textarea' | 'number' | 'date' | 'ref' | 'select' | 'multi' | 'toggle' | 'image' | 'images' | 'parts'
   ref?: EntityKey
   /** Liste fixe de choix (types "select" et "multi" : plusieurs choix possibles). */
   options?: SelectOption[]
@@ -48,6 +50,8 @@ export interface Field {
   /** Champ secondaire : replié sous « Plus de détails » tant qu'il est vide. */
   advanced?: boolean
   placeholder?: string
+  /** Champ calculé : affiché mais non modifiable quand la condition est vraie (ex. montant = somme des parts). */
+  readonlyIf?: (form: Record<string, any>) => boolean
 }
 
 export interface Row {
@@ -160,6 +164,16 @@ export const dureeLabel = (minutes: unknown) => {
   const h = Math.floor(m / 60)
   return h ? `${h} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`
 }
+
+/** Emprunts : sens de l'argent. */
+export const SENS: SelectOption[] = [
+  { value: 'emprunt', label: 'On me prête' },
+  { value: 'pret', label: 'Je prête' },
+]
+
+/** Parts d'un emprunt renseignées (au moins une ligne avec une personne ou un montant). */
+export const partsSaisies = (form: Record<string, any>) =>
+  Array.isArray(form.parts) && form.parts.some((p: any) => p?.personne_uuid || Number(p?.montant))
 
 const uniteLabel = (value: unknown) => UNITES.find((u) => u.value === value)?.label.replace(/ \(.*\)$/, '') ?? ''
 
@@ -279,27 +293,35 @@ export const entities: EntityDef[] = [
     title: 'Emprunts',
     noun: { label: 'emprunt' },
     fields: [
-      { ...montantField, section: undefined },
-      { key: 'description', label: 'Description', type: 'text', required: true, placeholder: 'Ex. Prêt de Moussa' },
+      { key: 'sens', label: 'Sens', type: 'select', options: SENS, chips: true, required: true, default: 'emprunt' },
+      {
+        ...montantField,
+        section: undefined,
+        labelFor: (form) => (partsSaisies(form) ? 'Montant (somme des parts)' : 'Montant'),
+        readonlyIf: partsSaisies,
+      },
+      {
+        key: 'description',
+        label: 'Description',
+        type: 'text',
+        required: true,
+        placeholder: 'Ex. Loyer de janvier',
+      },
+      {
+        key: 'parts',
+        label: 'Personnes',
+        type: 'parts',
+        ref: 'personnes',
+        default: [{ personne_uuid: '', montant: '' }],
+        section: 'Personnes',
+        labelFor: (form) => (form.sens === 'pret' ? 'À qui je prête' : 'Qui me prête'),
+      },
       modeField,
       dateField,
-      { key: 'rembourse', label: 'Remboursé', type: 'toggle', section: 'Remboursement' },
-      {
-        key: 'date_remboursement',
-        label: 'Date de remboursement',
-        type: 'date',
-        default: '',
-        section: 'Remboursement',
-        showIf: (form) => !!form.rembourse,
-      },
     ],
     label: (r) => r.description,
-    subtitle: (r) =>
-      join(
-        r.date,
-        modeLabel(r.mode_paiement),
-        r.rembourse ? `Remboursé${r.date_remboursement ? ` le ${r.date_remboursement}` : ''}` : 'À rembourser',
-      ),
+    // Le sous-titre (personnes, reste dû) est calculé par la page des emprunts (services/loans).
+    subtitle: (r) => join(r.date, modeLabel(r.mode_paiement)),
     amount: (r) => Number(r.montant),
     tone: 'secondary',
     done: (r) => !!r.rembourse,
@@ -410,6 +432,38 @@ export const entities: EntityDef[] = [
         dureeLabel(r.duree),
       ),
     image: (r) => r.images?.[0] ?? null,
+  },
+  {
+    key: 'personnes',
+    title: 'Personnes',
+    noun: { label: 'personne', feminine: true },
+    back: '/tabs/emprunts',
+    searchable: true,
+    fields: [
+      { key: 'nom', label: 'Nom', type: 'text', required: true, placeholder: 'Ex. Moussa' },
+      { key: 'telephone', label: 'Téléphone', type: 'text', placeholder: 'Ex. 77 123 45 67' },
+      { key: 'note', label: 'Note', type: 'textarea', advanced: true, section: 'Détails' },
+    ],
+    label: (r) => r.nom,
+    subtitle: (r) => r.telephone ?? '',
+  },
+  {
+    key: 'remboursements',
+    title: 'Remboursements',
+    noun: { label: 'remboursement' },
+    back: '/tabs/emprunts',
+    fields: [
+      { key: 'emprunt_uuid', label: 'Emprunt', type: 'ref', ref: 'emprunts', required: true, section: 'Emprunt' },
+      { key: 'personne_uuid', label: 'Personne', type: 'ref', ref: 'personnes', section: 'Emprunt' },
+      { ...montantField, section: 'Versement' },
+      { ...modeField, section: 'Versement' },
+      { ...dateField, section: 'Versement' },
+      { key: 'note', label: 'Note', type: 'textarea', advanced: true, section: 'Détails' },
+    ],
+    label: (r, lookup) => lookup('emprunts', r.emprunt_uuid)?.description ?? 'Emprunt supprimé',
+    subtitle: (r, lookup) => join(lookup('personnes', r.personne_uuid)?.nom, r.date, modeLabel(r.mode_paiement)),
+    amount: (r) => Number(r.montant),
+    tone: 'success',
   },
 ]
 
