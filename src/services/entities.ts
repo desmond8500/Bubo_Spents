@@ -340,8 +340,9 @@ export const entities: EntityDef[] = [
       { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true },
       { key: 'unite', label: 'Unité', type: 'select', options: UNITES, half: true, section: 'Conditionnement' },
       { key: 'poids', label: 'Poids', type: 'number', labelFor: poidsLabel, half: true, section: 'Conditionnement' },
-      { key: 'marque_uuid', label: 'Marque', type: 'ref', ref: 'marques', half: true, section: 'Provenance' },
-      { key: 'fournisseur_uuid', label: 'Fournisseur', type: 'ref', ref: 'fournisseurs', half: true, section: 'Provenance' },
+      // Bouton + pour créer une marque ou un fournisseur sans quitter l'article (une ligne chacun pour lui laisser la place).
+      { key: 'marque_uuid', label: 'Marque', type: 'ref', ref: 'marques', quickAdd: true, section: 'Provenance' },
+      { key: 'fournisseur_uuid', label: 'Fournisseur', type: 'ref', ref: 'fournisseurs', quickAdd: true, section: 'Provenance' },
       { key: 'images', label: 'Photos', type: 'images', section: 'Photos' },
       { key: 'reference', label: 'Référence', type: 'text', advanced: true, section: 'Détails' },
       { key: 'description', label: 'Description', type: 'textarea', advanced: true, section: 'Détails' },
