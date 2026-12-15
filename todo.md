@@ -8,6 +8,7 @@
 ## Événements
 
 - [x] Dépenses prévisionnelles et effectuées par événement (budget, payé, reste à payer)
+- [x] Participations : dons reçus en argent ou en nature, reste à charge
 
 ## Dépenses personnelles
 

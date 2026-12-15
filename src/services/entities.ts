@@ -16,6 +16,7 @@ export type EntityKey =
   | 'remboursements'
   | 'evenements'
   | 'depenses_evenements'
+  | 'participations_evenements'
 
 export interface SelectOption {
   value: string
@@ -184,6 +185,12 @@ export const TYPES_EVENEMENT: SelectOption[] = [
   { value: 'autre', label: 'Autre' },
 ]
 export const typeEvenementLabel = (value: unknown) => TYPES_EVENEMENT.find((o) => o.value === value)?.label ?? ''
+
+/** Participations à un événement : don en argent ou en nature (mêmes valeurs que sur le serveur). */
+export const NATURES_DON: SelectOption[] = [
+  { value: 'argent', label: 'Argent' },
+  { value: 'nature', label: 'En nature' },
+]
 
 /** « 12 déc. 2026 » ou « 12 → 14 déc. 2026 » (dates AAAA-MM-JJ). */
 export function periodeLabel(debut: unknown, fin?: unknown) {
@@ -542,6 +549,37 @@ export const entities: EntityDef[] = [
       join(lookup('evenements', r.evenement_uuid)?.nom, lookup('categories', r.categorie_uuid)?.nom, r.effectuee ? r.date : 'Prévue'),
     amount: (r) => Number(r.effectuee ? r.montant : r.montant_prevu) || 0,
     tone: 'danger',
+  },
+  {
+    key: 'participations_evenements',
+    title: 'Participations',
+    noun: { label: 'participation', feminine: true },
+    back: '/tabs/depenses/evenements',
+    fields: [
+      { key: 'evenement_uuid', label: 'Événement', type: 'ref', ref: 'evenements', required: true, section: 'Don' },
+      { key: 'personne_uuid', label: 'De la part de', type: 'ref', ref: 'personnes', quickAdd: true, section: 'Don' },
+      { key: 'nature', label: 'Nature', type: 'select', options: NATURES_DON, chips: true, required: true, default: 'argent', section: 'Don' },
+      {
+        ...montantField,
+        section: 'Montant',
+        labelFor: (f) => (f.nature === 'nature' ? 'Valeur estimée' : 'Montant reçu'),
+      },
+      {
+        key: 'description',
+        label: 'Description',
+        type: 'text',
+        section: 'Montant',
+        placeholder: 'Ex. 2 sacs de riz, pagnes…',
+        showIf: (f) => f.nature === 'nature',
+      },
+      { ...modeField, section: 'Réception', showIf: (f) => f.nature !== 'nature' },
+      { ...dateField, label: 'Date de réception', section: 'Réception' },
+      { key: 'note', label: 'Note', type: 'textarea', advanced: true, section: 'Détails' },
+    ],
+    label: (r, lookup) => lookup('personnes', r.personne_uuid)?.nom ?? (r.description || 'Participation'),
+    subtitle: (r) => join(r.nature === 'nature' ? r.description || 'En nature' : modeLabel(r.mode_paiement), r.date),
+    amount: (r) => Number(r.montant) || 0,
+    tone: 'success',
   },
 ]
 

@@ -8,7 +8,8 @@ import { addMany, remove, restore, visible } from './store'
  * - payé : somme des montants payés ;
  * - reste à payer : estimations des lignes pas encore payées ;
  * - coût estimé : payé + reste à payer (comparé au budget de l'événement s'il y en a un) ;
- * - écart : sur les lignes payées qui avaient une estimation, payé − prévu (positif = dépassement).
+ * - écart : sur les lignes payées qui avaient une estimation, payé − prévu (positif = dépassement) ;
+ * - participations : dons reçus (argent ou valeur estimée d'un don en nature) ; à ma charge = coût estimé − dons en argent.
  */
 const round = (n: number) => Math.round(n * 100) / 100
 const num = (v: unknown) => Number(v) || 0
@@ -23,6 +24,11 @@ export const linesOf = (evenementUuid: string) =>
         ? String(b.date ?? '').localeCompare(String(a.date ?? ''))
         : num(b.montant_prevu) - num(a.montant_prevu)),
     )
+
+export const participationsOf = (evenementUuid: string) =>
+  visible('participations_evenements')
+    .filter((p) => p.evenement_uuid === evenementUuid)
+    .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || num(b.montant) - num(a.montant))
 
 export function eventStatus(e: Row) {
   const lines = linesOf(e.uuid)
@@ -44,7 +50,21 @@ export function eventStatus(e: Row) {
   }
   const budget = num(e.budget)
   const estime = paye + reste
+  const participations = participationsOf(e.uuid)
+  let dons = 0
+  let donsNature = 0
+  for (const p of participations) {
+    if (p.nature === 'nature') donsNature += num(p.montant)
+    else dons += num(p.montant)
+  }
   return {
+    participations,
+    /** Dons en argent reçus. */
+    dons: round(dons),
+    /** Valeur estimée des dons en nature (ne réduit pas ce qui reste à ma charge). */
+    donsNature: round(donsNature),
+    /** Coût estimé − dons en argent : ce que l'événement me coûte vraiment (négatif = excédent). */
+    aMaCharge: round(estime - dons),
     lines,
     count: lines.length,
     nbPayees,
@@ -64,23 +84,29 @@ export function eventStatus(e: Row) {
 export function eventTotals(rows: Row[]) {
   let paye = 0
   let reste = 0
+  let dons = 0
   for (const e of rows) {
     const s = eventStatus(e)
     paye += s.paye
     reste += s.reste
+    dons += s.dons + s.donsNature
   }
-  return { paye: round(paye), reste: round(reste) }
+  return { paye: round(paye), reste: round(reste), dons: round(dons) }
 }
 
-/** Supprime un événement et ses dépenses ; renvoie de quoi tout restaurer. */
+/** Supprime un événement, ses dépenses et ses participations ; renvoie de quoi tout restaurer. */
 export async function removeEvent(e: Row) {
   const snapshot = JSON.parse(JSON.stringify(e))
-  const lines = linesOf(e.uuid).map((l) => JSON.parse(JSON.stringify(l)))
+  const copy = (r: Row) => JSON.parse(JSON.stringify(r))
+  const lines = linesOf(e.uuid).map(copy)
+  const dons = participationsOf(e.uuid).map(copy)
   for (const l of lines) await remove('depenses_evenements', l.uuid)
+  for (const p of dons) await remove('participations_evenements', p.uuid)
   await remove('evenements', e.uuid)
   return async () => {
     await restore('evenements', snapshot)
     for (const l of lines) await restore('depenses_evenements', l)
+    for (const p of dons) await restore('participations_evenements', p)
   }
 }
 

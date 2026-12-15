@@ -58,7 +58,7 @@
           <div>
             <small>Payé</small>
             <strong class="due">{{ fmt(eventSums.paye) }}</strong>
-            <span>sur {{ rows.length }} événement(s)</span>
+            <span>{{ eventSums.dons ? `${fmt(eventSums.dons)} de dons reçus` : `sur ${rows.length} événement(s)` }}</span>
           </div>
           <div>
             <small>Reste à payer</small>
@@ -340,7 +340,7 @@ const monthTotal = computed(() =>
 /** Emprunts : ce que je dois et ce qu'on me doit, sur les lignes affichées (toutes, ou celles de la recherche). */
 const loanTotals = computed(() => totalsBySens(rows.value))
 /** Événements : payé et reste à payer sur les lignes affichées. */
-const eventSums = computed(() => (props.entity === 'evenements' ? eventTotals(rows.value) : { paye: 0, reste: 0 }))
+const eventSums = computed(() => (props.entity === 'evenements' ? eventTotals(rows.value) : { paye: 0, reste: 0, dons: 0 }))
 const balances = computed(() => (props.entity === 'emprunts' ? balancesByPerson() : []))
 const showBalances = ref(false)
 const personName = (uuid: string) => (uuid ? lookup('personnes', uuid)?.nom ?? 'Personne supprimée' : 'Sans personne')
@@ -392,7 +392,8 @@ function eventSubtitle(row: Row) {
       : st.marge !== null && st.marge < 0
         ? `Budget dépassé de ${fmt(-st.marge)}`
         : 'Tout est payé'
-  return [def.value.subtitle?.(row, lookup), etat].filter(Boolean).join(' · ')
+  const dons = st.dons + st.donsNature
+  return [def.value.subtitle?.(row, lookup), etat, dons > 0 && `${fmt(dons)} de dons`].filter(Boolean).join(' · ')
 }
 
 const subtitle = (row: Row) => {

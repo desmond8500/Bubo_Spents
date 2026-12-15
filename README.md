@@ -74,10 +74,14 @@ Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniv
 - En tête de fiche : **Prévu**, **Payé** et **Reste à payer**, la marge ou le dépassement par rapport au budget
   (coût estimé = payé + reste à payer), et l'écart entre payé et prévu sur les dépenses déjà réglées.
 - La liste des événements affiche ce qui est payé et ce qui reste à payer, au total et par événement.
-- Dupliquer un événement reprend ses dépenses comme prévisions (rien n'est marqué payé) ; le supprimer supprime aussi ses dépenses
+- **Participations** : l'onglet « Participations » de la fiche note les dons reçus, en argent (montant, mode de paiement)
+  ou en nature (description et valeur estimée), avec la personne qui donne (choisie ou créée dans la liste des personnes) et la date.
+  La fiche affiche les dons reçus et ce qui reste à votre charge (coût estimé − dons en argent ; un excédent s'affiche comme tel).
+  Les dons en nature sont montrés à part et ne réduisent pas le reste à charge.
+- Dupliquer un événement reprend ses dépenses comme prévisions (rien n'est marqué payé) ; le supprimer supprime aussi ses dépenses et ses participations
   (« Annuler » les rétablit).
 - Données privées : chacun ne voit que ses événements. Elles ne comptent pas dans le résumé du mois ni dans le budget commun.
-- Côté serveur : `php artisan migrate` (tables `evenements` et `depenses_evenements`).
+- Côté serveur : `php artisan migrate` (tables `evenements`, `depenses_evenements` et `participations_evenements`).
 
 ## Cuisine : recettes et menu du jour
 

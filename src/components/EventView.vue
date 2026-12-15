@@ -38,6 +38,19 @@
         <span :style="{ width: `${pct(status.paye, status.estime)}%` }" />
       </div>
 
+      <div v-if="status.participations.length" class="figures two">
+        <div>
+          <small>Dons reçus</small>
+          <strong class="paid">{{ fmt(status.dons) }}</strong>
+          <span v-if="status.donsNature">+ {{ fmt(status.donsNature) }} en nature</span>
+        </div>
+        <div>
+          <small>{{ status.aMaCharge < 0 ? 'Excédent' : 'À ma charge' }}</small>
+          <strong :class="status.aMaCharge < 0 ? 'paid' : ''">{{ fmt(Math.abs(status.aMaCharge)) }}</strong>
+          <span>coût estimé − dons en argent</span>
+        </div>
+      </div>
+
       <div v-if="status.marge !== null" class="budget" :class="status.marge < 0 ? 'over' : 'ok'">
         <ion-icon :icon="status.marge < 0 ? warningOutline : walletOutline" />
         <span v-if="status.marge < 0">
@@ -54,6 +67,12 @@
         par rapport au prévu.
       </p>
 
+      <ion-segment class="tabs" :value="tab" @ion-change="tab = $event.detail.value === 'dons' ? 'dons' : 'depenses'">
+        <ion-segment-button value="depenses"><ion-label>Dépenses · {{ status.count }}</ion-label></ion-segment-button>
+        <ion-segment-button value="dons"><ion-label>Participations · {{ status.participations.length }}</ion-label></ion-segment-button>
+      </ion-segment>
+
+      <template v-if="tab === 'depenses'">
       <p class="section-title">À payer · {{ prevues.length }}</p>
       <ion-list v-if="prevues.length" inset>
         <ion-item v-for="l in prevues" :key="l.uuid" button :detail="false" @click="editLine(l)">
@@ -92,9 +111,43 @@
         </ion-item-sliding>
       </ion-list>
       <p v-else class="note">Rien n'a encore été payé.</p>
+      </template>
+
+      <template v-else>
+        <ion-list v-if="status.participations.length" inset>
+          <ion-item-sliding v-for="p in status.participations" :key="p.uuid">
+            <ion-item button :detail="false" @click="editGift(p)">
+              <div slot="start" class="avatar" :class="{ nature: p.nature === 'nature' }">
+                <ion-icon v-if="p.nature === 'nature'" :icon="giftOutline" />
+                <span v-else>{{ initial(giftName(p)) }}</span>
+              </div>
+              <ion-label>
+                <h3>{{ giftName(p) }}</h3>
+                <p>
+                  {{ [p.nature === 'nature' ? p.description || 'En nature' : modeLabel(p.mode_paiement), p.date, p.note]
+                    .filter(Boolean).join(' · ') }}
+                </p>
+              </ion-label>
+              <strong slot="end" class="paid">{{ fmt(Number(p.montant)) }}</strong>
+            </ion-item>
+            <ion-item-options side="end">
+              <ion-item-option color="danger" @click="removeGift(p, $event)">
+                <ion-icon slot="icon-only" :icon="trashOutline" />
+              </ion-item-option>
+            </ion-item-options>
+          </ion-item-sliding>
+        </ion-list>
+        <p v-else class="note">
+          Notez ici les dons reçus pour l'événement, en argent ou en nature, et de qui ils viennent.
+        </p>
+      </template>
 
       <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button color="secondary" aria-label="Ajouter une dépense" @click="newLine()">
+        <ion-fab-button
+          color="secondary"
+          :aria-label="tab === 'dons' ? 'Ajouter une participation' : 'Ajouter une dépense'"
+          @click="tab === 'dons' ? newGift() : newLine()"
+        >
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
       </ion-fab>
@@ -106,17 +159,24 @@
         :defaults="defaults"
         @close="formOpen = false"
       />
+      <entity-form
+        entity="participations_evenements"
+        :is-open="giftOpen"
+        :row="giftEditing"
+        :defaults="giftDefaults"
+        @close="giftOpen = false"
+      />
     </ion-content>
   </ion-modal>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   IonModal, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon,
-  IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, toastController,
+  IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, IonSegment, IonSegmentButton, toastController,
 } from '@ionic/vue'
-import { addOutline, arrowUndoOutline, checkmarkCircle, trashOutline, walletOutline, warningOutline } from 'ionicons/icons'
+import { addOutline, arrowUndoOutline, checkmarkCircle, giftOutline, trashOutline, walletOutline, warningOutline } from 'ionicons/icons'
 import EntityForm from './EntityForm.vue'
 import { fmt, modeLabel, periodeLabel, typeEvenementLabel, type Row } from '../services/entities'
 import { lookup, remove, restore, update } from '../services/store'
@@ -128,6 +188,10 @@ const emit = defineEmits<{ close: []; edit: [row: Row] }>()
 const status = computed(() => (props.evenement ? eventStatus(props.evenement) : null))
 const prevues = computed(() => status.value?.lines.filter((l) => !l.effectuee) ?? [])
 const payees = computed(() => status.value?.lines.filter((l) => l.effectuee) ?? [])
+
+/** Onglet de la fiche : dépenses ou participations (on revient aux dépenses à chaque ouverture). */
+const tab = ref<'depenses' | 'dons'>('depenses')
+watch(() => props.isOpen, (open) => open && (tab.value = 'depenses'))
 
 const categorie = (l: Row) => lookup('categories', l.categorie_uuid)?.nom ?? ''
 const pct = (part: number, total: number) => (total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0)
@@ -202,6 +266,32 @@ async function unpay(l: Row, ev: Event) {
   await undoToast(`« ${l.designation} » repassée en prévision`, () => void update('depenses_evenements', l.uuid, before))
 }
 
+// --- Participations (dons reçus)
+const giftOpen = ref(false)
+const giftEditing = ref<Row | null>(null)
+const giftDefaults = ref<Record<string, any> | undefined>(undefined)
+const giftName = (p: Row) => lookup('personnes', p.personne_uuid)?.nom ?? (p.personne_uuid ? 'Personne supprimée' : 'Anonyme')
+const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?'
+
+function newGift() {
+  giftEditing.value = null
+  giftDefaults.value = { evenement_uuid: props.evenement!.uuid }
+  giftOpen.value = true
+}
+
+function editGift(p: Row) {
+  giftEditing.value = p
+  giftDefaults.value = undefined
+  giftOpen.value = true
+}
+
+async function removeGift(p: Row, ev: Event) {
+  closeSliding(ev)
+  const snapshot = JSON.parse(JSON.stringify(p))
+  await remove('participations_evenements', p.uuid)
+  await undoToast(`Don de ${fmt(Number(snapshot.montant))} supprimé`, () => void restore('participations_evenements', snapshot))
+}
+
 async function removeLine(l: Row, ev: Event) {
   closeSliding(ev)
   const snapshot = JSON.parse(JSON.stringify(l))
@@ -260,6 +350,33 @@ async function removeLine(l: Row, ev: Event) {
   line-height: 1.2;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+.figures.two {
+  grid-template-columns: repeat(2, 1fr);
+  padding-top: 0;
+}
+.figures span {
+  font-size: 11px;
+  color: var(--ion-color-medium);
+}
+.tabs {
+  width: auto;
+  margin: 18px 16px 0;
+}
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  background: rgba(var(--ion-color-success-rgb), 0.14);
+  color: var(--ion-color-success);
+}
+.avatar.nature {
+  font-size: 18px;
+  background: rgba(var(--ion-color-secondary-rgb), 0.2);
+  color: var(--ion-color-secondary-shade);
 }
 .paid {
   color: var(--ion-color-success);
