@@ -25,6 +25,34 @@
         </ion-item>
       </ion-list>
 
+      <ion-list inset>
+        <ion-list-header><ion-label>Sécurité</ion-label></ion-list-header>
+        <ion-item v-if="biometric.native">
+          <ion-icon slot="start" :icon="fingerPrint" />
+          <ion-toggle
+            :checked="settings.biometricLock"
+            :disabled="!canLock() || biometric.authenticating"
+            @ion-change="onLockToggle"
+          >
+            <ion-label class="ion-text-wrap">
+              Verrouiller avec {{ biometric.label }}
+              <p>À l'ouverture et après 30 s hors de l'application. Le code du téléphone reste possible.</p>
+            </ion-label>
+          </ion-toggle>
+        </ion-item>
+        <ion-item v-if="biometric.native && !canLock()">
+          <ion-label color="medium" class="ion-text-wrap">
+            Enregistrez une empreinte, un visage ou un code dans les réglages du téléphone pour activer le verrouillage.
+          </ion-label>
+        </ion-item>
+        <ion-item v-if="!biometric.native">
+          <ion-icon slot="start" :icon="fingerPrint" color="medium" />
+          <ion-label color="medium" class="ion-text-wrap">
+            Le verrouillage par empreinte ou visage est disponible dans l'application installée (Android, iPhone).
+          </ion-label>
+        </ion-item>
+      </ion-list>
+
       <ion-list v-if="isAdmin()" inset>
         <ion-list-header><ion-label>Administration</ion-label></ion-list-header>
         <ion-item button router-link="/settings/users" detail>
@@ -113,12 +141,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList,
   IonListHeader, IonItem, IonLabel, IonInput, IonIcon, IonNote, IonToggle, alertController, toastController,
 } from '@ionic/vue'
-import { cloudUploadOutline, listOutline, logOutOutline, peopleOutline, syncOutline, trashOutline, wifiOutline } from 'ionicons/icons'
+import { cloudUploadOutline, fingerPrint, listOutline, logOutOutline, peopleOutline, syncOutline, trashOutline, wifiOutline } from 'ionicons/icons'
 import { useRouter } from 'vue-router'
 import { api } from '../services/api'
 import { logout } from '../services/auth'
@@ -127,11 +155,31 @@ import { canCreate, isAdmin } from '../services/permissions'
 import { DEFAULT_API_URL, settings } from '../services/settings'
 import { clearLocal, pendingCount, state, sync } from '../services/store'
 import { appBuildDate, appVersion } from '../services/updates'
+import { authenticate, biometric, canLock, disableLock, enableLock, refreshBiometry } from '../services/biometric'
 
 const router = useRouter()
 /** Permet de vérifier que l'appareil a bien reçu le dernier déploiement. */
 const buildLabel = new Date(appBuildDate).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 const testing = ref(false)
+
+onMounted(refreshBiometry)
+
+/** Activer demande d'abord l'empreinte ou le visage : si ça échoue, l'interrupteur revient en arrière. */
+async function onLockToggle(ev: CustomEvent) {
+  const toggle = ev.target as HTMLIonToggleElement
+  if (!ev.detail.checked) {
+    if (!settings.biometricLock) return
+    if (await authenticate('Confirmez pour désactiver le verrouillage')) disableLock()
+    else toggle.checked = true
+    return
+  }
+  if (settings.biometricLock) return
+  if (await enableLock()) await toast(`Verrouillage avec ${biometric.label} activé`, 'success')
+  else {
+    toggle.checked = false
+    if (biometric.error) await toast(biometric.error, 'danger')
+  }
+}
 
 async function confirmLogout() {
   const pending = pendingCount()

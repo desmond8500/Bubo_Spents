@@ -5,6 +5,7 @@ import App from './App.vue'
 import router from './router'
 import { init, startAutoSync } from './services/store'
 import { loadSettings } from './services/settings'
+import { startBiometricLock } from './services/biometric'
 // Statut des emprunts tenu à jour quand on ajoute ou supprime un remboursement.
 import './services/loans'
 import { announceUpdate, reloadOnStaleChunks, setupAutoUpdate } from './services/updates'
@@ -24,6 +25,8 @@ const app = createApp(App).use(IonicVue, { mode: 'ios' }).use(router)
 const isWebBuild = import.meta.env.PROD && !Capacitor.isNativePlatform()
 
 Promise.all([router.isReady(), loadSettings(), init()]).then(() => {
+  // Verrouillé avant même le premier affichage si l'empreinte ou le visage est demandé.
+  startBiometricLock()
   app.mount('#app')
   startAutoSync()
   if (isWebBuild) announceUpdate()

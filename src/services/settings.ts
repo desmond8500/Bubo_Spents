@@ -11,6 +11,8 @@ export const settings = reactive({
   currency: 'FCFA',
   /** Synchronisation automatique toutes les 8 heures. */
   autoSync: true,
+  /** Verrouillage par empreinte ou visage (application installée uniquement). */
+  biometricLock: false,
 })
 
 let loaded = false

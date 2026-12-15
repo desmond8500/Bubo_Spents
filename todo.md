@@ -5,6 +5,10 @@
 - [x] Stats par mois des dépenses, personelles et générales
 - [x] stats anuelles
 
+## Sécurité
+
+- [x] Verrouillage de l'application par empreinte ou visage (code du téléphone en secours)
+
 ## Événements
 
 - [x] Dépenses prévisionnelles et effectuées par événement (budget, payé, reste à payer)

@@ -63,6 +63,20 @@ Les sources vectorielles sont dans `assets/svg/`.
   filtre la liste). Un ancien emprunt coché « Remboursé » sans versement reste considéré comme remboursé.
 - Côté serveur : `php artisan migrate` (tables `personnes`, `remboursements`, colonnes `emprunts.sens` et `parts`).
 
+## Verrouillage par empreinte ou visage
+
+Paramètres > Sécurité > **Verrouiller avec l'empreinte** (ou « le visage », « Face ID » selon l'appareil), dans l'application
+installée uniquement (pas sur le web) :
+
+- l'activer (comme le désactiver) demande d'abord une identification réussie ;
+- l'application se verrouille à l'ouverture et au retour après plus de 30 secondes ailleurs ; un écran masque alors les données
+  et la demande s'affiche d'elle-même (bouton « Déverrouiller » pour recommencer) ;
+- le code, le schéma ou le mot de passe du téléphone restent acceptés en secours (capteur sale, visage non reconnu…) ;
+- sans empreinte, visage ni code enregistré sur le téléphone, le réglage est grisé.
+
+Plugin : `@aparajita/capacitor-biometric-auth` (le droit `USE_BIOMETRIC` est ajouté par le plugin à la compilation Android).
+Pour une future version iPhone, ajouter `NSFaceIDUsageDescription` dans `ios/App/App/Info.plist`.
+
 ## Événements : dépenses prévues et payées
 
 Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniversaire, un voyage… :
