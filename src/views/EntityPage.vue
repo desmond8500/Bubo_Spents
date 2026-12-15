@@ -18,10 +18,11 @@
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
-      <ion-toolbar v-if="isDepense">
+      <ion-toolbar v-if="isDepense || entity === 'evenements'">
         <ion-segment :value="entity" @ion-change="onSegment">
           <ion-segment-button value="depenses"><ion-label>Générales</ion-label></ion-segment-button>
           <ion-segment-button value="depenses_personnelles"><ion-label>Personnelles</ion-label></ion-segment-button>
+          <ion-segment-button value="evenements"><ion-label>Événements</ion-label></ion-segment-button>
         </ion-segment>
       </ion-toolbar>
       <ion-toolbar v-if="isDepense">
@@ -49,6 +50,20 @@
             <small>On me doit</small>
             <strong class="owed">{{ fmt(loanTotals.pret.reste) }}</strong>
             <span>sur {{ fmt(loanTotals.pret.total) }} prêté · {{ loanTotals.pret.open }} en cours</span>
+          </div>
+        </div>
+      </ion-toolbar>
+      <ion-toolbar v-if="entity === 'evenements' && rows.length">
+        <div class="loan-totals" :aria-label="query.trim() ? 'Totaux de la recherche' : 'Totaux des événements'">
+          <div>
+            <small>Payé</small>
+            <strong class="due">{{ fmt(eventSums.paye) }}</strong>
+            <span>sur {{ rows.length }} événement(s)</span>
+          </div>
+          <div>
+            <small>Reste à payer</small>
+            <strong>{{ fmt(eventSums.reste) }}</strong>
+            <span>dépenses prévues non payées</span>
           </div>
         </div>
       </ion-toolbar>
@@ -177,6 +192,9 @@
       <div v-else class="empty">
         <ion-icon :icon="moonOutline" />
         <p v-if="isDepense">Aucune dépense en {{ monthLabel }}.</p>
+        <p v-else-if="entity === 'evenements'">
+          Préparez un mariage, un baptême ou un voyage : notez les dépenses prévues, puis cochez-les à mesure qu'elles sont payées.
+        </p>
         <p v-else>Rien pour l'instant.</p>
         <ion-button v-if="canCreate(entity)" size="small" @click="openForm()">
           <ion-icon slot="start" :icon="addOutline" />
@@ -210,6 +228,14 @@
       <loan-view
         v-if="entity === 'emprunts'"
         :emprunt="viewing"
+        :is-open="viewOpen"
+        @close="viewOpen = false"
+        @edit="onEditFromView"
+      />
+
+      <event-view
+        v-if="entity === 'evenements'"
+        :evenement="viewing"
         :is-open="viewOpen"
         @close="viewOpen = false"
         @edit="onEditFromView"
@@ -250,6 +276,8 @@ import EntityForm from '../components/EntityForm.vue'
 import MergeModal from '../components/MergeModal.vue'
 import RecipeView from '../components/RecipeView.vue'
 import LoanView from '../components/LoanView.vue'
+import EventView from '../components/EventView.vue'
+import { copyLines, eventStatus, eventTotals, removeEvent } from '../services/events'
 import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
 import { entityByKey, fmt, type EntityKey, type Row } from '../services/entities'
@@ -267,8 +295,13 @@ const router = useRouter()
 const isDepense = computed(() => props.entity === 'depenses' || props.entity === 'depenses_personnelles')
 
 /** Bascule entre les dépenses générales et personnelles (deux routes sœurs dans l'onglet Dépenses). */
+const SEGMENTS: Record<string, string> = {
+  depenses: '/tabs/depenses',
+  depenses_personnelles: '/tabs/depenses/perso',
+  evenements: '/tabs/depenses/evenements',
+}
 function onSegment(ev: CustomEvent) {
-  const target = ev.detail.value === 'depenses_personnelles' ? '/tabs/depenses/perso' : '/tabs/depenses'
+  const target = SEGMENTS[String(ev.detail.value)] ?? '/tabs/depenses'
   if (ev.detail.value !== props.entity) router.replace(target)
 }
 
@@ -306,6 +339,8 @@ const monthTotal = computed(() =>
 
 /** Emprunts : ce que je dois et ce qu'on me doit, sur les lignes affichées (toutes, ou celles de la recherche). */
 const loanTotals = computed(() => totalsBySens(rows.value))
+/** Événements : payé et reste à payer sur les lignes affichées. */
+const eventSums = computed(() => (props.entity === 'evenements' ? eventTotals(rows.value) : { paye: 0, reste: 0 }))
 const balances = computed(() => (props.entity === 'emprunts' ? balancesByPerson() : []))
 const showBalances = ref(false)
 const personName = (uuid: string) => (uuid ? lookup('personnes', uuid)?.nom ?? 'Personne supprimée' : 'Sans personne')
@@ -347,13 +382,28 @@ function loanSubtitle(row: Row) {
   return [who, row.date, etat].filter(Boolean).join(' · ')
 }
 
+/** Événement : type, date, et où en sont les dépenses. */
+function eventSubtitle(row: Row) {
+  const st = eventStatus(row)
+  const etat = !st.count
+    ? 'Aucune dépense'
+    : st.reste > 0
+      ? `Reste ${fmt(st.reste)} à payer`
+      : st.marge !== null && st.marge < 0
+        ? `Budget dépassé de ${fmt(-st.marge)}`
+        : 'Tout est payé'
+  return [def.value.subtitle?.(row, lookup), etat].filter(Boolean).join(' · ')
+}
+
 const subtitle = (row: Row) => {
   if (props.entity === 'emprunts') return loanSubtitle(row)
+  if (props.entity === 'evenements') return eventSubtitle(row)
   const parts = [def.value.kind?.label, def.value.subtitle?.(row, lookup) ?? '']
   if (def.value.shared && !isMine(row) && row.auteur?.name) parts.push(`par ${row.auteur.name}`)
   return parts.filter(Boolean).join(' · ')
 }
-const amount = (row: Row) => (def.value.amount ? def.value.amount(row) : null)
+const amount = (row: Row) =>
+  props.entity === 'evenements' ? eventStatus(row).paye : def.value.amount ? def.value.amount(row) : null
 const initial = (row: Row) => (def.value.label(row, lookup).trim().charAt(0) || '?').toUpperCase()
 
 // --- Formulaire
@@ -370,7 +420,7 @@ const viewing = ref<Row | null>(null)
 const viewOpen = ref(false)
 
 function onRowClick(row: Row) {
-  if (props.entity === 'recettes' || props.entity === 'emprunts') {
+  if (props.entity === 'recettes' || props.entity === 'emprunts' || props.entity === 'evenements') {
     viewing.value = row
     viewOpen.value = true
   } else if (canEdit(props.entity, row)) {
@@ -403,11 +453,14 @@ function closeSliding(ev: Event) {
 async function onDuplicate(row: Row, ev: Event) {
   closeSliding(ev)
   const copy = await duplicate(props.entity, row.uuid)
+  // Un événement copié reprend ses dépenses, comme prévisions (ex. même fête l'an prochain).
+  if (copy && props.entity === 'evenements') await copyLines(row.uuid, copy.uuid)
   if (copy) openForm(copy) // la copie s'ouvre pour être ajustée tout de suite
 }
 
 /** La copie s'ouvre une fois le formulaire d'origine refermé. */
 async function onDuplicated(copy: Row) {
+  if (props.entity === 'evenements' && editing.value) await copyLines(editing.value.uuid, copy.uuid)
   formOpen.value = false
   await nextTick()
   setTimeout(() => openForm(copy), 350)
@@ -452,13 +505,15 @@ async function confirmRemove(row: Row, ev?: Event) {
   if (ev) closeSliding(ev)
   const snapshot = JSON.parse(JSON.stringify(row))
   const entity = props.entity
-  await remove(entity, row.uuid)
+  // Un événement part avec ses dépenses, et revient avec elles si l'on annule.
+  const undo = entity === 'evenements' ? await removeEvent(row) : null
+  if (!undo) await remove(entity, row.uuid)
 
   const toast = await toastController.create({
     message: `« ${def.value.label(snapshot, lookup)} » supprimé`,
     duration: 4000,
     position: 'bottom',
-    buttons: [{ text: 'Annuler', role: 'cancel', handler: () => void restore(entity, snapshot) }],
+    buttons: [{ text: 'Annuler', role: 'cancel', handler: () => void (undo ? undo() : restore(entity, snapshot)) }],
   })
   await toast.present()
 }

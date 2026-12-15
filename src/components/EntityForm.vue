@@ -536,6 +536,16 @@ watch(
   },
 )
 
+/** Dépense d'événement : la marquer payée reprend le montant prévu et la date du jour. */
+watch(
+  () => form.effectuee,
+  (done) => {
+    if (props.entity !== 'depenses_evenements' || !done) return
+    if (!filled(form.montant) && filled(form.montant_prevu)) form.montant = form.montant_prevu
+    if (!filled(form.date)) form.date = today()
+  },
+)
+
 const saving = ref(false)
 
 /** Duplique la ligne ouverte (les modifications non enregistrées ne sont pas reprises) puis ouvre la copie. */

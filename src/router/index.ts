@@ -27,6 +27,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'resume/stats', component: () => import('../views/StatsPage.vue') },
       entityRoute('depenses', 'depenses'),
       entityRoute('depenses/perso', 'depenses_personnelles'),
+      entityRoute('depenses/evenements', 'evenements'),
       entityRoute('revenus', 'revenus'),
       entityRoute('emprunts', 'emprunts'),
       entityRoute('emprunts/personnes', 'personnes'),

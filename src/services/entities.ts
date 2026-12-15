@@ -14,6 +14,8 @@ export type EntityKey =
   | 'recettes'
   | 'personnes'
   | 'remboursements'
+  | 'evenements'
+  | 'depenses_evenements'
 
 export interface SelectOption {
   value: string
@@ -170,6 +172,32 @@ export const SENS: SelectOption[] = [
   { value: 'emprunt', label: 'On me prête' },
   { value: 'pret', label: 'Je prête' },
 ]
+
+/** Événements : nature de l'événement (mêmes valeurs que sur le serveur). */
+export const TYPES_EVENEMENT: SelectOption[] = [
+  { value: 'mariage', label: 'Mariage' },
+  { value: 'bapteme', label: 'Baptême' },
+  { value: 'anniversaire', label: 'Anniversaire' },
+  { value: 'fete', label: 'Fête' },
+  { value: 'voyage', label: 'Voyage' },
+  { value: 'ceremonie', label: 'Cérémonie' },
+  { value: 'autre', label: 'Autre' },
+]
+export const typeEvenementLabel = (value: unknown) => TYPES_EVENEMENT.find((o) => o.value === value)?.label ?? ''
+
+/** « 12 déc. 2026 » ou « 12 → 14 déc. 2026 » (dates AAAA-MM-JJ). */
+export function periodeLabel(debut: unknown, fin?: unknown) {
+  const d = (v: unknown) => {
+    const [y, m, j] = String(v ?? '').split('-').map(Number)
+    return y && m && j ? new Date(y, m - 1, j) : null
+  }
+  const a = d(debut)
+  const b = d(fin)
+  if (!a) return ''
+  const long: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
+  if (!b || b.getTime() === a.getTime()) return a.toLocaleDateString('fr-FR', long)
+  return `${a.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} → ${b.toLocaleDateString('fr-FR', long)}`
+}
 
 /** Parts d'un emprunt renseignées (au moins une ligne avec une personne ou un montant). */
 export const partsSaisies = (form: Record<string, any>) =>
@@ -465,6 +493,55 @@ export const entities: EntityDef[] = [
     subtitle: (r, lookup) => join(lookup('personnes', r.personne_uuid)?.nom, r.date, modeLabel(r.mode_paiement)),
     amount: (r) => Number(r.montant),
     tone: 'success',
+  },
+  {
+    key: 'evenements',
+    title: 'Événements',
+    noun: { label: 'événement' },
+    searchable: true,
+    duplicable: true,
+    fields: [
+      { key: 'nom', label: 'Nom', type: 'text', required: true, placeholder: 'Ex. Mariage de Fatou' },
+      { key: 'type', label: 'Type', type: 'select', options: TYPES_EVENEMENT, chips: true },
+      { key: 'date', label: 'Date', type: 'date', required: true, half: true, section: 'Quand et où' },
+      { key: 'date_fin', label: 'Jusqu\'au', type: 'date', default: '', half: true, section: 'Quand et où' },
+      { key: 'lieu', label: 'Lieu', type: 'text', section: 'Quand et où', placeholder: 'Ex. Thiès' },
+      {
+        key: 'budget',
+        label: 'Budget prévu',
+        type: 'number',
+        emphasis: true,
+        section: 'Budget',
+        placeholder: 'Enveloppe totale (facultatif)',
+      },
+      { key: 'description', label: 'Description', type: 'textarea', advanced: true, section: 'Détails' },
+    ],
+    label: (r) => r.nom,
+    // Le sous-titre et le montant (payé, prévu) sont calculés par la page (services/events).
+    subtitle: (r) => join(typeEvenementLabel(r.type), periodeLabel(r.date, r.date_fin), r.lieu),
+    tone: 'danger',
+  },
+  {
+    key: 'depenses_evenements',
+    title: "Dépenses d'événement",
+    noun: { label: 'dépense', feminine: true },
+    back: '/tabs/depenses/evenements',
+    fields: [
+      { key: 'evenement_uuid', label: 'Événement', type: 'ref', ref: 'evenements', required: true, section: 'Dépense' },
+      { key: 'designation', label: 'Désignation', type: 'text', required: true, section: 'Dépense', placeholder: 'Ex. Location de la salle' },
+      { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true, section: 'Dépense' },
+      { key: 'montant_prevu', label: 'Montant prévu', type: 'number', section: 'Prévision', placeholder: 'Estimation' },
+      { key: 'effectuee', label: 'Déjà payée', type: 'toggle', section: 'Paiement' },
+      { ...montantField, label: 'Montant payé', section: 'Paiement', showIf: (f) => !!f.effectuee },
+      { ...modeField, section: 'Paiement', showIf: (f) => !!f.effectuee },
+      { ...dateField, label: 'Date du paiement', section: 'Paiement', showIf: (f) => !!f.effectuee },
+      { key: 'note', label: 'Note', type: 'textarea', advanced: true, section: 'Détails' },
+    ],
+    label: (r) => r.designation,
+    subtitle: (r, lookup) =>
+      join(lookup('evenements', r.evenement_uuid)?.nom, lookup('categories', r.categorie_uuid)?.nom, r.effectuee ? r.date : 'Prévue'),
+    amount: (r) => Number(r.effectuee ? r.montant : r.montant_prevu) || 0,
+    tone: 'danger',
   },
 ]
 

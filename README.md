@@ -63,6 +63,22 @@ Les sources vectorielles sont dans `assets/svg/`.
   filtre la liste). Un ancien emprunt coché « Remboursé » sans versement reste considéré comme remboursé.
 - Côté serveur : `php artisan migrate` (tables `personnes`, `remboursements`, colonnes `emprunts.sens` et `parts`).
 
+## Événements : dépenses prévues et payées
+
+Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniversaire, un voyage… :
+
+- Un événement a un nom, un type, une date (et une date de fin), un lieu et, s'il le faut, un **budget prévu** (enveloppe).
+- Sa fiche liste ses dépenses en deux groupes : **À payer** (montant prévu) et **Payées** (montant réel, date, mode de paiement).
+  Le bouton « Payé » d'une dépense prévue la passe en payée au montant prévu, daté du jour (annulable) ;
+  sans estimation, le formulaire s'ouvre pour saisir le montant. Glisser une dépense payée permet de la repasser en prévision.
+- En tête de fiche : **Prévu**, **Payé** et **Reste à payer**, la marge ou le dépassement par rapport au budget
+  (coût estimé = payé + reste à payer), et l'écart entre payé et prévu sur les dépenses déjà réglées.
+- La liste des événements affiche ce qui est payé et ce qui reste à payer, au total et par événement.
+- Dupliquer un événement reprend ses dépenses comme prévisions (rien n'est marqué payé) ; le supprimer supprime aussi ses dépenses
+  (« Annuler » les rétablit).
+- Données privées : chacun ne voit que ses événements. Elles ne comptent pas dans le résumé du mois ni dans le budget commun.
+- Côté serveur : `php artisan migrate` (tables `evenements` et `depenses_evenements`).
+
 ## Cuisine : recettes et menu du jour
 
 L'onglet **Cuisine** propose chaque jour un petit-déjeuner, un déjeuner, un dîner et un menu de fête

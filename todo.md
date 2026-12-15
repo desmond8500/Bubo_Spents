@@ -5,6 +5,10 @@
 - [x] Stats par mois des dépenses, personelles et générales
 - [x] stats anuelles
 
+## Événements
+
+- [x] Dépenses prévisionnelles et effectuées par événement (budget, payé, reste à payer)
+
 ## Dépenses personnelles
 
 - [x] nous donner l'option de choisir un article existant et de remplir la categorie, le prix et la designation.
