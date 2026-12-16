@@ -19,6 +19,10 @@
             <p>{{ roleLabel[session.user?.role ?? 'membre'] }}</p>
           </ion-label>
         </ion-item>
+        <ion-item button :detail="false" @click="openPassword">
+          <ion-icon slot="start" :icon="keyOutline" />
+          <ion-label>Changer le mot de passe</ion-label>
+        </ion-item>
         <ion-item button :detail="false" @click="confirmLogout">
           <ion-icon slot="start" :icon="logOutOutline" />
           <ion-label>Se déconnecter</ion-label>
@@ -146,10 +150,10 @@ import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList,
   IonListHeader, IonItem, IonLabel, IonInput, IonIcon, IonNote, IonToggle, alertController, toastController,
 } from '@ionic/vue'
-import { cloudUploadOutline, fingerPrint, listOutline, logOutOutline, peopleOutline, syncOutline, trashOutline, wifiOutline } from 'ionicons/icons'
+import { cloudUploadOutline, fingerPrint, keyOutline, listOutline, logOutOutline, peopleOutline, syncOutline, trashOutline, wifiOutline } from 'ionicons/icons'
 import { useRouter } from 'vue-router'
 import { api } from '../services/api'
-import { logout } from '../services/auth'
+import { changePassword, errorMessage, logout } from '../services/auth'
 import { roleLabel, session } from '../services/session'
 import { canCreate, isAdmin } from '../services/permissions'
 import { DEFAULT_API_URL, settings } from '../services/settings'
@@ -202,6 +206,41 @@ async function confirmLogout() {
     ],
   })
   await alert.present()
+}
+
+/** Changer son mot de passe : actuel, nouveau, confirmation (les autres appareils sont déconnectés). */
+async function openPassword(previous?: { current: string; password: string; confirm: string }, problem = '') {
+  const alert = await alertController.create({
+    header: 'Changer le mot de passe',
+    message: problem || 'Vos autres appareils connectés seront déconnectés.',
+    cssClass: problem ? 'alert-error' : undefined,
+    inputs: [
+      { name: 'current', type: 'password', placeholder: 'Mot de passe actuel', value: previous?.current, attributes: { autocomplete: 'current-password' } },
+      { name: 'password', type: 'password', placeholder: 'Nouveau (8 caractères au moins)', value: previous?.password, attributes: { autocomplete: 'new-password' } },
+      { name: 'confirm', type: 'password', placeholder: 'Confirmer le nouveau', value: previous?.confirm, attributes: { autocomplete: 'new-password' } },
+    ],
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      {
+        text: 'Changer',
+        handler: (v: { current: string; password: string; confirm: string }) => {
+          void submitPassword(v)
+        },
+      },
+    ],
+  })
+  await alert.present()
+}
+
+async function submitPassword(v: { current: string; password: string; confirm: string }) {
+  if (!v.current || v.password.length < 8) return openPassword(v, 'Saisissez le mot de passe actuel et un nouveau de 8 caractères au moins.')
+  if (v.password !== v.confirm) return openPassword(v, 'Les deux nouveaux mots de passe ne sont pas identiques.')
+  try {
+    await changePassword(v.current, v.password)
+    await toast('Mot de passe changé', 'success')
+  } catch (e) {
+    await openPassword(v, errorMessage(e))
+  }
 }
 
 const lastSync = computed(() =>

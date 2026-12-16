@@ -44,6 +44,15 @@
         <ion-button expand="block" class="ion-margin-top" :disabled="!canSubmit" @click="submit">
           {{ mode === 'login' ? 'Se connecter' : 'Créer le compte' }}
         </ion-button>
+        <ion-button
+          v-if="mode === 'login'"
+          fill="clear"
+          size="small"
+          expand="block"
+          @click="router.push({ path: '/forgot-password', query: email.trim() ? { email: email.trim() } : {} })"
+        >
+          Mot de passe oublié ?
+        </ion-button>
 
         <ion-button fill="clear" size="small" expand="block" class="ion-margin-top" @click="showServer = !showServer">
           Serveur

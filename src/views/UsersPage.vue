@@ -20,6 +20,14 @@
             <h3>{{ u.name }}</h3>
             <p>{{ u.email }}</p>
           </ion-label>
+          <ion-button
+            slot="end"
+            fill="clear"
+            :aria-label="`Mot de passe temporaire pour ${u.name}`"
+            @click="confirmReset(u)"
+          >
+            <ion-icon slot="icon-only" :icon="keyOutline" />
+          </ion-button>
           <ion-select
             slot="end"
             aria-label="Rôle"
@@ -36,6 +44,10 @@
         Administrateur : gère tout. Membre : crée et gère ses données communes. Lecteur : consulte les données
         communes seulement. Chacun garde l'accès à ses données privées.
       </ion-note>
+      <ion-note class="ion-padding-horizontal ion-padding-top" style="display: block">
+        Mot de passe oublié sans e-mail : la clé donne un mot de passe temporaire à transmettre à la personne, qui le
+        change ensuite dans Paramètres.
+      </ion-note>
     </ion-content>
   </ion-page>
 </template>
@@ -44,8 +56,9 @@
 import { ref } from 'vue'
 import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList, IonItem,
-  IonLabel, IonNote, IonSelect, IonSelectOption, onIonViewWillEnter,
+  IonLabel, IonNote, IonSelect, IonSelectOption, IonButton, IonIcon, alertController, onIonViewWillEnter,
 } from '@ionic/vue'
+import { keyOutline } from 'ionicons/icons'
 import { api } from '../services/api'
 import { errorMessage } from '../services/auth'
 import { roleLabel, type Role } from '../services/session'
@@ -80,6 +93,39 @@ async function changeRole(user: Utilisateur, role: Role) {
   } catch (e) {
     error.value = errorMessage(e)
     await load() // revient à l'état réel du serveur
+  }
+}
+
+/** Mot de passe temporaire : confirmé, puis affiché une seule fois pour être transmis. */
+async function confirmReset(user: Utilisateur) {
+  const alert = await alertController.create({
+    header: 'Mot de passe temporaire',
+    message: `Le mot de passe actuel de ${user.name} ne marchera plus et ses appareils seront déconnectés.`,
+    buttons: [
+      { text: 'Annuler', role: 'cancel' },
+      { text: 'Générer', role: 'confirm', handler: () => void resetPassword(user) },
+    ],
+  })
+  await alert.present()
+}
+
+async function resetPassword(user: Utilisateur) {
+  error.value = ''
+  try {
+    const { data } = await api.post<{ password: string }>(`/users/${user.id}/password`)
+    const shown = await alertController.create({
+      header: `Pour ${user.name}`,
+      subHeader: data.password,
+      message: `Transmettez ce mot de passe à ${user.email}. Il ne sera plus affiché. Conseillez de le changer dans Paramètres.`,
+      cssClass: 'temp-password',
+      buttons: [
+        { text: 'Copier', handler: () => void navigator.clipboard?.writeText(data.password).catch(() => undefined) },
+        { text: 'OK', role: 'cancel' },
+      ],
+    })
+    await shown.present()
+  } catch (e) {
+    error.value = errorMessage(e)
   }
 }
 

@@ -28,6 +28,28 @@ export async function register(name: string, email: string, password: string) {
   await finish(data)
 }
 
+/** Mot de passe oublié : le serveur envoie un code à 6 chiffres par e-mail (même réponse si le compte n'existe pas). */
+export async function forgotPassword(email: string): Promise<string> {
+  const { data } = await api.post<{ message: string }>('/forgot-password', { email })
+  return data.message
+}
+
+/** Échange le code reçu contre un nouveau mot de passe ; ouvre directement la session. */
+export async function resetPassword(email: string, code: string, password: string) {
+  const { data } = await api.post<AuthResponse>('/reset-password', {
+    email,
+    code,
+    password,
+    password_confirmation: password,
+  })
+  await finish(data)
+}
+
+/** Changer son mot de passe (les autres appareils connectés sont déconnectés). */
+export async function changePassword(current: string, password: string) {
+  await api.post('/password', { current_password: current, password, password_confirmation: password })
+}
+
 export async function logout() {
   try {
     await api.post('/logout')

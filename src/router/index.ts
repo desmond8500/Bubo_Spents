@@ -13,6 +13,7 @@ const entityRoute = (path: string, entity: EntityKey): RouteRecordRaw => ({
 const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/tabs/resume' },
   { path: '/login', component: () => import('../views/LoginPage.vue'), meta: { public: true } },
+  { path: '/forgot-password', component: () => import('../views/ForgotPasswordPage.vue'), meta: { public: true } },
   { path: '/settings', component: () => import('../views/SettingsPage.vue') },
   { path: '/settings/import', component: () => import('../views/ImportPage.vue') },
   { path: '/settings/users', component: () => import('../views/UsersPage.vue'), meta: { admin: true } },

@@ -233,3 +233,19 @@ ion-content.with-fab { --padding-bottom: 88px; }
 @media (hover: hover) and (pointer: fine) {
   ion-tab-button:not(.tab-selected):hover ion-icon { background: rgba(var(--ion-color-primary-rgb), 0.08); }
 }
+
+/* Mot de passe temporaire (Paramètres > Utilisateurs) : bien lisible pour être dicté ou recopié. */
+ion-alert.temp-password .alert-sub-title {
+  margin-top: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--ion-text-color);
+  user-select: all;
+}
+
+/* Alerte affichée de nouveau après une erreur de saisie. */
+ion-alert.alert-error .alert-message {
+  color: var(--ion-color-danger);
+}

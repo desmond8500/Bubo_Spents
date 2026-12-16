@@ -63,6 +63,14 @@ Les sources vectorielles sont dans `assets/svg/`.
   filtre la liste). Un ancien emprunt coché « Remboursé » sans versement reste considéré comme remboursé.
 - Côté serveur : `php artisan migrate` (tables `personnes`, `remboursements`, colonnes `emprunts.sens` et `parts`).
 
+## Mot de passe oublié
+
+- Écran de connexion > **Mot de passe oublié ?** : saisir son e-mail, recevoir un code à 6 chiffres (valable 15 minutes),
+  puis choisir un nouveau mot de passe. La session s'ouvre directement et les autres appareils sont déconnectés.
+- Sans e-mail (serveur d'envoi pas configuré, adresse inaccessible) : Paramètres > Utilisateurs et rôles > icône **clé** ;
+  l'administrateur obtient un mot de passe temporaire à transmettre (affiché une seule fois).
+- Paramètres > **Changer le mot de passe** : mot de passe actuel puis nouveau (à faire après un mot de passe temporaire).
+
 ## Verrouillage par empreinte ou visage
 
 Paramètres > Sécurité > **Verrouiller avec l'empreinte** (ou « le visage », « Face ID » selon l'appareil), dans l'application

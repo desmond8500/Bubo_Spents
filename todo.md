@@ -7,6 +7,7 @@
 
 ## Sécurité
 
+- [x] Mot de passe oublié (code par e-mail), mot de passe temporaire par un admin, changement du mot de passe
 - [x] Verrouillage de l'application par empreinte ou visage (code du téléphone en secours)
 
 ## Événements
