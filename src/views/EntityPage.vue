@@ -170,6 +170,14 @@
               <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
               {{ row.rembourse ? 'Annuler' : 'Soldé' }}
             </ion-item-option>
+            <ion-item-option
+              v-if="isTransferable(entity) && canEdit(entity, row)"
+              color="secondary"
+              @click="onTransfer(row, $event)"
+            >
+              <ion-icon slot="top" :icon="swapHorizontalOutline" />
+              Déplacer
+            </ion-item-option>
             <ion-item-option v-if="mergeable" color="tertiary" @click="openMerge(row, $event)">
               <ion-icon slot="top" :icon="gitMergeOutline" />
               Fusionner
@@ -270,13 +278,14 @@ import {
 import { useRouter } from 'vue-router'
 import {
   addOutline, arrowUndoOutline, checkmarkDoneOutline, chevronBack, chevronForward, cloudDoneOutline, cloudOfflineOutline, copyOutline, ellipsisHorizontal,
-  chevronDown, chevronUp, gitMergeOutline, moonOutline, peopleOutline, searchOutline, syncOutline, trashOutline,
+  chevronDown, chevronUp, gitMergeOutline, moonOutline, peopleOutline, searchOutline, swapHorizontalOutline, syncOutline, trashOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
 import MergeModal from '../components/MergeModal.vue'
 import RecipeView from '../components/RecipeView.vue'
 import LoanView from '../components/LoanView.vue'
 import EventView from '../components/EventView.vue'
+import { chooseTransfer, isTransferable } from '../services/transfer'
 import { copyLines, eventStatus, eventTotals, removeEvent } from '../services/events'
 import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
@@ -442,6 +451,12 @@ function openActions(ev: Event) {
     | (HTMLElement & { open?: (side: 'start' | 'end') => Promise<void> })
     | null
   sliding?.open?.('end')
+}
+
+/** Déplacer vers les dépenses générales, perso ou un événement (annulable). */
+async function onTransfer(row: Row, ev: Event) {
+  closeSliding(ev)
+  if (isTransferable(props.entity)) await chooseTransfer(props.entity, row)
 }
 
 function closeSliding(ev: Event) {

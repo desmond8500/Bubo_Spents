@@ -85,6 +85,19 @@ installée uniquement (pas sur le web) :
 Plugin : `@aparajita/capacitor-biometric-auth` (le droit `USE_BIOMETRIC` est ajouté par le plugin à la compilation Android).
 Pour une future version iPhone, ajouter `NSFaceIDUsageDescription` dans `ios/App/App/Info.plist`.
 
+## Déplacer une dépense
+
+Une dépense peut passer des **générales** aux **perso** ou à un **événement**, et inversement : glisser la ligne
+(ou bouton « … » à la souris) > **Déplacer**, puis choisir la destination. Dans la fiche d'un événement, le même geste
+sur une dépense l'envoie vers les générales, les perso ou un autre événement. « Annuler » remet tout comme avant.
+
+- Vers les générales, il faut un article du catalogue : celui du même nom est repris, sinon il est créé
+  (prix = montant ÷ quantité ; un lecteur ne peut pas envoyer vers les générales).
+- Vers un événement, la dépense arrive payée, avec le même montant prévu ; une quantité différente de 1 est notée
+  dans la désignation (« Tissu wax (x2) ») et reprise si la dépense en ressort.
+- Une dépense d'événement seulement prévue ne peut aller que vers un autre événement.
+- Une dépense générale saisie par quelqu'un d'autre ne peut être déplacée que par un administrateur.
+
 ## Événements : dépenses prévues et payées
 
 Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniversaire, un voyage… :

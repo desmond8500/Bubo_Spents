@@ -75,16 +75,27 @@
       <template v-if="tab === 'depenses'">
       <p class="section-title">À payer · {{ prevues.length }}</p>
       <ion-list v-if="prevues.length" inset>
-        <ion-item v-for="l in prevues" :key="l.uuid" button :detail="false" @click="editLine(l)">
-          <ion-label>
-            <h3>{{ l.designation }}</h3>
-            <p>{{ [categorie(l), l.note].filter(Boolean).join(' · ') || 'Prévue' }}</p>
-          </ion-label>
-          <div slot="end" class="line-end">
-            <strong>{{ l.montant_prevu != null ? fmt(Number(l.montant_prevu)) : '—' }}</strong>
-            <ion-button size="small" fill="outline" @click.stop="markPaid(l)">Payé</ion-button>
-          </div>
-        </ion-item>
+        <ion-item-sliding v-for="l in prevues" :key="l.uuid">
+          <ion-item button :detail="false" @click="editLine(l)">
+            <ion-label>
+              <h3>{{ l.designation }}</h3>
+              <p>{{ [categorie(l), l.note].filter(Boolean).join(' · ') || 'Prévue' }}</p>
+            </ion-label>
+            <div slot="end" class="line-end">
+              <strong>{{ l.montant_prevu != null ? fmt(Number(l.montant_prevu)) : '—' }}</strong>
+              <ion-button size="small" fill="outline" @click.stop="markPaid(l)">Payé</ion-button>
+            </div>
+          </ion-item>
+          <ion-item-options side="end">
+            <ion-item-option color="secondary" @click="moveLine(l, $event)">
+              <ion-icon slot="top" :icon="swapHorizontalOutline" />
+              Déplacer
+            </ion-item-option>
+            <ion-item-option color="danger" @click="removeLine(l, $event)">
+              <ion-icon slot="icon-only" :icon="trashOutline" />
+            </ion-item-option>
+          </ion-item-options>
+        </ion-item-sliding>
       </ion-list>
       <p v-else class="note">Aucune dépense en attente. Ajoutez ce que vous prévoyez de payer.</p>
 
@@ -100,6 +111,10 @@
             <strong slot="end" class="due">{{ fmt(Number(l.montant)) }}</strong>
           </ion-item>
           <ion-item-options side="end">
+            <ion-item-option color="secondary" @click="moveLine(l, $event)">
+              <ion-icon slot="top" :icon="swapHorizontalOutline" />
+              Déplacer
+            </ion-item-option>
             <ion-item-option color="medium" @click="unpay(l, $event)">
               <ion-icon slot="top" :icon="arrowUndoOutline" />
               Pas payée
@@ -176,11 +191,12 @@ import {
   IonModal, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon,
   IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, IonSegment, IonSegmentButton, toastController,
 } from '@ionic/vue'
-import { addOutline, arrowUndoOutline, checkmarkCircle, giftOutline, trashOutline, walletOutline, warningOutline } from 'ionicons/icons'
+import { addOutline, arrowUndoOutline, checkmarkCircle, giftOutline, swapHorizontalOutline, trashOutline, walletOutline, warningOutline } from 'ionicons/icons'
 import EntityForm from './EntityForm.vue'
 import { fmt, modeLabel, periodeLabel, typeEvenementLabel, type Row } from '../services/entities'
 import { lookup, remove, restore, update } from '../services/store'
 import { eventStatus } from '../services/events'
+import { chooseTransfer } from '../services/transfer'
 
 const props = defineProps<{ evenement: Row | null; isOpen: boolean }>()
 const emit = defineEmits<{ close: []; edit: [row: Row] }>()
@@ -290,6 +306,12 @@ async function removeGift(p: Row, ev: Event) {
   const snapshot = JSON.parse(JSON.stringify(p))
   await remove('participations_evenements', p.uuid)
   await undoToast(`Don de ${fmt(Number(snapshot.montant))} supprimé`, () => void restore('participations_evenements', snapshot))
+}
+
+/** Vers les dépenses générales, perso ou un autre événement (seulement un autre événement si elle n'est pas payée). */
+async function moveLine(l: Row, ev: Event) {
+  closeSliding(ev)
+  await chooseTransfer('depenses_evenements', l)
 }
 
 async function removeLine(l: Row, ev: Event) {
