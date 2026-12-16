@@ -4,3 +4,8 @@ dist
 .env.local
 android
 ios
+
+# Clé de signature Android : ne jamais la publier
+*.jks
+*.keystore
+*.jks.base64.txt

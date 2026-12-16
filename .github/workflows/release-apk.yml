@@ -73,6 +73,7 @@ jobs:
             keytool -genkeypair -keystore "$RUNNER_TEMP/release.jks" -alias "$ALIAS" -keyalg RSA -keysize 2048 \
               -validity 10000 -storepass "$PASS" -keypass "$PASS" -dname "CN=Bubo Spents"
             echo "SIGNATURE=clé temporaire (désinstaller l'ancienne version avant de mettre à jour)" >> "$GITHUB_ENV"
+            echo "::warning title=APK signé avec une clé temporaire::Ajoutez les secrets ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD et ANDROID_KEY_ALIAS (voir README, « Signature de l'APK ») pour que les mises à jour s'installent par-dessus."
           fi
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
