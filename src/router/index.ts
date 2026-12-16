@@ -34,6 +34,7 @@ const routes: RouteRecordRaw[] = [
       entityRoute('emprunts/personnes', 'personnes'),
       entityRoute('emprunts/remboursements', 'remboursements'),
       { path: 'catalogue', component: () => import('../views/CatalogPage.vue') },
+      { path: 'catalogue/achats', component: () => import('../views/ShoppingPage.vue') },
       entityRoute('catalogue/articles', 'articles'),
       entityRoute('catalogue/categories', 'categories'),
       entityRoute('catalogue/marques', 'marques'),

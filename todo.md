@@ -5,6 +5,10 @@
 - [x] Stats par mois des dépenses, personelles et générales
 - [x] stats anuelles
 
+## Achats
+
+- [x] Liste d'achats du foyer, triée par fournisseur, ajout rapide, passage en dépense
+
 ## Sécurité
 
 - [x] Mot de passe oublié (code par e-mail), mot de passe temporaire par un admin, changement du mot de passe

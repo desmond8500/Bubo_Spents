@@ -17,6 +17,7 @@ export type EntityKey =
   | 'evenements'
   | 'depenses_evenements'
   | 'participations_evenements'
+  | 'achats'
 
 export interface SelectOption {
   value: string
@@ -75,6 +76,8 @@ export interface EntityDef {
   noun?: { label: string; feminine?: boolean }
   /** Donnée commune : visible par tous les utilisateurs (sinon privée). */
   shared?: boolean
+  /** Donnée commune que tout membre peut modifier, même les lignes des autres (liste d'achats du foyer). */
+  collaborative?: boolean
   /** Distingue visuellement le type de dépense (icône colorée + libellé). */
   kind?: { label: string; icon: string; tone: 'primary' | 'secondary' }
   fields: Field[]
@@ -581,6 +584,34 @@ export const entities: EntityDef[] = [
     amount: (r) => Number(r.montant) || 0,
     tone: 'success',
   },
+  {
+    key: 'achats',
+    title: 'Achats à faire',
+    noun: { label: 'achat' },
+    shared: true,
+    collaborative: true,
+    back: '/tabs/catalogue/achats',
+    fields: [
+      // Un article du catalogue préremplit la désignation, le fournisseur et le prix estimé ; sinon, du texte libre.
+      { key: 'article_uuid', label: 'Article du catalogue', type: 'ref', ref: 'articles', section: 'Quoi' },
+      { key: 'designation', label: 'Désignation', type: 'text', section: 'Quoi', placeholder: 'Ex. Ampoules LED' },
+      { key: 'quantite', label: 'Quantité', type: 'number', default: 1, half: true, section: 'Quoi' },
+      { key: 'montant_estime', label: 'Prix estimé (total)', type: 'number', half: true, section: 'Quoi' },
+      { key: 'fournisseur_uuid', label: 'Fournisseur', type: 'ref', ref: 'fournisseurs', quickAdd: true, section: 'Où' },
+      { key: 'urgent', label: 'Urgent', type: 'toggle', section: 'Où' },
+      { key: 'fait', label: 'Déjà acheté', type: 'toggle', section: 'Où' },
+      { key: 'note', label: 'Note', type: 'textarea', advanced: true, section: 'Détails', placeholder: 'Taille, couleur, marque préférée…' },
+    ],
+    label: (r, lookup) => achatLabel(r, lookup),
+    subtitle: (r, lookup) => join(lookup('fournisseurs', r.fournisseur_uuid)?.nom, Number(r.quantite) > 1 ? `x${r.quantite}` : '', r.note),
+    amount: (r) => Number(r.montant_estime) || 0,
+    tone: 'medium',
+    done: (r) => !!r.fait,
+  },
 ]
+
+/** Nom d'un achat : sa désignation, sinon le nom de l'article choisi. */
+export const achatLabel = (r: Row, lookup: Lookup) =>
+  String(r.designation ?? '').trim() || lookup('articles', r.article_uuid)?.nom || 'Achat'
 
 export const entityByKey = (key: EntityKey) => entities.find((e) => e.key === key)!

@@ -493,6 +493,9 @@ const partsIncompletes = computed(() =>
 const missing = computed(() => [
   ...visibleFields.value.filter((f) => f.required && !filled(form[f.key])).map((f) => f.label),
   ...(partsIncompletes.value ? ['une personne ou un montant dans les parts'] : []),
+  ...(props.entity === 'achats' && !filled(form.article_uuid) && !filled(form.designation)
+    ? ['un article ou une désignation']
+    : []),
 ])
 const valid = computed(() => missing.value.length === 0)
 
@@ -523,6 +526,29 @@ watch(
     }
     const q = toNumber(quantite)
     if (q > 0) form.montant = Math.round(Number(produit.prix) * q * 100) / 100
+  },
+)
+
+/**
+ * Achat : choisir un article reprend son fournisseur et sa catégorie de prix ; le prix estimé suit prix × quantité
+ * tant qu'il n'a pas été saisi à la main. La désignation reste vide (le nom de l'article s'affiche).
+ */
+watch(
+  () => [form.article_uuid, form.quantite],
+  ([article, quantite], [prevArticle, prevQuantite]) => {
+    if (props.entity !== 'achats') return
+    const produit = lookup('articles', article)
+    if (!produit) return
+    if (article !== prevArticle && produit.fournisseur_uuid && !filled(form.fournisseur_uuid)) {
+      form.fournisseur_uuid = produit.fournisseur_uuid
+    }
+    const q = toNumber(quantite) || 1
+    const ancien = lookup('articles', prevArticle)
+    const attendu = ancien ? Math.round(Number(ancien.prix) * (toNumber(prevQuantite) || 1) * 100) / 100 : null
+    // On ne remplace qu'un prix vide ou encore égal au calcul précédent.
+    if (!filled(form.montant_estime) || Number(form.montant_estime) === attendu) {
+      form.montant_estime = Math.round(Number(produit.prix) * q * 100) / 100
+    }
   },
 )
 

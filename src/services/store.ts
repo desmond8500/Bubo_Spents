@@ -27,6 +27,7 @@ export const state = reactive<State>({
   evenements: [],
   depenses_evenements: [],
   participations_evenements: [],
+  achats: [],
   syncing: false,
   lastSync: null,
   error: null,

@@ -13,7 +13,9 @@ export const canCreate = (key: EntityKey) => !entityByKey(key).shared || role() 
 
 /** Données communes : un administrateur corrige tout, un membre uniquement ses lignes. */
 export const canEdit = (key: EntityKey, row: Row) => {
-  if (!entityByKey(key).shared) return true
+  const def = entityByKey(key)
+  if (!def.shared) return true
   if (isAdmin()) return true
+  if (def.collaborative) return role() !== 'lecteur'
   return role() !== 'lecteur' && isMine(row)
 }

@@ -85,6 +85,20 @@ installée uniquement (pas sur le web) :
 Plugin : `@aparajita/capacitor-biometric-auth` (le droit `USE_BIOMETRIC` est ajouté par le plugin à la compilation Android).
 Pour une future version iPhone, ajouter `NSFaceIDUsageDescription` dans `ios/App/App/Info.plist`.
 
+## Achats à faire
+
+Catalogue > **Achats à faire** (raccourci dans le Résumé dès qu'il reste quelque chose à acheter) : la liste de courses
+commune au foyer.
+
+- **Ajout rapide** en haut : « 2 savons », « riz x3 »… Un article du catalogue au même nom est repris avec son fournisseur
+  et son prix ; le bouton + ouvre le formulaire complet (article ou texte libre, quantité, prix estimé, fournisseur, urgent, note).
+- **Par fournisseur** (par défaut) : un groupe par fournisseur avec le nombre d'articles et le total estimé, « Sans fournisseur »
+  à la fin ; **Liste** : tout ensemble. Dans chaque groupe, les urgents d'abord. Le choix est retenu sur l'appareil.
+- **Je suis chez…** : n'affiche que ce qu'il faut acheter chez un fournisseur ; les ajouts rapides lui sont alors rattachés.
+- **Cocher** un article le passe dans « Achetés » (annulable) et propose de l'enregistrer **en dépense** : générale s'il vient
+  du catalogue, perso sinon, avec quantité, montant et date préremplis. « Retirer de la liste » efface les achetés (annulable).
+- Liste partagée et **collaborative** : tout membre peut ajouter, cocher ou modifier n'importe quel achat ; un lecteur la consulte.
+
 ## Déplacer une dépense
 
 Une dépense peut passer des **générales** aux **perso** ou à un **événement**, et inversement : glisser la ligne

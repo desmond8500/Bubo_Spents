@@ -145,6 +145,19 @@
         </ion-item>
       </ion-list>
 
+      <ion-list v-if="achatsRestants.length" inset>
+        <ion-item router-link="/tabs/catalogue/achats" detail>
+          <div slot="start" class="dot secondary"><ion-icon :icon="cartOutline" /></div>
+          <ion-label>
+            <h3>Achats à faire</h3>
+            <p>
+              {{ achatsRestants.length }} article(s)<template v-if="achatsUrgents"> dont {{ achatsUrgents }} urgent(s)</template>
+            </p>
+          </ion-label>
+          <ion-note v-if="achatsTotal" slot="end" class="total">{{ fmt(achatsTotal) }}</ion-note>
+        </ion-item>
+      </ion-list>
+
       <ion-list v-if="aRembourser.emprunt.open || aRembourser.pret.open" inset>
         <ion-list-header>
           <ion-label>Emprunts et prêts</ion-label>
@@ -224,7 +237,7 @@ import {
   IonCardTitle, IonCardContent,
 } from '@ionic/vue'
 import {
-  addCircleOutline, barChartOutline, chevronBack, chevronForward, moonOutline, peopleOutline, personOutline, settingsOutline, syncOutline,
+  addCircleOutline, barChartOutline, cartOutline, chevronBack, chevronForward, moonOutline, peopleOutline, personOutline, settingsOutline, syncOutline,
 } from 'ionicons/icons'
 import { fmt, type EntityKey, type Row } from '../services/entities'
 import EntityForm from '../components/EntityForm.vue'
@@ -233,6 +246,7 @@ import { canCreate, isMine } from '../services/permissions'
 import { session } from '../services/session'
 import { lookup, state, sync, visible } from '../services/store'
 import { sensOf, totalsBySens } from '../services/loans'
+import { pending } from '../services/shopping'
 
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const currentKey = keyOf(new Date())
@@ -280,6 +294,11 @@ const solde = computed(() => totals.value.revenus - totals.value.mesDepenses)
 
 /** Restes dus des emprunts et des prêts, tous mois confondus. */
 const aRembourser = computed(() => totalsBySens(visible('emprunts')))
+
+/** Liste d'achats du foyer : ce qui reste à acheter (tous mois confondus). */
+const achatsRestants = computed(() => pending())
+const achatsUrgents = computed(() => achatsRestants.value.filter((a) => a.urgent).length)
+const achatsTotal = computed(() => achatsRestants.value.reduce((s, a) => s + (Number(a.montant_estime) || 0), 0))
 
 /** Budget commun du mois affiché (report des mois précédents + crédits − dépenses générales). */
 const budget = computed(() => budgetFor(month.value))
