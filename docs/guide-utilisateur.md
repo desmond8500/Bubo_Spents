@@ -88,14 +88,14 @@ Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniv
   - **Dépenses** : « À payer » (montant estimé) et « Payées » (montant réel, date, mode de paiement). Le bouton **Payé**
     passe une dépense prévue en payée au montant prévu, à la date du jour. Glisser une dépense payée permet de la repasser
     en prévision.
-  - **Participations** : les dons reçus, **en argent** (montant, mode de paiement) ou **en nature** (description et
+  - **Participations** : l'argent ou les biens reçus pour l'événement, **en argent** (montant, mode de paiement) ou **en nature** (description et
     valeur estimée), avec la personne qui donne et la date.
-- **En tête de fiche** : prévu, payé, reste à payer ; dons reçus et ce qui reste **à votre charge** (coût estimé − dons en
+- **En tête de fiche** : prévu, payé, reste à payer ; participations reçues et ce qui reste **à votre charge** (coût estimé − participations en
   argent) ; marge ou dépassement par rapport au budget ; écart entre payé et prévu sur les dépenses réglées.
 - **Bilan** : un diagramme en anneau, sous les chiffres, avec deux vues.
-  - **Financement** : le coût estimé (payé + reste à payer) partagé entre les **dons reçus** en argent, ce que vous avez
-    **payé vous-même** et ce qui **reste à payer**. Les dons couvrent d'abord ce qui est déjà payé ; un excédent de dons
-    est signalé, et les dons en nature n'y entrent pas.
+  - **Financement** : le coût estimé (payé + reste à payer) partagé entre les **participations** en argent, ce que vous avez
+    **payé vous-même** et ce qui **reste à payer**. Les participations couvrent d'abord ce qui est déjà payé ; un excédent
+    est signalé, et les participations en nature n'y entrent pas.
   - **Par catégorie** : le coût de chaque dépense (montant payé, sinon prévu) par catégorie ; les 5 plus grosses, puis
     « Autres ».
   Toucher une part (ou sa ligne dans la légende) affiche son montant et son pourcentage au centre.

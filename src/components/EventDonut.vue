@@ -69,7 +69,7 @@ import type { eventStatus } from '../services/events'
 /**
  * Bilan d'un événement en anneau :
  * - Financement : le coût estimé (payé + reste à payer) réparti entre ce que couvrent les dons en argent,
- *   ce que vous avez déjà payé vous-même et ce qui reste à payer (les dons couvrent d'abord ce qui est payé) ;
+ *   ce que vous avez déjà payé vous-même et ce qui reste à payer (les participations couvrent d'abord ce qui est payé) ;
  * - Par catégorie : le coût de chaque dépense (montant payé, sinon prévu) par catégorie, 5 plus grosses + « Autres ».
  * Couleurs : palette catégorielle dans un ordre fixe (« Autres » en gris), validée clair et sombre.
  */
@@ -107,7 +107,7 @@ const financement = computed<Part[]>(() => {
   const payeParMoi = Math.max(0, s.paye - Math.min(couvert, s.paye))
   const resteParMoi = Math.max(0, cout - couvert - payeParMoi)
   return [
-    { key: 'dons', label: 'Dons reçus', value: round(couvert), slot: 1 },
+    { key: 'dons', label: 'Participations', value: round(couvert), slot: 1 },
     { key: 'moi', label: 'Payé par moi', value: round(payeParMoi), slot: 2 },
     { key: 'reste', label: 'Reste à payer', value: round(resteParMoi), slot: 3 },
   ].filter((p) => p.value > 0)
@@ -185,8 +185,8 @@ const ariaLabel = computed(
 const note = computed(() => {
   const s = props.status
   if (view.value !== 'financement') return ''
-  if (s.dons > s.estime) return `Les dons dépassent le coût de ${fmt(round(s.dons - s.estime))} : un excédent.`
-  if (s.donsNature) return `Dons en nature (${fmt(s.donsNature)}) non comptés : ils ne paient pas les dépenses.`
+  if (s.dons > s.estime) return `Les participations dépassent le coût de ${fmt(round(s.dons - s.estime))} : un excédent.`
+  if (s.donsNature) return `Participations en nature (${fmt(s.donsNature)}) non comptées : elles ne paient pas les dépenses.`
   return ''
 })
 </script>

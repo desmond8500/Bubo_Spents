@@ -40,14 +40,14 @@
 
       <div v-if="status.participations.length" class="figures two">
         <div>
-          <small>Dons reçus</small>
+          <small>Participations</small>
           <strong class="paid">{{ fmt(status.dons) }}</strong>
           <span v-if="status.donsNature">+ {{ fmt(status.donsNature) }} en nature</span>
         </div>
         <div>
           <small>{{ status.aMaCharge < 0 ? 'Excédent' : 'À ma charge' }}</small>
           <strong :class="status.aMaCharge < 0 ? 'paid' : ''">{{ fmt(Math.abs(status.aMaCharge)) }}</strong>
-          <span>coût estimé − dons en argent</span>
+          <span>coût estimé − participations en argent</span>
         </div>
       </div>
 
@@ -155,7 +155,7 @@
           </ion-item-sliding>
         </ion-list>
         <p v-else class="note">
-          Notez ici les dons reçus pour l'événement, en argent ou en nature, et de qui ils viennent.
+          Notez ici les participations reçues pour l'événement, en argent ou en nature, et de qui elles viennent.
         </p>
       </template>
 
@@ -308,7 +308,7 @@ async function removeGift(p: Row, ev: Event) {
   closeSliding(ev)
   const snapshot = JSON.parse(JSON.stringify(p))
   await remove('participations_evenements', p.uuid)
-  await undoToast(`Don de ${fmt(Number(snapshot.montant))} supprimé`, () => void restore('participations_evenements', snapshot))
+  await undoToast(`Participation de ${fmt(Number(snapshot.montant))} supprimée`, () => void restore('participations_evenements', snapshot))
 }
 
 /** Vers les dépenses générales, perso ou un autre événement (seulement un autre événement si elle n'est pas payée). */

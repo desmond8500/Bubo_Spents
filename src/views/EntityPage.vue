@@ -58,7 +58,7 @@
           <div>
             <small>Payé</small>
             <strong class="due">{{ fmt(eventSums.paye) }}</strong>
-            <span>{{ eventSums.dons ? `${fmt(eventSums.dons)} de dons reçus` : `sur ${rows.length} événement(s)` }}</span>
+            <span>{{ eventSums.dons ? `${fmt(eventSums.dons)} de participations` : `sur ${rows.length} événement(s)` }}</span>
           </div>
           <div>
             <small>Reste à payer</small>
@@ -402,7 +402,7 @@ function eventSubtitle(row: Row) {
         ? `Budget dépassé de ${fmt(-st.marge)}`
         : 'Tout est payé'
   const dons = st.dons + st.donsNature
-  return [def.value.subtitle?.(row, lookup), etat, dons > 0 && `${fmt(dons)} de dons`].filter(Boolean).join(' · ')
+  return [def.value.subtitle?.(row, lookup), etat, dons > 0 && `${fmt(dons)} de participations`].filter(Boolean).join(' · ')
 }
 
 const subtitle = (row: Row) => {

@@ -12,7 +12,7 @@ Elle fonctionne hors ligne et se synchronise avec l'API Laravel [Bubo_Server](ht
 
 - **Dépenses** générales (du foyer, liées au catalogue) et personnelles, mois par mois, déplaçables de l'une à l'autre
 - **Budget commun** : crédits, report d'un mois sur l'autre, solde en temps réel
-- **Événements** (mariage, baptême, voyage…) : dépenses prévues et payées, budget, dons reçus en argent ou en nature
+- **Événements** (mariage, baptême, voyage…) : dépenses prévues et payées, budget, participations reçues en argent ou en nature
 - **Revenus**, **emprunts et prêts** à plusieurs personnes avec remboursements en plusieurs fois
 - **Catalogue** d'articles, catégories, marques et fournisseurs, avec fusion des doublons
 - **Achats à faire** : liste de courses commune, rangée par fournisseur, qui devient dépense une fois achetée
