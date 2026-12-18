@@ -67,6 +67,8 @@
         par rapport au prévu.
       </p>
 
+      <event-donut :status="status" />
+
       <ion-segment class="tabs" :value="tab" @ion-change="tab = $event.detail.value === 'dons' ? 'dons' : 'depenses'">
         <ion-segment-button value="depenses"><ion-label>Dépenses · {{ status.count }}</ion-label></ion-segment-button>
         <ion-segment-button value="dons"><ion-label>Participations · {{ status.participations.length }}</ion-label></ion-segment-button>
@@ -193,6 +195,7 @@ import {
 } from '@ionic/vue'
 import { addOutline, arrowUndoOutline, checkmarkCircle, giftOutline, swapHorizontalOutline, trashOutline, walletOutline, warningOutline } from 'ionicons/icons'
 import EntityForm from './EntityForm.vue'
+import EventDonut from './EventDonut.vue'
 import { fmt, modeLabel, periodeLabel, typeEvenementLabel, type Row } from '../services/entities'
 import { lookup, remove, restore, update } from '../services/store'
 import { eventStatus } from '../services/events'

@@ -92,6 +92,13 @@ Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniv
     valeur estimée), avec la personne qui donne et la date.
 - **En tête de fiche** : prévu, payé, reste à payer ; dons reçus et ce qui reste **à votre charge** (coût estimé − dons en
   argent) ; marge ou dépassement par rapport au budget ; écart entre payé et prévu sur les dépenses réglées.
+- **Bilan** : un diagramme en anneau, sous les chiffres, avec deux vues.
+  - **Financement** : le coût estimé (payé + reste à payer) partagé entre les **dons reçus** en argent, ce que vous avez
+    **payé vous-même** et ce qui **reste à payer**. Les dons couvrent d'abord ce qui est déjà payé ; un excédent de dons
+    est signalé, et les dons en nature n'y entrent pas.
+  - **Par catégorie** : le coût de chaque dépense (montant payé, sinon prévu) par catégorie ; les 5 plus grosses, puis
+    « Autres ».
+  Toucher une part (ou sa ligne dans la légende) affiche son montant et son pourcentage au centre.
 - **Dupliquer** un événement reprend ses dépenses comme prévisions (pratique pour la même fête l'année suivante).
   **Le supprimer** supprime aussi ses dépenses et participations (« Annuler » les remet).
 
