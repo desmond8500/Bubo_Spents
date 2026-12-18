@@ -68,7 +68,7 @@ import type { eventStatus } from '../services/events'
 
 /**
  * Bilan d'un événement en anneau :
- * - Financement : le coût estimé (payé + reste à payer) réparti entre ce que couvrent les dons en argent,
+ * - Qui paie ? : les dépenses (coût estimé) (payé + reste à payer) réparti entre ce que couvrent les dons en argent,
  *   ce que vous avez déjà payé vous-même et ce qui reste à payer (les participations couvrent d'abord ce qui est payé) ;
  * - Par catégorie : le coût de chaque dépense (montant payé, sinon prévu) par catégorie, 5 plus grosses + « Autres ».
  * Couleurs : palette catégorielle dans un ordre fixe (« Autres » en gris), validée clair et sombre.
@@ -76,7 +76,7 @@ import type { eventStatus } from '../services/events'
 const props = defineProps<{ status: ReturnType<typeof eventStatus> }>()
 
 const VIEWS = [
-  { key: 'financement', label: 'Financement' },
+  { key: 'financement', label: 'Qui paie ?' },
   { key: 'categories', label: 'Par catégorie' },
 ] as const
 type View = (typeof VIEWS)[number]['key']
@@ -173,12 +173,12 @@ const short = (n: number) => {
 const centre = computed(() => {
   const p = active.value !== null ? parts.value[active.value] : null
   if (p) return { label: p.label.length > 18 ? `${p.label.slice(0, 17)}…` : p.label, value: short(p.value), pct: `${pct(p.value)} %` }
-  return { label: view.value === 'financement' ? 'Coût estimé' : 'Dépenses', value: short(total.value), pct: '' }
+  return { label: 'Dépenses', value: short(total.value), pct: '' }
 })
 
 const ariaLabel = computed(
   () =>
-    `Bilan ${view.value === 'financement' ? 'du financement' : 'par catégorie'} : ` +
+    `Dépenses ${view.value === 'financement' ? 'selon qui les paie' : 'par catégorie'} : ` +
     parts.value.map((p) => `${p.label} ${fmt(p.value)} (${pct(p.value)} %)`).join(', '),
 )
 

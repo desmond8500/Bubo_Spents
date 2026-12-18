@@ -38,18 +38,26 @@
         <span :style="{ width: `${pct(status.paye, status.estime)}%` }" />
       </div>
 
-      <div v-if="status.participations.length" class="figures two">
-        <div>
-          <small>Participations</small>
-          <strong class="paid">{{ fmt(status.dons) }}</strong>
-          <span v-if="status.donsNature">+ {{ fmt(status.donsNature) }} en nature</span>
+      <!-- Les participations ne sont pas des dépenses : elles se retirent du coût de l'événement. -->
+      <dl v-if="status.participations.length" class="calc" aria-label="Coût net de l'événement">
+        <div class="calc-row">
+          <dt>Dépenses <small>payé + reste à payer</small></dt>
+          <dd>{{ fmt(status.estime) }}</dd>
         </div>
-        <div>
-          <small>{{ status.aMaCharge < 0 ? 'Excédent' : 'À ma charge' }}</small>
-          <strong :class="status.aMaCharge < 0 ? 'paid' : ''">{{ fmt(Math.abs(status.aMaCharge)) }}</strong>
-          <span>coût estimé − participations en argent</span>
+        <div class="calc-row minus">
+          <dt>
+            − Participations <small>en argent</small>
+          </dt>
+          <dd>− {{ fmt(status.dons) }}</dd>
         </div>
-      </div>
+        <div class="calc-row total">
+          <dt>= {{ status.aMaCharge < 0 ? 'Excédent' : 'Coût net' }} <small v-if="status.aMaCharge >= 0">à ma charge</small></dt>
+          <dd :class="{ paid: status.aMaCharge < 0 }">{{ fmt(Math.abs(status.aMaCharge)) }}</dd>
+        </div>
+        <p v-if="status.donsNature" class="calc-note">
+          + {{ fmt(status.donsNature) }} reçus en nature (valeur estimée, non déduite)
+        </p>
+      </dl>
 
       <div v-if="status.marge !== null" class="budget" :class="status.marge < 0 ? 'over' : 'ok'">
         <ion-icon :icon="status.marge < 0 ? warningOutline : walletOutline" />
@@ -376,12 +384,53 @@ async function removeLine(l: Row, ev: Event) {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.figures.two {
-  grid-template-columns: repeat(2, 1fr);
-  padding-top: 0;
+.calc {
+  margin: 14px 16px 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(var(--ion-color-primary-rgb), 0.07);
 }
-.figures span {
+.calc-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+.calc-row dt {
+  font-size: 14px;
+}
+.calc-row dt small {
+  margin-left: 4px;
   font-size: 11px;
+  color: var(--ion-color-medium);
+}
+.calc-row dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.calc-row.minus dt,
+.calc-row.minus dd {
+  color: var(--ion-color-success-shade);
+}
+.calc-row.total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(var(--ion-color-medium-rgb), 0.3);
+}
+.calc-row.total dt {
+  font-weight: 800;
+}
+.calc-row.total dd {
+  font-size: 18px;
+  font-weight: 800;
+}
+.calc-note {
+  margin: 4px 0 0;
+  font-size: 12px;
   color: var(--ion-color-medium);
 }
 .tabs {

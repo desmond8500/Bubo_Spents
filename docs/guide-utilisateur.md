@@ -90,10 +90,11 @@ Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniv
     en prévision.
   - **Participations** : l'argent ou les biens reçus pour l'événement, **en argent** (montant, mode de paiement) ou **en nature** (description et
     valeur estimée), avec la personne qui donne et la date.
-- **En tête de fiche** : prévu, payé, reste à payer ; participations reçues et ce qui reste **à votre charge** (coût estimé − participations en
-  argent) ; marge ou dépassement par rapport au budget ; écart entre payé et prévu sur les dépenses réglées.
+- **En tête de fiche** : prévu, payé, reste à payer, puis le calcul **Dépenses − Participations = Coût net** : les
+  participations ne sont pas des dépenses, elles se retirent du coût (seules celles en argent ; celles en nature sont
+  affichées à part) ; marge ou dépassement par rapport au budget ; écart entre payé et prévu sur les dépenses réglées.
 - **Bilan** : un diagramme en anneau, sous les chiffres, avec deux vues.
-  - **Financement** : le coût estimé (payé + reste à payer) partagé entre les **participations** en argent, ce que vous avez
+  - **Qui paie ?** : les dépenses (payé + reste à payer) partagées entre ce que couvrent les **participations** en argent, ce que vous avez
     **payé vous-même** et ce qui **reste à payer**. Les participations couvrent d'abord ce qui est déjà payé ; un excédent
     est signalé, et les participations en nature n'y entrent pas.
   - **Par catégorie** : le coût de chaque dépense (montant payé, sinon prévu) par catégorie ; les 5 plus grosses, puis
