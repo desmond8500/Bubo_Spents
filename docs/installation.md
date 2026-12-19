@@ -38,13 +38,34 @@ Avant de désinstaller, **synchronisez** : ce qui n'a pas encore été envoyé a
 L'application tourne aussi dans un navigateur, sur ordinateur, tablette ou téléphone, à l'adresse où elle est déployée.
 Elle s'**installe** comme une application (menu du navigateur > « Installer l'application », ou sur iPhone : Partager >
 « Sur l'écran d'accueil ») et fonctionne hors ligne. Le verrouillage par empreinte ou visage n'existe que dans
-l'application Android.
+l'application Android. Détails pour iPhone et iPad : [ci-dessous](#iphone-et-ipad-pwa).
 
-## iPhone
+## iPhone et iPad (PWA)
 
-Il n'y a pas d'application iPhone publiée. Sur iPhone, installer la **version web** depuis Safari (Partager > « Sur
-l'écran d'accueil »). Une vraie application iPhone sans App Store serait possible avec un identifiant Apple et un outil
-d'installation (SideStore, AltStore…), mais elle devrait être renouvelée tous les 7 jours avec un compte gratuit.
+Il n'y a pas d'application iPhone publiée sur l'App Store : sur iPhone et iPad, on installe la **version web**, qui se
+comporte comme une application (icône, plein écran, écran de démarrage, ouverture hors ligne).
+
+1. Ouvrir l'adresse de l'application dans **Safari** (iOS 16.4 ou plus récent : Chrome, Edge ou Firefox conviennent aussi).
+2. Toucher **Partager** (sur iOS 26 : **···** puis Partager).
+3. Choisir **« Sur l'écran d'accueil »**, puis **Ajouter**.
+4. Ouvrir désormais Bubo **depuis l'icône de l'écran d'accueil**.
+
+Un message rappelle ces étapes au premier passage dans Safari ; il disparaît une fois fermé.
+
+**Pourquoi installer plutôt que garder un onglet ?** Dans un onglet de Safari, iOS peut effacer les données locales
+(dépenses pas encore synchronisées, copies de sauvegarde) après 7 jours sans visite. L'application installée a son propre
+stockage, qui n'est pas effacé de cette façon. Synchronisez tout de même régulièrement.
+
+Bon à savoir :
+
+- les données de l'onglet Safari et celles de l'application installée sont **séparées** : synchroniser dans Safari avant
+  d'installer, puis se connecter dans l'application ;
+- **Exporter une sauvegarde** ouvre la feuille de partage d'iOS : choisir « Enregistrer dans Fichiers » (ou Mail, AirDrop…) ;
+- les mises à jour s'installent seules à l'ouverture, comme sur les autres navigateurs ;
+- le **verrouillage par Face ID** n'existe que dans l'application Android pour l'instant (pas dans une PWA).
+
+Une vraie application iPhone sans App Store serait possible avec un identifiant Apple et un outil d'installation
+(SideStore, AltStore…), mais elle devrait être renouvelée tous les 7 jours avec un compte gratuit.
 
 ## Serveur
 

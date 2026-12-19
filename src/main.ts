@@ -10,6 +10,7 @@ import { startBiometricLock } from './services/biometric'
 // Statut des emprunts tenu à jour quand on ajoute ou supprime un remboursement.
 import './services/loans'
 import { announceUpdate, reloadOnStaleChunks, setupAutoUpdate } from './services/updates'
+import { requestPersistentStorage } from './services/pwa'
 
 import '@ionic/vue/css/core.css'
 import '@ionic/vue/css/normalize.css'
@@ -39,4 +40,6 @@ Promise.all([router.isReady(), loadSettings(), init()]).then(() => {
 if (isWebBuild) {
   setupAutoUpdate()
   reloadOnStaleChunks()
+  // Les données sont d'abord locales : demander au navigateur de ne pas les effacer (iOS, Safari, Chrome).
+  void requestPersistentStorage()
 }

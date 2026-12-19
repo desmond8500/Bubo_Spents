@@ -25,6 +25,7 @@ Sans `VITE_API_URL`, l'application utilise `https://buboserver.yonkou.info/api`.
 | `npm run apk` | Build web, projet Android, APK de debug |
 | `npm run android` | Même préparation, puis ouvre Android Studio |
 | `npm run assets` | Régénère icônes et écrans de démarrage Android depuis `assets/` |
+| `npm run assets:ios` | Régénère les écrans de démarrage de la PWA iPhone / iPad (`public/splash/`, balises dans `index.html`) |
 
 ## Compiler l'APK sur son ordinateur
 
@@ -88,7 +89,8 @@ Le logo est dans `public/logo.svg` (web, connexion, favicon). L'icône et les é
 | `icon-foreground.png`, `icon-background.png` | Icône adaptative Android |
 | `splash.png`, `splash-dark.png` | Écran de démarrage clair et sombre (2732 px) |
 
-Les sources vectorielles sont dans `assets/svg/`. `npm run apk` convertit le tout aux tailles Android.
+Les sources vectorielles sont dans `assets/svg/`. `npm run apk` convertit le tout aux tailles Android ;
+`npm run assets:ios` en tire les écrans de démarrage iPhone / iPad de la PWA.
 
 ## Importer des données (CSV)
 

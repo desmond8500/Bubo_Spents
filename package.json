@@ -1,7 +1,7 @@
 {
   "name": "bubo-spents",
   "private": true,
-  "version": "0.16.0",
+  "version": "0.17.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "apk": "node scripts/build-android.mjs",
     "android": "node scripts/build-android.mjs --open",
-    "assets": "capacitor-assets generate --android"
+    "assets": "capacitor-assets generate --android",
+    "assets:ios": "node scripts/build-ios-pwa-assets.mjs"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^9.1.2",

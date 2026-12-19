@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem'
 import { Share } from '@capacitor/share'
+import { shareFile } from './pwa'
 import { entities, type EntityKey, type Row } from './entities'
 import { session } from './session'
 
@@ -270,7 +271,10 @@ export async function deleteBackup(id: string) {
 
 const exportName = (f: BackupFile) => `bubo-spents-sauvegarde-${f.createdAt.slice(0, 16).replace(/[:T]/g, '-')}.json`
 
-/** Téléphone : fichier partagé (Drive, e-mail, Fichiers…). Navigateur : téléchargement. */
+/**
+ * Téléphone : fichier partagé (Drive, e-mail, Fichiers…). iPhone / iPad (web) : feuille de partage du système, d'où
+ * « Enregistrer dans Fichiers » (le téléchargement fonctionne mal dans l'application installée). Ailleurs : téléchargement.
+ */
 export async function exportFile(file: BackupFile) {
   const json = JSON.stringify(file, null, 1)
   const name = exportName(file)
@@ -284,6 +288,7 @@ export async function exportFile(file: BackupFile) {
     await Share.share({ title: 'Sauvegarde Bubo Spents', files: [uri], dialogTitle: 'Enregistrer la sauvegarde' })
     return
   }
+  if (await shareFile(name, json, 'application/json', 'Sauvegarde Bubo Spents')) return
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
   const a = document.createElement('a')
   a.href = url
