@@ -163,7 +163,25 @@ Icône engrenage en haut du Résumé.
 | **Serveur** | Adresse de l'API et test de connexion |
 | **Affichage** | Devise (FCFA par défaut) |
 | **Synchronisation** | Dernière synchro, lignes en attente d'envoi, synchro automatique, synchroniser maintenant |
-| **Données** | **Importer** des dépenses, articles, marques, fournisseurs depuis un fichier CSV (formats dans [Développement](developpement.md#importer-des-données-csv)) |
+| **Données** | **Importer** des dépenses, articles, marques, fournisseurs depuis un fichier CSV (formats dans [Développement](developpement.md#importer-des-données-csv)) ; **Sauvegardes** (voir ci-dessous) ; effacer les données locales |
+
+### Sauvegardes
+
+Paramètres > Données > **Sauvegardes, export et restauration**.
+
+- **Copies automatiques** : l'application garde sur l'appareil une copie de toutes vos données une fois par jour, avant
+  chaque synchronisation, avant d'effacer les données locales et avant une restauration. Les 7 plus récentes sont
+  conservées (une copie identique à la précédente n'est pas refaite). Toucher une copie pour la **restaurer**,
+  l'**exporter** ou la **supprimer**.
+- **Exporter mes données** : produit un fichier `.json`. Sur téléphone, il s'enregistre dans Drive, Fichiers, ou
+  s'envoie par e-mail ; sur le web, il se télécharge.
+- **Restaurer depuis un fichier** : choisir un fichier exporté auparavant.
+
+À la restauration, les données de l'appareil sont remplacées (une copie en est faite avant). Par défaut, seuls les
+éléments qui n'étaient pas synchronisés seront envoyés ; les autres reprennent la version du serveur à la synchro
+suivante. Cocher **Renvoyer tout au serveur** pour y remettre les éléments supprimés ou modifiés depuis la sauvegarde.
+
+Les copies automatiques disparaissent si l'application est désinstallée : exportez un fichier avant de désinstaller.
 
 ## Rôles et données partagées
 

@@ -3,7 +3,8 @@ import { Capacitor } from '@capacitor/core'
 import { IonicVue } from '@ionic/vue'
 import App from './App.vue'
 import router from './router'
-import { init, startAutoSync } from './services/store'
+import { init, startAutoSync, state } from './services/store'
+import { dailyBackup } from './services/backup'
 import { loadSettings } from './services/settings'
 import { startBiometricLock } from './services/biometric'
 // Statut des emprunts tenu à jour quand on ajoute ou supprime un remboursement.
@@ -28,7 +29,8 @@ Promise.all([router.isReady(), loadSettings(), init()]).then(() => {
   // Verrouillé avant même le premier affichage si l'empreinte ou le visage est demandé.
   startBiometricLock()
   app.mount('#app')
-  startAutoSync()
+  // Copie quotidienne des données locales (avant la synchro automatique, qui fait aussi la sienne).
+  void dailyBackup(state).finally(startAutoSync)
   if (isWebBuild) announceUpdate()
 })
 

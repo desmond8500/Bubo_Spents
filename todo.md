@@ -9,6 +9,10 @@
 
 - [x] Liste d'achats du foyer, triée par fournisseur, ajout rapide, passage en dépense
 
+## Sauvegardes
+
+- [x] Copies automatiques locales (quotidienne, avant synchro, effacement, restauration), export et import de fichier
+
 ## Sécurité
 
 - [x] Mot de passe oublié (code par e-mail), mot de passe temporaire par un admin, changement du mot de passe

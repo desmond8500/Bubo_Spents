@@ -4,6 +4,7 @@ import { api } from './api'
 import { entities, entityByKey, type EntityKey, type Lookup, type Row } from './entities'
 import { session, setSession } from './session'
 import { settings } from './settings'
+import { backupNow, type BackupFile } from './backup'
 
 type State = Record<EntityKey, Row[]> & {
   syncing: boolean
@@ -150,6 +151,7 @@ export async function restore(key: EntityKey, snapshot: Record<string, any>) {
 
 /** Efface toutes les données locales (celles déjà synchronisées pourront être récupérées depuis le serveur). */
 export async function clearLocal() {
+  await backupNow(state, 'clear')
   for (const e of entities) {
     state[e.key] = []
     await Preferences.remove({ key: storageKey(e.key) })
@@ -157,6 +159,27 @@ export async function clearLocal() {
   state.lastSync = null
   state.error = null
   await Preferences.remove({ key: 'bubo_spents_last_sync' })
+}
+
+/**
+ * Remplace les données locales par celles d'une sauvegarde (une copie de l'état actuel est faite avant).
+ * - `resend = false` : les lignes gardent leur état ; seules celles qui n'étaient pas synchronisées seront envoyées,
+ *   les autres seront remplacées par la version du serveur à la prochaine synchro.
+ * - `resend = true` : toutes les lignes sont marquées à envoyer, pour remettre sur le serveur ce qui y a été supprimé
+ *   ou modifié depuis (les données communes restent soumises aux droits de l'utilisateur).
+ */
+export async function restoreBackup(file: BackupFile, resend = false) {
+  await backupNow(state, 'restore')
+  const now = new Date().toISOString()
+  for (const e of entities) {
+    const rows = file.data[e.key]
+    if (!rows) continue // table absente de la sauvegarde (version plus ancienne) : on garde l'actuelle
+    state[e.key] = resend
+      ? rows.map((r) => ({ ...r, synced: false, updated_at: now }))
+      : rows.map((r) => ({ ...r }))
+    await persist(e.key)
+    notify(e.key, state[e.key])
+  }
 }
 
 export const pendingCount = () =>
@@ -168,6 +191,8 @@ export async function sync() {
   state.syncing = true
   state.error = null
   try {
+    // Copie de sécurité : la synchro remplace les données locales par celles du serveur.
+    await backupNow(state, 'sync')
     const payload: Record<string, any[]> = {}
     for (const e of entities) {
       payload[e.key] = state[e.key]

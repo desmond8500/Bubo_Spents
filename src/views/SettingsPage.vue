@@ -129,6 +129,10 @@
 
       <ion-list inset>
         <ion-list-header><ion-label>Données</ion-label></ion-list-header>
+        <ion-item button router-link="/settings/backups" detail>
+          <ion-icon slot="start" :icon="archiveOutline" />
+          <ion-label>Sauvegardes, export et restauration</ion-label>
+        </ion-item>
         <ion-item v-if="canCreate('articles')" button router-link="/settings/import" detail>
           <ion-icon slot="start" :icon="cloudUploadOutline" />
           <ion-label>Importer des dépenses, articles, marques, fournisseurs</ion-label>
@@ -150,7 +154,7 @@ import {
   IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList,
   IonListHeader, IonItem, IonLabel, IonInput, IonIcon, IonNote, IonToggle, alertController, toastController,
 } from '@ionic/vue'
-import { cloudUploadOutline, fingerPrint, keyOutline, listOutline, logOutOutline, peopleOutline, syncOutline, trashOutline, wifiOutline } from 'ionicons/icons'
+import { archiveOutline, cloudUploadOutline, fingerPrint, keyOutline, listOutline, logOutOutline, peopleOutline, syncOutline, trashOutline, wifiOutline } from 'ionicons/icons'
 import { useRouter } from 'vue-router'
 import { api } from '../services/api'
 import { changePassword, errorMessage, logout } from '../services/auth'
@@ -270,7 +274,7 @@ async function confirmClear() {
     header: 'Effacer les données locales ?',
     message:
       (pending > 0 ? `${pending} élément(s) non synchronisé(s) seront perdus. ` : '') +
-      'Les données déjà synchronisées pourront être récupérées depuis le serveur.',
+      'Les données déjà synchronisées pourront être récupérées depuis le serveur. Une copie est gardée dans les sauvegardes.',
     buttons: [
       { text: 'Annuler', role: 'cancel' },
       { text: 'Effacer', role: 'destructive', handler: () => clearLocal() },
