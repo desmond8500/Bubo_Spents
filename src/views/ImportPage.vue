@@ -1,26 +1,36 @@
 <template>
   <ion-page>
-    <ion-header>
+    <app-header title="Import CSV" back="/settings">
       <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/settings" text="" />
-        </ion-buttons>
-        <ion-title>Importer</ion-title>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="ion-padding">
-      <ion-segment :value="type" @ion-change="onType">
+        <ion-segment :value="type" scrollable @ion-change="onType">
         <ion-segment-button value="depenses"><ion-label>Dépenses</ion-label></ion-segment-button>
         <ion-segment-button value="articles"><ion-label>Articles</ion-label></ion-segment-button>
         <ion-segment-button value="marques"><ion-label>Marques</ion-label></ion-segment-button>
         <ion-segment-button value="fournisseurs"><ion-label>Fournisseurs</ion-label></ion-segment-button>
-      </ion-segment>
+        </ion-segment>
+      </ion-toolbar>
+    </app-header>
+
+    <ion-content>
+      <!-- Fichier choisi (toucher pour en choisir un autre). -->
+      <button type="button" class="bubo-card file" :disabled="busy" @click="input?.click()">
+        <div class="icon-tile"><ion-icon :icon="documentTextOutline" /><small>CSV</small></div>
+        <span class="file-text">
+          <strong>{{ fileName || 'Choisir un fichier CSV' }}</strong>
+          <small>{{ fileName && rowCount !== null ? `${rowCount} ligne(s) détectée(s)` : 'Séparateur « ; » ou « , », avec en-tête' }}</small>
+        </span>
+        <ion-icon class="chev" :icon="chevronForward" />
+      </button>
+      <input ref="input" type="file" accept=".csv,text/csv,text/plain" hidden @change="onFile" />
+
+      <div class="bubo-card">
+        <strong class="card-title">Colonnes attendues</strong>
+        <code class="cols">{{ IMPORT_COLUMNS[type] }}</code>
+        <p v-if="rowCount" class="ok"><ion-icon :icon="checkmarkCircle" /> {{ rowCount }} ligne(s) prête(s) à importer</p>
+      </div>
 
       <ion-note class="columns">
-        Fichier CSV (séparateur « ; » ou « , »), avec une ligne d'en-tête. Colonnes :<br />
-        <strong>{{ IMPORT_COLUMNS[type] }}</strong>
-        <template v-if="type === 'articles'"><br />Les marques, fournisseurs et catégories inconnus sont créés automatiquement.</template>
+        <template v-if="type === 'articles'">Les marques, fournisseurs et catégories inconnus sont créés automatiquement.</template>
         <template v-if="type === 'depenses'">
           <br />Une ligne = un achat, ajouté aux dépenses générales à votre nom. Les articles, boutiques (fournisseurs) et
           catégories inconnus sont créés. Le prix de l'article est celui du dernier achat.
@@ -28,22 +38,14 @@
         <br />Les lignes déjà présentes sont ignorées : vous pouvez réimporter un fichier sans créer de doublons.
       </ion-note>
 
-      <ion-button expand="block" fill="outline" :disabled="busy" @click="input?.click()">
-        <ion-icon slot="start" :icon="documentOutline" />
-        {{ fileName || 'Choisir un fichier CSV' }}
-      </ion-button>
-      <input ref="input" type="file" accept=".csv,text/csv,text/plain" hidden @change="onFile" />
+      <div class="actions-bar">
+        <ion-button expand="block" :disabled="!buffer || busy || !rowCount" @click="run">
+          <ion-icon slot="start" :icon="cloudUploadOutline" />
+          Importer
+        </ion-button>
+      </div>
 
-      <ion-note v-if="fileName && rowCount !== null" class="ion-margin-vertical" style="display: block">
-        {{ rowCount }} ligne(s) détectée(s).
-      </ion-note>
-
-      <ion-button expand="block" :disabled="!buffer || busy || !rowCount" @click="run">
-        <ion-icon slot="start" :icon="cloudUploadOutline" />
-        Importer
-      </ion-button>
-
-      <ion-note v-if="error" color="danger" class="ion-padding-vertical" style="display: block">{{ error }}</ion-note>
+      <ion-note v-if="error" color="danger" class="error">{{ error }}</ion-note>
 
       <ion-card v-if="result">
         <ion-card-header>
@@ -77,11 +79,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonSegment,
+  IonPage, IonToolbar, IonContent, IonSegment,
   IonSegmentButton, IonLabel, IonNote, IonButton, IonIcon, IonCard, IonCardHeader, IonCardTitle,
   IonCardSubtitle, IonCardContent,
 } from '@ionic/vue'
-import { cloudUploadOutline, documentOutline, syncOutline } from 'ionicons/icons'
+import { checkmarkCircle, chevronForward, cloudUploadOutline, documentTextOutline, syncOutline } from 'ionicons/icons'
+import AppHeader from '../components/AppHeader.vue'
 import {
   countRecords, IMPORT_COLUMNS, importCsv, MAX_FILE_BYTES, type ImportSummary, type ImportType,
 } from '../services/importer'
@@ -143,11 +146,19 @@ async function run() {
 </script>
 
 <style scoped>
-.columns {
-  display: block;
-  margin: 16px 0;
-  line-height: 1.5;
-}
+.file { display: flex; align-items: center; gap: 14px; }
+.file .icon-tile { flex-direction: column; gap: 0; width: 56px; height: 56px; font-size: 26px; }
+.file .icon-tile small { font-size: 10px; font-weight: 800; line-height: 1; }
+.file-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.file-text strong { font-size: 18px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-text small { color: var(--ion-color-medium); font-size: 14px; }
+.card-title { display: block; font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+.cols { display: block; font-size: 13px; line-height: 1.5; color: var(--ion-color-medium); word-break: break-word; }
+.ok { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-weight: 600; }
+.ok ion-icon { font-size: 22px; color: var(--ion-color-success); }
+.columns { display: block; margin: 0 32px 4px; line-height: 1.5; font-size: 13px; }
+.error { display: block; margin: 0 32px 12px; }
+ion-card { margin-top: 4px; }
 .problems {
   margin: 8px 0;
   padding-left: 18px;

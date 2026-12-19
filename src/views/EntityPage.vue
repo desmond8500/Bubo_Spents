@@ -1,23 +1,11 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons v-if="def.back" slot="start">
-          <ion-back-button :default-href="def.back" text="" />
-        </ion-buttons>
-        <ion-title>{{ def.title }}</ion-title>
-        <ion-buttons slot="end">
-          <ion-button v-if="entity === 'emprunts'" router-link="/tabs/emprunts/personnes" aria-label="Personnes">
-            <ion-icon slot="icon-only" :icon="peopleOutline" />
-          </ion-button>
-          <ion-button v-if="mergeable" aria-label="Fusionner des doublons" @click="openMerge()">
-            <ion-icon slot="icon-only" :icon="gitMergeOutline" />
-          </ion-button>
-          <ion-button :disabled="state.syncing" @click="sync">
-            <ion-icon slot="icon-only" :icon="syncOutline" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
+    <app-header :title="pageTitle" :back="def.back" :search="!!def.searchable" @search="toggleSearch">
+      <template #end>
+        <ion-button v-if="mergeable" aria-label="Fusionner des doublons" @click="openMerge()">
+          <ion-icon slot="icon-only" :icon="gitMergeOutline" />
+        </ion-button>
+      </template>
       <ion-toolbar v-if="isDepense || entity === 'evenements'">
         <ion-segment :value="entity" @ion-change="onSegment">
           <ion-segment-button value="depenses"><ion-label>Générales</ion-label></ion-segment-button>
@@ -25,57 +13,16 @@
           <ion-segment-button value="evenements"><ion-label>Événements</ion-label></ion-segment-button>
         </ion-segment>
       </ion-toolbar>
-      <ion-toolbar v-if="isDepense">
-        <div class="month-nav">
-          <ion-button fill="clear" aria-label="Mois précédent" @click="shiftMonth(-1)">
-            <ion-icon slot="icon-only" :icon="chevronBack" />
-          </ion-button>
-          <div class="month-title">
-            <strong>{{ query.trim() ? 'Recherche, tous les mois' : monthLabel }}</strong>
-            <small>{{ rows.length }} dépense(s) · {{ fmt(monthTotal) }}</small>
-          </div>
-          <ion-button fill="clear" aria-label="Mois suivant" :disabled="isCurrentMonth" @click="shiftMonth(1)">
-            <ion-icon slot="icon-only" :icon="chevronForward" />
-          </ion-button>
-        </div>
-      </ion-toolbar>
-      <ion-toolbar v-if="entity === 'emprunts' && rows.length">
-        <div class="loan-totals" :aria-label="query.trim() ? 'Totaux de la recherche' : 'Totaux des emprunts'">
-          <div>
-            <small>Je dois</small>
-            <strong class="due">{{ fmt(loanTotals.emprunt.reste) }}</strong>
-            <span>sur {{ fmt(loanTotals.emprunt.total) }} emprunté · {{ loanTotals.emprunt.open }} en cours</span>
-          </div>
-          <div>
-            <small>On me doit</small>
-            <strong class="owed">{{ fmt(loanTotals.pret.reste) }}</strong>
-            <span>sur {{ fmt(loanTotals.pret.total) }} prêté · {{ loanTotals.pret.open }} en cours</span>
-          </div>
-        </div>
-      </ion-toolbar>
-      <ion-toolbar v-if="entity === 'evenements' && rows.length">
-        <div class="loan-totals" :aria-label="query.trim() ? 'Totaux de la recherche' : 'Totaux des événements'">
-          <div>
-            <small>Payé</small>
-            <strong class="due">{{ fmt(eventSums.paye) }}</strong>
-            <span>{{ eventSums.dons ? `${fmt(eventSums.dons)} de participations` : `sur ${rows.length} événement(s)` }}</span>
-          </div>
-          <div>
-            <small>Reste à payer</small>
-            <strong>{{ fmt(eventSums.reste) }}</strong>
-            <span>dépenses prévues non payées</span>
-          </div>
-        </div>
-      </ion-toolbar>
-      <ion-toolbar v-if="def.searchable">
+      <ion-toolbar v-if="def.searchable && searchShown">
         <ion-searchbar
+          ref="searchbar"
           :value="query"
-          placeholder="Rechercher"
+          :placeholder="searchPlaceholder"
           :debounce="100"
           @ion-input="query = $event.detail.value ?? ''"
         />
       </ion-toolbar>
-    </ion-header>
+    </app-header>
 
     <ion-content :class="{ 'with-fab': canCreate(entity) }">
       <ion-refresher slot="fixed" @ion-refresh="onRefresh">
@@ -89,109 +36,175 @@
         {{ pendingCount() }} élément(s) en attente de synchronisation
       </ion-note>
 
-      <template v-if="entity === 'emprunts' && balances.length && !query.trim()">
-        <ion-list inset class="balances">
-          <ion-item button :detail="false" @click="showBalances = !showBalances">
-            <ion-icon slot="start" :icon="peopleOutline" color="primary" />
-            <ion-label>
-              <h3>Par personne</h3>
-              <p>{{ balances.length }} personne(s) avec un reste dû</p>
-            </ion-label>
-            <ion-icon slot="end" :icon="showBalances ? chevronUp : chevronDown" color="medium" />
+      <!-- Dépenses : mois affiché et total du mois. -->
+      <template v-if="isDepense">
+        <div class="month-nav">
+          <ion-button fill="clear" aria-label="Mois précédent" @click="shiftMonth(-1)">
+            <ion-icon slot="icon-only" :icon="chevronBack" />
+          </ion-button>
+          <strong>{{ query.trim() ? 'Recherche, tous les mois' : monthLabel }}</strong>
+          <ion-button fill="clear" aria-label="Mois suivant" :disabled="isCurrentMonth" @click="shiftMonth(1)">
+            <ion-icon slot="icon-only" :icon="chevronForward" />
+          </ion-button>
+        </div>
+        <div class="bubo-card total-row">
+          <span class="label">Total des dépenses</span>
+          <span class="value out">{{ fmtShort(monthTotal) }}</span>
+        </div>
+      </template>
+
+      <!-- Revenus : total et évolution sur 6 mois. -->
+      <template v-if="entity === 'revenus'">
+        <div class="bubo-card total-row">
+          <span class="label">Total des revenus</span>
+          <span class="value in">{{ fmtShort(monthTotal) }}</span>
+        </div>
+        <div class="bubo-card">
+          <div class="card-title"><ion-icon :icon="barChartOutline" class="in" /> Évolution sur 6 mois</div>
+          <trend-chart :points="incomeTrend" />
+        </div>
+      </template>
+
+      <!-- Emprunts : ce que je dois, ce qu'on me doit, raccourcis. -->
+      <template v-if="entity === 'emprunts'">
+        <div class="stat-grid">
+          <div class="bubo-card">
+            <span class="stat-label"><ion-icon class="out" :icon="arrowUpRight" /> À rembourser</span>
+            <span class="stat-value out">{{ fmtShort(loanTotals.emprunt.reste) }}</span>
+          </div>
+          <div class="bubo-card">
+            <span class="stat-label"><ion-icon class="in" :icon="arrowDownRight" /> À recevoir</span>
+            <span class="stat-value in">{{ fmtShort(loanTotals.pret.reste) }}</span>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <router-link class="shortcut inline" to="/tabs/emprunts/personnes">
+            <ion-icon :icon="peopleOutline" /> <span>Personnes</span> <ion-icon class="chev" :icon="chevronForward" />
+          </router-link>
+          <router-link class="shortcut inline" to="/tabs/emprunts/remboursements">
+            <ion-icon :icon="swapHorizontalOutline" /> <span>Remboursements</span> <ion-icon class="chev" :icon="chevronForward" />
+          </router-link>
+        </div>
+      </template>
+
+      <!-- Événements : payé et reste à payer. -->
+      <div v-if="entity === 'evenements' && rows.length" class="stat-grid">
+        <div class="bubo-card">
+          <span class="stat-label">Payé</span>
+          <span class="stat-value out">{{ fmtShort(eventSums.paye) }}</span>
+        </div>
+        <div class="bubo-card">
+          <span class="stat-label">Reste à payer</span>
+          <span class="stat-value">{{ fmtShort(eventSums.reste) }}</span>
+        </div>
+      </div>
+
+      <h2 v-if="entity === 'emprunts' && rows.length" class="section-title">
+        {{ query.trim() ? 'Résultats' : 'Mes prêts' }} ({{ rows.length }})
+      </h2>
+
+      <template v-if="rows.length">
+        <ion-list v-for="g in groups" :key="g.key" inset :class="['rows', listStyle]">
+          <ion-item v-if="g.title" button :detail="false" class="group-head" @click="toggleGroup(g.key)">
+            <ion-icon slot="start" :icon="calendarOutline" />
+            <ion-label>{{ g.title }}</ion-label>
+            <ion-icon slot="end" :icon="collapsed.has(g.key) ? chevronDown : chevronUp" />
           </ion-item>
-          <template v-if="showBalances">
-            <ion-item v-for="b in balances" :key="b.personne_uuid" button :detail="false" @click="filterPerson(b.personne_uuid)">
-              <ion-label>
-                <h3>{{ personName(b.personne_uuid) }}</h3>
-                <p>
-                  <span v-if="b.jeDois">Je lui dois {{ fmt(b.jeDois) }}</span>
-                  <span v-if="b.jeDois && b.onMeDoit"> · </span>
-                  <span v-if="b.onMeDoit">me doit {{ fmt(b.onMeDoit) }}</span>
-                </p>
-              </ion-label>
-              <strong slot="end" :class="b.onMeDoit - b.jeDois >= 0 ? 'owed' : 'due'">
-                {{ b.onMeDoit - b.jeDois >= 0 ? '+' : '−' }}{{ fmt(Math.abs(b.onMeDoit - b.jeDois)) }}
-              </strong>
-            </ion-item>
+          <template v-if="!collapsed.has(g.key)">
+            <ion-item-sliding v-for="row in g.rows" :key="row.uuid">
+              <ion-item-options v-if="entity === 'emprunts' && canEdit(entity, row)" side="start">
+                <ion-item-option color="success" @click="toggleRepaid(row, $event)">
+                  <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
+                  {{ row.rembourse ? 'Annuler' : 'Soldé' }}
+                </ion-item-option>
+              </ion-item-options>
+
+              <ion-item button :detail="true" @click="onRowClick(row)">
+                <div v-if="def.image || thumb(row) || tileIcon(row)" slot="start" class="avatar" :class="tileTone(row)">
+                  <img v-if="thumb(row)" :src="thumb(row)!" alt="" />
+                  <ion-icon v-else-if="tileIcon(row)" :icon="tileIcon(row)!" />
+                  <span v-else>{{ initial(row) }}</span>
+                </div>
+                <div v-else-if="initialsStyle" slot="start" class="avatar-initials">{{ initials(row) }}</div>
+                <div v-else-if="def.kind" slot="start" class="avatar kind" :class="def.kind?.tone">
+                  <ion-icon :icon="def.kind?.icon" />
+                </div>
+                <ion-label>
+                  <h2>{{ rowTitle(row) }}</h2>
+                  <p v-if="rowSubtitle(row)" class="sub">
+                    <span v-if="modeBadge(row)" class="mode-badge" :class="`m-${row.mode_paiement}`" aria-hidden="true">{{ modeBadge(row) }}</span>
+                    {{ rowSubtitle(row) }}
+                  </p>
+                  <div v-if="entity === 'emprunts'" class="loan-progress">
+                    <div class="amber-bar"><span :style="{ width: loanPct(row) + '%' }" /></div>
+                  </div>
+                </ion-label>
+                <div slot="end" class="end">
+                  <span
+                    v-if="amount(row) !== null"
+                    class="amount"
+                    :class="[amountTone(row), { done: def.done?.(row) }]"
+                  >{{ fmtShort(amount(row)) }}</span>
+                  <span v-if="entity === 'emprunts'" class="pct">{{ loanPct(row) }} %</span>
+                  <ion-icon v-else-if="!row.synced" class="sync" :icon="cloudOfflineOutline" aria-label="Pas encore synchronisé" />
+                </div>
+                <ion-button
+                  v-if="quickChild(row)"
+                  slot="end"
+                  class="plus"
+                  aria-label="Ajouter un article"
+                  @click.stop="addChild(row)"
+                >
+                  <ion-icon slot="icon-only" :icon="addOutline" />
+                </ion-button>
+                <!-- Souris : les actions de glissement (dupliquer, fusionner, supprimer...) s'ouvrent par ce bouton. -->
+                <ion-button
+                  v-if="canEdit(entity, row) || (def.duplicable && canCreate(entity))"
+                  slot="end"
+                  class="more"
+                  fill="clear"
+                  color="medium"
+                  aria-label="Actions"
+                  @click.stop="openActions($event)"
+                >
+                  <ion-icon slot="icon-only" :icon="ellipsisHorizontal" />
+                </ion-button>
+              </ion-item>
+
+              <ion-item-options v-if="canEdit(entity, row) || (def.duplicable && canCreate(entity))" side="end">
+                <ion-item-option
+                  v-if="entity === 'emprunts' && canEdit(entity, row)"
+                  class="pointer-only"
+                  color="success"
+                  @click="toggleRepaid(row, $event)"
+                >
+                  <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
+                  {{ row.rembourse ? 'Annuler' : 'Soldé' }}
+                </ion-item-option>
+                <ion-item-option
+                  v-if="isTransferable(entity) && canEdit(entity, row)"
+                  color="secondary"
+                  @click="onTransfer(row, $event)"
+                >
+                  <ion-icon slot="top" :icon="swapHorizontalOutline" />
+                  Déplacer
+                </ion-item-option>
+                <ion-item-option v-if="mergeable" color="tertiary" @click="openMerge(row, $event)">
+                  <ion-icon slot="top" :icon="gitMergeOutline" />
+                  Fusionner
+                </ion-item-option>
+                <ion-item-option v-if="def.duplicable && canCreate(entity)" color="medium" @click="onDuplicate(row, $event)">
+                  <ion-icon slot="top" :icon="copyOutline" />
+                  Dupliquer
+                </ion-item-option>
+                <ion-item-option v-if="canEdit(entity, row)" color="danger" @click="confirmRemove(row, $event)">
+                  <ion-icon slot="icon-only" :icon="trashOutline" />
+                </ion-item-option>
+              </ion-item-options>
+            </ion-item-sliding>
           </template>
         </ion-list>
       </template>
-
-      <ion-list v-if="rows.length" inset>
-        <ion-item-sliding v-for="row in shownRows" :key="row.uuid">
-          <ion-item-options v-if="entity === 'emprunts' && canEdit(entity, row)" side="start">
-            <ion-item-option color="success" @click="toggleRepaid(row, $event)">
-              <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
-              {{ row.rembourse ? 'Annuler' : 'Soldé' }}
-            </ion-item-option>
-          </ion-item-options>
-
-          <ion-item button :detail="false" @click="onRowClick(row)">
-            <div v-if="def.image" slot="start" class="avatar">
-              <img v-if="thumb(row)" :src="thumb(row)!" alt="" />
-              <span v-else>{{ initial(row) }}</span>
-            </div>
-            <div v-else-if="def.kind" slot="start" class="avatar kind" :class="def.kind?.tone">
-              <ion-icon :icon="def.kind?.icon" />
-            </div>
-            <ion-label>
-              <h2>{{ def.label(row, lookup) }}</h2>
-              <p v-if="subtitle(row)">{{ subtitle(row) }}</p>
-            </ion-label>
-            <div slot="end" class="end">
-              <span
-                v-if="amount(row) !== null"
-                class="amount"
-                :class="[def.tone, { done: def.done?.(row) }]"
-              >{{ fmt(amount(row)) }}</span>
-              <ion-icon class="sync" :icon="row.synced ? cloudDoneOutline : cloudOfflineOutline" />
-            </div>
-            <!-- Souris : les actions de glissement (dupliquer, fusionner, supprimer...) s'ouvrent par ce bouton. -->
-            <ion-button
-              v-if="canEdit(entity, row) || (def.duplicable && canCreate(entity))"
-              slot="end"
-              class="more"
-              fill="clear"
-              color="medium"
-              aria-label="Actions"
-              @click.stop="openActions($event)"
-            >
-              <ion-icon slot="icon-only" :icon="ellipsisHorizontal" />
-            </ion-button>
-          </ion-item>
-
-          <ion-item-options v-if="canEdit(entity, row) || (def.duplicable && canCreate(entity))" side="end">
-            <ion-item-option
-              v-if="entity === 'emprunts' && canEdit(entity, row)"
-              class="pointer-only"
-              color="success"
-              @click="toggleRepaid(row, $event)"
-            >
-              <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
-              {{ row.rembourse ? 'Annuler' : 'Soldé' }}
-            </ion-item-option>
-            <ion-item-option
-              v-if="isTransferable(entity) && canEdit(entity, row)"
-              color="secondary"
-              @click="onTransfer(row, $event)"
-            >
-              <ion-icon slot="top" :icon="swapHorizontalOutline" />
-              Déplacer
-            </ion-item-option>
-            <ion-item-option v-if="mergeable" color="tertiary" @click="openMerge(row, $event)">
-              <ion-icon slot="top" :icon="gitMergeOutline" />
-              Fusionner
-            </ion-item-option>
-            <ion-item-option v-if="def.duplicable && canCreate(entity)" color="medium" @click="onDuplicate(row, $event)">
-              <ion-icon slot="top" :icon="copyOutline" />
-              Dupliquer
-            </ion-item-option>
-            <ion-item-option v-if="canEdit(entity, row)" color="danger" @click="confirmRemove(row, $event)">
-              <ion-icon slot="icon-only" :icon="trashOutline" />
-            </ion-item-option>
-          </ion-item-options>
-        </ion-item-sliding>
-      </ion-list>
 
       <div v-else-if="query.trim()" class="empty">
         <ion-icon :icon="searchOutline" />
@@ -210,6 +223,33 @@
         </ion-button>
       </div>
 
+      <!-- Emprunts : soldes par personne (toucher une personne filtre la liste). -->
+      <ion-list v-if="entity === 'emprunts' && balances.length && !query.trim()" inset class="balances">
+        <ion-item button :detail="false" @click="showBalances = !showBalances">
+          <ion-icon slot="start" :icon="peopleOutline" color="primary" />
+          <ion-label>
+            <h3>Par personne</h3>
+            <p>{{ balances.length }} personne(s) avec un reste dû</p>
+          </ion-label>
+          <ion-icon slot="end" :icon="showBalances ? chevronUp : chevronDown" color="medium" />
+        </ion-item>
+        <template v-if="showBalances">
+          <ion-item v-for="b in balances" :key="b.personne_uuid" button :detail="false" @click="filterPerson(b.personne_uuid)">
+            <ion-label>
+              <h3>{{ personName(b.personne_uuid) }}</h3>
+              <p>
+                <span v-if="b.jeDois">Je lui dois {{ fmt(b.jeDois) }}</span>
+                <span v-if="b.jeDois && b.onMeDoit"> · </span>
+                <span v-if="b.onMeDoit">me doit {{ fmt(b.onMeDoit) }}</span>
+              </p>
+            </ion-label>
+            <strong slot="end" :class="b.onMeDoit - b.jeDois >= 0 ? 'owed' : 'due'">
+              {{ b.onMeDoit - b.jeDois >= 0 ? '+' : '−' }}{{ fmt(Math.abs(b.onMeDoit - b.jeDois)) }}
+            </strong>
+          </ion-item>
+        </template>
+      </ion-list>
+
       <!-- Affichage progressif : 40 lignes à la fois, la suite se charge en défilant. -->
       <ion-infinite-scroll :disabled="shownRows.length >= rows.length" threshold="300px" @ion-infinite="onInfinite">
         <ion-infinite-scroll-content />
@@ -220,7 +260,7 @@
       </ion-note>
 
       <ion-fab v-if="canCreate(entity)" slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button color="secondary" @click="openForm()">
+        <ion-fab-button :aria-label="`Ajouter : ${def.noun?.label ?? 'élément'}`" @click="openForm()">
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
       </ion-fab>
@@ -231,6 +271,14 @@
         :row="editing"
         @close="formOpen = false"
         @duplicated="onDuplicated"
+      />
+
+      <entity-form
+        v-if="childEntity"
+        entity="articles"
+        :is-open="childOpen"
+        :defaults="childDefaults"
+        @close="childOpen = false"
       />
 
       <loan-view
@@ -269,18 +317,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonBackButton, IonContent, IonList,
+  IonPage, IonToolbar, IonButton, IonContent, IonList,
   IonItem, IonLabel, IonIcon, IonNote, IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption,
   IonSegment, IonSegmentButton, IonSearchbar, IonRefresher, IonRefresherContent, IonInfiniteScroll, IonInfiniteScrollContent, toastController,
 } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import {
-  addOutline, arrowUndoOutline, checkmarkDoneOutline, chevronBack, chevronForward, cloudDoneOutline, cloudOfflineOutline, copyOutline, ellipsisHorizontal,
-  chevronDown, chevronUp, gitMergeOutline, moonOutline, peopleOutline, searchOutline, swapHorizontalOutline, syncOutline, trashOutline,
+  addOutline, arrowUndoOutline, barChartOutline, basketOutline, calendarOutline, checkmarkDoneOutline, chevronBack, chevronForward,
+  cloudOfflineOutline, copyOutline, ellipsisHorizontal, chevronDown, chevronUp, flashOutline, gameControllerOutline, gitMergeOutline,
+  heartOutline, homeOutline, layersOutline, medkitOutline, moonOutline, peopleOutline, schoolOutline, searchOutline, shirtOutline,
+  storefrontOutline, swapHorizontalOutline, trashOutline, busOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
+import AppHeader from '../components/AppHeader.vue'
+import TrendChart from '../components/TrendChart.vue'
+import { arrowDownRight, arrowUpRight } from '../services/icons'
 import MergeModal from '../components/MergeModal.vue'
 import RecipeView from '../components/RecipeView.vue'
 import LoanView from '../components/LoanView.vue'
@@ -289,7 +342,7 @@ import { chooseTransfer, isTransferable } from '../services/transfer'
 import { copyLines, eventStatus, eventTotals, removeEvent } from '../services/events'
 import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
-import { entityByKey, fmt, type EntityKey, type Row } from '../services/entities'
+import { entityByKey, fmt, fmtShort, MODES_PAIEMENT, type EntityKey, type Row } from '../services/entities'
 import { state, lookup, duplicate, remove, restore, update, visible, sync, pendingCount } from '../services/store'
 import { compareRecent, sortByLabel } from '../services/sorting'
 import { periodOf, shiftPeriod } from '../services/stats'
@@ -314,8 +367,34 @@ function onSegment(ev: CustomEvent) {
   if (ev.detail.value !== props.entity) router.replace(target)
 }
 
+/** Les trois parties de l'onglet Dépenses partagent le titre « Dépenses ». */
+const pageTitle = computed(() => (isDepense.value || props.entity === 'evenements' ? 'Dépenses' : def.value.title))
+
 // --- Recherche (sans tenir compte des accents ni de la casse)
 const query = ref('')
+/** Barre de recherche visible d'emblée pour les dépenses et le catalogue, sinon ouverte par la loupe. */
+const SEARCH_OPEN: EntityKey[] = ['depenses', 'depenses_personnelles', 'articles', 'categories', 'marques', 'fournisseurs']
+const searchShown = ref(SEARCH_OPEN.includes(props.entity))
+const searchbar = ref<{ $el: HTMLIonSearchbarElement } | null>(null)
+async function toggleSearch() {
+  if (searchShown.value && !query.value) searchShown.value = false
+  else {
+    searchShown.value = true
+    await nextTick()
+    setTimeout(() => searchbar.value?.$el?.setFocus(), 50)
+  }
+}
+const PLACEHOLDERS: Partial<Record<EntityKey, string>> = {
+  depenses: 'Rechercher une dépense…',
+  depenses_personnelles: 'Rechercher une dépense…',
+  fournisseurs: 'Rechercher un magasin…',
+  categories: 'Rechercher une catégorie…',
+  marques: 'Rechercher une marque…',
+  articles: 'Rechercher un article…',
+  revenus: 'Rechercher un revenu…',
+  emprunts: 'Rechercher un prêt ou une personne…',
+}
+const searchPlaceholder = computed(() => PLACEHOLDERS[props.entity] ?? 'Rechercher')
 const normalize = (s: string) =>
   s
     .normalize('NFD')
@@ -342,9 +421,28 @@ const monthLabel = computed(() => {
 const shiftMonth = (delta: number) => {
   depensesMonth.value = shiftPeriod(depensesMonth.value, 'month', delta)
 }
-const monthTotal = computed(() =>
-  rows.value.reduce((sum, r) => sum + (def.value.amount ? def.value.amount(r) : 0), 0),
-)
+const monthTotal = computed(() => {
+  // Revenus : total du mois en cours (la liste, elle, montre tous les mois).
+  const list = props.entity === 'revenus' && !query.value.trim()
+    ? rows.value.filter((r) => String(r.date ?? '').slice(0, 7) === currentMonth)
+    : rows.value
+  return list.reduce((sum, r) => sum + (def.value.amount ? def.value.amount(r) : 0), 0)
+})
+
+/** Revenus des 6 derniers mois (mois en cours compris), pour la courbe. */
+const incomeTrend = computed(() => {
+  const totals = new Map<string, number>()
+  for (const r of visible('revenus')) {
+    const k = String(r.date ?? '').slice(0, 7)
+    totals.set(k, (totals.get(k) ?? 0) + (Number(r.montant) || 0))
+  }
+  return Array.from({ length: 6 }, (_, i) => {
+    const k = shiftPeriod(currentMonth, 'month', i - 5)
+    const [y, m] = k.split('-').map(Number)
+    const label = new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'short' }).replace(/^./, (c) => c.toUpperCase())
+    return { label, value: totals.get(k) ?? 0 }
+  })
+})
 
 /** Emprunts : ce que je dois et ce qu'on me doit, sur les lignes affichées (toutes, ou celles de la recherche). */
 const loanTotals = computed(() => totalsBySens(rows.value))
@@ -378,8 +476,131 @@ function onInfinite(ev: Event) {
   setTimeout(() => (ev.target as unknown as { complete: () => void }).complete(), 0)
 }
 
+// --- Regroupement : les dépenses par jour (repliables), le reste en une seule carte
+const collapsed = reactive(new Set<string>())
+const toggleGroup = (key: string) => (collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key))
+const shortDate = (d: string) => {
+  const [y, m, day] = d.split('-').map(Number)
+  return y && m && day ? new Date(y, m - 1, day).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : d
+}
+const dayLabel = (d: string) => {
+  const [y, m, day] = d.split('-').map(Number)
+  return y && m && day ? new Date(y, m - 1, day).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Sans date'
+}
+const groups = computed(() => {
+  if (!isDepense.value) return [{ key: 'all', title: '', rows: shownRows.value }]
+  const out: Array<{ key: string; title: string; rows: Row[] }> = []
+  for (const r of shownRows.value) {
+    const key = String(r.date ?? '').slice(0, 10) || 'sans-date'
+    const last = out[out.length - 1]
+    if (last?.key === key) last.rows.push(r)
+    else out.push({ key, title: dayLabel(key), rows: [r] })
+  }
+  return out
+})
+/** Revenus, emprunts et personnes : une carte par ligne, avec un cercle à initiales. */
+const CARD_ROWS: EntityKey[] = ['revenus', 'emprunts']
+const listStyle = computed(() => (CARD_ROWS.includes(props.entity) ? 'cards' : isDepense.value ? 'grouped' : ''))
+const initialsStyle = computed(() => ['revenus', 'emprunts', 'personnes'].includes(props.entity))
+function initials(row: Row) {
+  const words = rowTitle(row).split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1][0] : words[0]?.[1] ?? '')).toUpperCase()
+}
+
+/** Emprunt : les personnes concernées en titre, le sens en sous-titre. */
+function loanPeople(row: Row) {
+  return loanStatus(row).parts.map((p) => (p.personne_uuid ? personName(p.personne_uuid) : '')).filter(Boolean)
+}
+const rowTitle = (row: Row) => {
+  if (props.entity === 'emprunts') return loanPeople(row).join(', ') || def.value.label(row, lookup)
+  return def.value.label(row, lookup)
+}
+function rowSubtitle(row: Row) {
+  if (props.entity === 'emprunts') {
+    const sens = sensOf(row) === 'pret' ? 'On me doit' : 'Je dois'
+    const st = loanStatus(row)
+    return [sens, st.settled && 'Soldé'].filter(Boolean).join(' · ')
+  }
+  if (CATALOG_PARENTS[props.entity]) {
+    const n = childCount(row)
+    return [row.description, `${n} article${n > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
+  }
+  // Dépenses (regroupées par jour) : quantité et mode de paiement seulement ; revenus : date courte.
+  if (isDepense.value) {
+    const mode = MODES_PAIEMENT.find((m) => m.value === row.mode_paiement)?.label
+    const by = def.value.shared && !isMine(row) && row.auteur?.name ? `par ${row.auteur.name}` : ''
+    const cat = props.entity === 'depenses_personnelles' ? lookup('categories', row.categorie_uuid)?.nom : ''
+    return [Number(row.quantite) > 1 && `x${row.quantite}`, cat, mode, by]
+      .filter(Boolean)
+      .join(' · ')
+  }
+  if (props.entity === 'revenus') return row.date ? shortDate(String(row.date)) : ''
+  return subtitle(row)
+}
+/** Pastille du mode de paiement (Wave, Orange Money…) devant le sous-titre d'une dépense. */
+const MODE_BADGES: Record<string, string> = { wave: 'W', orange_money: 'OM', espece: '₣', virement: '⇄', cheque: '✓' }
+const modeBadge = (row: Row) => (isDepense.value || props.entity === 'revenus' ? MODE_BADGES[String(row.mode_paiement)] ?? null : null)
+
+const loanPct = (row: Row) => {
+  const st = loanStatus(row)
+  return st.total > 0 ? Math.round((st.rembourse / st.total) * 100) : 0
+}
+const amountTone = (row: Row) => (props.entity === 'emprunts' ? (sensOf(row) === 'pret' ? 'success' : 'danger') : def.value.tone)
+
+/** Catégories, marques, fournisseurs : nombre d'articles, et « + » pour en ajouter un tout de suite. */
+const CATALOG_PARENTS: Partial<Record<EntityKey, string>> = {
+  categories: 'categorie_uuid',
+  marques: 'marque_uuid',
+  fournisseurs: 'fournisseur_uuid',
+}
+const childCounts = computed(() => {
+  const field = CATALOG_PARENTS[props.entity]
+  const map = new Map<string, number>()
+  if (field) for (const a of visible('articles')) if (a[field]) map.set(a[field], (map.get(a[field]) ?? 0) + 1)
+  return map
+})
+const childCount = (row: Row) => childCounts.value.get(row.uuid) ?? 0
+const childEntity = computed(() => !!CATALOG_PARENTS[props.entity] && canCreate('articles'))
+const quickChild = (_row: Row) => childEntity.value
+const childOpen = ref(false)
+const childDefaults = ref<Record<string, any>>({})
+function addChild(row: Row) {
+  childDefaults.value = { [CATALOG_PARENTS[props.entity]!]: row.uuid }
+  childOpen.value = true
+}
+
+/** Icône de catégorie devinée d'après son nom (à défaut d'image). */
+const CATEGORY_ICONS: Array<[RegExp, string]> = [
+  [/alim|nourr|course|march/i, basketOutline],
+  [/maison|logement|loyer/i, homeOutline],
+  [/transport|carbur|taxi|voiture/i, busOutline],
+  [/sant|pharma|m[ée]dic/i, heartOutline],
+  [/[ée]nergie|[ée]lectri|eau|gaz/i, flashOutline],
+  [/loisir|jeu|sortie/i, gameControllerOutline],
+  [/[ée]cole|scolar|[ée]tude/i, schoolOutline],
+  [/v[êe]tement|habit/i, shirtOutline],
+  [/hygi|soin/i, medkitOutline],
+]
+/** Teinte de la tuile d'icône, pour distinguer les catégories d'un coup d'œil. */
+const TONES = ['t-indigo', 't-blue', 't-green', 't-pink', 't-amber', 't-violet']
+function tileTone(row: Row) {
+  if (thumb(row)) return ''
+  if (props.entity === 'categories' || props.entity === 'fournisseurs') {
+    const i = [...String(row.nom ?? '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+    return TONES[i % TONES.length]
+  }
+  return ''
+}
+function tileIcon(row: Row) {
+  if (props.entity === 'categories') return CATEGORY_ICONS.find(([re]) => re.test(String(row.nom ?? '')))?.[1] ?? layersOutline
+  if (props.entity === 'fournisseurs') return storefrontOutline
+  return null
+}
+
 // --- Affichage d'une ligne
-const thumb = (row: Row) => def.value.image?.(row) ?? null
+/** Photo de la ligne ; une dépense générale reprend celle de son article. */
+const thumb = (row: Row) =>
+  def.value.image?.(row) ?? (props.entity === 'depenses' ? lookup('articles', row.article_uuid)?.images?.[0] ?? null : null)
 /** Type de dépense, détail, et auteur quand la ligne commune vient de quelqu'un d'autre. */
 /** Emprunt : sens, personnes et reste dû. */
 function loanSubtitle(row: Row) {
@@ -413,7 +634,13 @@ const subtitle = (row: Row) => {
   return parts.filter(Boolean).join(' · ')
 }
 const amount = (row: Row) =>
-  props.entity === 'evenements' ? eventStatus(row).paye : def.value.amount ? def.value.amount(row) : null
+  props.entity === 'evenements'
+    ? eventStatus(row).paye
+    : props.entity === 'emprunts'
+      ? loanStatus(row).reste // ce qui reste à rembourser (ou à recevoir)
+      : def.value.amount
+        ? def.value.amount(row)
+        : null
 const initial = (row: Row) => (def.value.label(row, lookup).trim().charAt(0) || '?').toUpperCase()
 
 // --- Formulaire
@@ -552,145 +779,114 @@ async function onRefresh(ev: CustomEvent) {
 </script>
 
 <style scoped>
-.loan-totals {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-  padding: 4px 12px 8px;
-}
-.loan-totals > div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 8px 10px;
-  border-radius: 14px;
-  background: rgba(var(--ion-color-primary-rgb), 0.07);
-}
-.loan-totals small,
-.loan-totals span {
-  font-size: 11px;
-  color: var(--ion-color-medium);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.loan-totals strong {
-  font-size: 15px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.loan-totals .owed,
-.balances .owed {
-  color: var(--ion-color-success);
-}
-.balances strong {
-  font-variant-numeric: tabular-nums;
-}
-.balances .due {
-  color: var(--ion-color-danger);
-}
-.loan-totals .due {
-  color: var(--ion-color-danger);
-}
-
 .month-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin: 0 8px 4px;
+}
+.month-nav strong { text-transform: capitalize; font-size: 16px; }
+.total-row .label { font-size: 19px; }
+.card-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+.card-title ion-icon { font-size: 24px; }
+.section-title { margin-top: 8px; }
+
+/* En-tête de jour (dépenses) : calendrier, date, repli. */
+.group-head { --min-height: 50px; font-size: 18px; font-weight: 700; }
+.group-head ion-icon { font-size: 22px; color: var(--ion-text-color); }
+.group-head ion-icon[slot='start'] { margin-inline-end: 12px; }
+
+/* Revenus et emprunts : une carte par ligne. */
+ion-list.cards { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+ion-list.cards ion-item-sliding {
+  display: block;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--ion-border-color);
+  box-shadow: var(--bubo-card-shadow);
+}
+ion-list.cards ion-item { --border-width: 0; --inner-border-width: 0; --min-height: 72px; }
+
+.rows ion-item { --min-height: 68px; }
+.rows ion-item h2 { font-size: 18px; }
+.sub { display: flex; align-items: center; gap: 6px; }
+.mode-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
   padding: 0 4px;
+  border-radius: 11px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--ion-color-medium);
 }
-.month-title {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-.month-title strong {
-  text-transform: capitalize;
-}
-.month-title small {
-  color: var(--ion-color-medium);
-  font-variant-numeric: tabular-nums;
-}
+.mode-badge.m-wave { background: #1dc3f2; }
+.mode-badge.m-orange_money { background: #111; color: #ff7900; }
+.mode-badge.m-espece { background: var(--ion-color-success); }
+.mode-badge.m-virement { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast); }
+.avatar-initials { margin-inline-end: 14px; }
+.loan-progress { margin-top: 8px; max-width: 220px; }
+.loan-progress .amber-bar { height: 8px; }
+
+.balances .owed { color: var(--ion-color-success); }
+.balances .due { color: var(--ion-color-danger); }
+.balances strong { font-variant-numeric: tabular-nums; }
+
 .avatar {
-  width: 44px;
-  height: 44px;
-  margin-inline-end: 12px;
-  border-radius: 12px;
+  width: 56px;
+  height: 56px;
+  margin: 6px 14px 6px 0;
+  border-radius: 14px;
   overflow: hidden;
   display: grid;
   place-items: center;
+  font-size: 22px;
   font-weight: 700;
   color: var(--ion-color-primary);
-  background: rgba(var(--ion-color-primary-rgb), 0.14);
+  background: var(--bubo-lavender);
 }
-.avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.avatar.t-blue { color: #2f6fd6; background: rgba(47, 111, 214, 0.14); }
+.avatar.t-green { color: #1e8a3c; background: rgba(30, 138, 60, 0.14); }
+.avatar.t-pink { color: #d6336c; background: rgba(214, 51, 108, 0.13); }
+.avatar.t-amber { color: #d89120; background: rgba(245, 165, 36, 0.18); }
+.avatar.t-violet { color: #7c4dcc; background: rgba(124, 77, 204, 0.14); }
+.avatar ion-icon { font-size: 28px; }
+.avatar.kind { width: 48px; height: 48px; font-size: 22px; }
+.avatar.kind.secondary { color: var(--ion-color-secondary-shade); background: rgba(var(--ion-color-secondary-rgb), 0.2); }
+.end { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.amount { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amount.success { color: var(--ion-color-success); }
+.amount.danger { color: var(--ion-color-danger); }
+.amount.secondary { color: var(--ion-color-secondary-shade); }
+.amount.medium { color: var(--ion-color-medium); }
+.amount.done { text-decoration: line-through; opacity: 0.55; }
+.pct { font-size: 14px; color: var(--ion-color-medium); }
+.sync { font-size: 14px; color: var(--ion-color-medium); opacity: 0.7; }
+
+/* « + » ambre en bout de ligne (catégories, marques, fournisseurs) : ajoute un article rattaché. */
+.plus {
+  --background: var(--ion-color-secondary);
+  --background-activated: var(--ion-color-secondary-shade);
+  --color: #fff;
+  --border-radius: 12px;
+  --padding-start: 0;
+  --padding-end: 0;
+  width: 40px;
+  height: 40px;
+  margin-inline-start: 10px;
 }
-.avatar.kind {
-  font-size: 22px;
-}
-.avatar.kind.secondary {
-  color: var(--ion-color-secondary-shade);
-  background: rgba(var(--ion-color-secondary-rgb), 0.2);
-}
-.end {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-.amount {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.amount.success {
-  color: var(--ion-color-success);
-}
-.amount.danger {
-  color: var(--ion-color-danger);
-}
-.amount.secondary {
-  color: var(--ion-color-secondary-shade);
-}
-.amount.medium {
-  color: var(--ion-color-medium);
-}
-.amount.done {
-  text-decoration: line-through;
-  opacity: 0.55;
-}
-.sync {
-  font-size: 13px;
-  color: var(--ion-color-medium);
-  opacity: 0.7;
-}
-.empty {
-  text-align: center;
-  padding: 72px 24px;
-  color: var(--ion-color-medium);
-}
-.empty ion-icon {
-  font-size: 56px;
-  opacity: 0.5;
-}
+.plus ion-icon { font-size: 24px; }
 
 /* Bouton « Actions » et option « Remboursé » en bout de ligne : seulement avec une souris. */
 .more,
-.pointer-only {
-  display: none;
-}
+.pointer-only { display: none; }
 @media (hover: hover) and (pointer: fine) {
-  .more {
-    display: inline-flex;
-    margin-inline-start: 4px;
-  }
-  .pointer-only {
-    display: flex;
-  }
+  .more { display: inline-flex; margin-inline-start: 4px; opacity: 0; transition: opacity 0.15s ease; }
+  ion-item:hover .more, .more:focus-visible { opacity: 1; }
+  .pointer-only { display: flex; }
 }
 </style>

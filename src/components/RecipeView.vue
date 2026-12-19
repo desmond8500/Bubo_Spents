@@ -1,16 +1,17 @@
 <template>
   <ion-modal :is-open="isOpen" @didDismiss="emit('close')" @willPresent="onOpen">
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button @click="emit('close')">Fermer</ion-button>
-        </ion-buttons>
-        <ion-title>Recette</ion-title>
-        <ion-buttons v-if="recette && canEdit('recettes', recette)" slot="end">
-          <ion-button @click="emit('edit', recette)">Modifier</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <app-header title="Recette">
+      <template #start>
+        <ion-button aria-label="Fermer" @click="emit('close')">
+          <ion-icon slot="icon-only" :icon="chevronBack" />
+        </ion-button>
+      </template>
+      <template v-if="recette && canEdit('recettes', recette)" #end>
+        <ion-button aria-label="Modifier" @click="emit('edit', recette)">
+          <ion-icon slot="icon-only" :icon="createOutline" />
+        </ion-button>
+      </template>
+    </app-header>
 
     <ion-content v-if="recette">
       <div v-if="images.length" class="photos">
@@ -78,11 +79,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
-  IonModal, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon,
+  IonModal, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon,
 } from '@ionic/vue'
-import {
+import { chevronBack, createOutline,
   addOutline, checkmarkCircle, ellipseOutline, peopleOutline, removeOutline, speedometerOutline, timeOutline,
 } from 'ionicons/icons'
+import AppHeader from './AppHeader.vue'
 import { difficulteLabel, dureeLabel, momentLabel, typePlatLabel, type Row } from '../services/entities'
 import { canEdit } from '../services/permissions'
 

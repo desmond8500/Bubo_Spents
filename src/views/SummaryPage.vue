@@ -1,224 +1,179 @@
 <template>
   <ion-page>
-    <ion-header>
+    <app-header title="Résumé" search @search="router.push('/tabs/depenses')">
       <ion-toolbar>
-        <ion-title>Résumé</ion-title>
-        <ion-buttons slot="end">
-          <ion-button router-link="/tabs/resume/stats" aria-label="Statistiques">
-            <ion-icon slot="icon-only" :icon="barChartOutline" />
-          </ion-button>
-          <ion-button :disabled="state.syncing" aria-label="Synchroniser" @click="sync">
-            <ion-icon slot="icon-only" :icon="syncOutline" />
-          </ion-button>
-          <ion-button router-link="/settings" aria-label="Paramètres">
-            <ion-icon slot="icon-only" :icon="settingsOutline" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="wide">
-      <div class="dashboard">
-      <div class="col col-main">
-      <section class="hero">
-        <div class="month">
-          <ion-button fill="clear" color="light" @click="shift(-1)">
+        <div class="month-nav">
+          <ion-button fill="clear" aria-label="Mois précédent" @click="shift(-1)">
             <ion-icon slot="icon-only" :icon="chevronBack" />
           </ion-button>
           <strong class="month-label">{{ monthLabel }}</strong>
-          <ion-button fill="clear" color="light" :disabled="isCurrent" @click="shift(1)">
+          <ion-button fill="clear" aria-label="Mois suivant" :disabled="isCurrent" @click="shift(1)">
             <ion-icon slot="icon-only" :icon="chevronForward" />
           </ion-button>
         </div>
+      </ion-toolbar>
+    </app-header>
 
-        <div class="solde-label">{{ solde < 0 ? 'Votre déficit du mois' : 'Votre restant du mois' }}</div>
-        <div class="solde" :class="{ negative: solde < 0 }">{{ fmt(Math.abs(solde)) }}</div>
+    <ion-content class="wide with-fab">
+      <ion-refresher slot="fixed" @ion-refresh="onRefresh">
+        <ion-refresher-content />
+      </ion-refresher>
 
-        <div v-if="totals.revenus > 0" class="gauge" role="img" :aria-label="`${usedPct} % des revenus dépensés`">
-          <div class="gauge-fill" :class="{ over: usedPct > 100 }" :style="{ width: Math.min(100, usedPct) + '%' }" />
-        </div>
-        <div v-if="totals.revenus > 0" class="gauge-text">{{ usedPct }} % des revenus dépensés</div>
+      <div class="dashboard">
+        <div class="col col-main">
+          <!-- Solde du mois : revenus − vos dépenses. -->
+          <button class="hero" type="button" @click="router.push('/tabs/resume/stats')">
+            <ion-icon class="hero-icon" :icon="walletOutline" />
+            <span class="hero-text">
+              <span class="hero-label">{{ solde < 0 ? 'Déficit' : 'Solde' }}</span>
+              <span class="hero-value">{{ solde < 0 ? '−' : '' }}{{ fmtShort(Math.abs(solde)) }}</span>
+            </span>
+            <ion-icon class="chev" :icon="chevronForward" />
+          </button>
 
-        <div class="chips">
-          <div class="chip">
-            <span>Revenus</span>
-            <strong class="in">{{ fmt(totals.revenus) }}</strong>
+          <div class="stat-grid">
+            <button class="bubo-card stat" type="button" @click="router.push('/tabs/revenus')">
+              <span class="stat-label"><ion-icon class="in" :icon="arrowUpRight" /> Revenus</span>
+              <span class="stat-value in">{{ fmtShort(totals.revenus) }}</span>
+            </button>
+            <button class="bubo-card stat" type="button" @click="router.push('/tabs/depenses')">
+              <span class="stat-label"><ion-icon class="out" :icon="arrowDownRight" /> Dépenses</span>
+              <span class="stat-value out">{{ fmtShort(totals.mesDepenses) }}</span>
+            </button>
           </div>
-          <div class="chip">
-            <span>Vos dépenses</span>
-            <strong class="out">{{ fmt(totals.mesDepenses) }}</strong>
-          </div>
-          <div class="chip">
-            <span>Emprunts</span>
-            <strong class="loan">{{ fmt(totals.emprunts) }}</strong>
-          </div>
-        </div>
-      </section>
 
-      <ion-card class="budget">
-        <ion-card-header>
-          <ion-card-subtitle>Budget commun · visible par tous</ion-card-subtitle>
-          <ion-card-title v-if="budget.active" :color="enDeficit ? 'danger' : 'success'">
-            <small>{{ enDeficit ? 'Déficit' : 'Restant' }}</small>
-            {{ fmt(Math.abs(budget.reste)) }}
-          </ion-card-title>
-          <ion-card-title v-else>Aucun budget</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <template v-if="budget.active">
-            <!-- Résumé du mois : ce qui a été crédité, ce qui a été dépensé, et ce qui reste (ou manque). -->
-            <div class="budget-chips">
-              <div class="bchip">
-                <span>Crédit</span>
-                <strong class="in">{{ fmt(budget.disponible) }}</strong>
-              </div>
-              <div class="bchip">
-                <span>Dépenses</span>
-                <strong class="out">{{ fmt(budget.depenses) }}</strong>
-              </div>
-              <div class="bchip" :class="enDeficit ? 'deficit' : 'reste'">
-                <span>{{ enDeficit ? 'Déficit' : 'Restant' }}</span>
-                <strong>{{ fmt(Math.abs(budget.reste)) }}</strong>
-              </div>
+          <!-- Budget commun : dépenses générales du foyer sur le crédit du mois. -->
+          <div class="bubo-card budget" role="button" tabindex="0" @click="openBudget" @keydown.enter="openBudget">
+            <div class="budget-head">
+              <ion-icon :icon="layersOutline" />
+              <strong>Budget commun</strong>
+              <ion-icon class="chev" :icon="chevronForward" />
             </div>
-
-            <ion-progress-bar
-              :value="budget.disponible > 0 ? Math.min(1, budget.depenses / budget.disponible) : 1"
-              :color="enDeficit ? 'danger' : 'primary'"
-            />
-            <div class="gauge-caption">
-              {{ budget.disponible > 0 ? `${budgetPct} % du crédit dépensé` : 'Aucun crédit disponible ce mois-ci' }}
-            </div>
-
-            <div class="budget-lines">
-              <div>
-                <span>{{ budget.report < 0 ? 'Déficit reporté du mois précédent' : 'Report du mois précédent' }}</span>
-                <strong :class="{ neg: budget.report < 0 }">{{ fmt(budget.report) }}</strong>
+            <template v-if="budget.active">
+              <div class="budget-figures">
+                <span class="budget-amount">{{ fmtNum(budget.depenses) }} / {{ fmtShort(budget.disponible) }}</span>
+                <span class="budget-pct" :class="{ out: enDeficit }">{{ budgetPct }} %</span>
               </div>
-              <div><span>Crédits ajoutés ce mois-ci</span><strong>{{ fmt(budget.credits) }}</strong></div>
-            </div>
-            <p class="hint">
-              {{
-                enDeficit
-                  ? 'Les dépenses dépassent le crédit : le déficit sera retiré du budget du mois suivant.'
-                  : 'Le reste sera reporté sur le budget du mois suivant.'
-              }}
-            </p>
-          </template>
-          <p v-else-if="budget.start" class="hint">Le budget commence en {{ startLabel }}.</p>
-          <p v-else class="hint">Définissez le solde de départ : il servira de budget mensuel pour tous.</p>
-
-          <div class="budget-actions">
-            <ion-button v-if="canCreate('budgets')" size="small" @click="credit()">
-              <ion-icon slot="start" :icon="addCircleOutline" />
+              <div class="amber-bar" :class="{ over: enDeficit }" role="img" :aria-label="`${budgetPct} % du budget dépensé`">
+                <span :style="{ width: Math.min(100, budgetPct) + '%' }" />
+              </div>
+              <p class="hint">
+                {{ enDeficit ? `Déficit de ${fmt(Math.abs(budget.reste))}, retiré du mois suivant.` : `Restant ${fmt(budget.reste)}, reporté sur le mois suivant.` }}
+              </p>
+            </template>
+            <p v-else-if="budget.start" class="hint">Le budget commence en {{ startLabel }}.</p>
+            <p v-else class="hint">Définissez le solde de départ : il servira de budget mensuel pour tous.</p>
+            <ion-button v-if="canCreate('budgets')" size="small" fill="outline" class="credit" @click.stop="credit()">
+              <ion-icon slot="start" :icon="addOutline" />
               {{ budget.start ? 'Créditer' : 'Définir le solde de départ' }}
             </ion-button>
-            <ion-button v-if="budget.start" size="small" fill="outline" router-link="/tabs/resume/budget">
-              Historique
-            </ion-button>
           </div>
-        </ion-card-content>
-      </ion-card>
+
+          <div class="stat-grid">
+            <button class="bubo-card stat" type="button" @click="router.push('/tabs/emprunts')">
+              <span class="stat-label"><ion-icon class="out" :icon="arrowUpRight" /> À rembourser</span>
+              <span class="stat-value out">{{ fmtShort(aRembourser.emprunt.reste) }}</span>
+            </button>
+            <button class="bubo-card stat" type="button" @click="router.push('/tabs/emprunts')">
+              <span class="stat-label"><ion-icon class="in" :icon="arrowDownRight" /> À recevoir</span>
+              <span class="stat-value in">{{ fmtShort(aRembourser.pret.reste) }}</span>
+            </button>
+          </div>
+
+          <button class="bubo-card row-card" type="button" @click="router.push('/tabs/catalogue')">
+            <ion-icon class="row-icon" :icon="cartOutline" />
+            <strong>Achats à faire</strong>
+            <span v-if="achatsUrgents" class="urgent-dot" :aria-label="`${achatsUrgents} urgent(s)`" />
+            <span class="row-note">
+              {{ achatsRestants.length }} article{{ achatsRestants.length > 1 ? 's' : '' }}
+            </span>
+            <ion-icon class="chev" :icon="chevronForward" />
+          </button>
+
+          <div class="shortcut-grid">
+            <router-link class="shortcut" to="/tabs/resume/stats">
+              <ion-icon :icon="barChartOutline" />
+              <span class="row">Statistiques <ion-icon class="chev" :icon="chevronForward" /></span>
+            </router-link>
+            <router-link class="shortcut" to="/settings">
+              <ion-icon :icon="settingsOutline" />
+              <span class="row">Réglages <ion-icon class="chev" :icon="chevronForward" /></span>
+            </router-link>
+            <button class="shortcut" type="button" :disabled="state.syncing" @click="sync">
+              <ion-icon :class="{ spin: state.syncing }" :icon="syncOutline" />
+              <span class="row">Synchro <ion-icon class="chev" :icon="chevronForward" /></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="col col-side">
+          <h2 class="section-title">Détails du mois</h2>
+
+          <ion-list inset>
+            <ion-item>
+              <div slot="start" class="icon-tile small"><ion-icon :icon="peopleOutline" /></div>
+              <ion-label>
+                <h3>Générales saisies par vous</h3>
+                <p>Comptées dans votre solde</p>
+              </ion-label>
+              <ion-note slot="end" class="total">{{ fmt(totals.generalesSaisies) }}</ion-note>
+            </ion-item>
+            <ion-item>
+              <div slot="start" class="icon-tile small amber"><ion-icon :icon="personOutline" /></div>
+              <ion-label>
+                <h3>Personnelles</h3>
+                <p>Visibles par vous seul</p>
+              </ion-label>
+              <ion-note slot="end" class="total">{{ fmt(totals.perso) }}</ion-note>
+            </ion-item>
+          </ion-list>
+
+          <ion-list inset>
+            <ion-list-header>
+              <ion-label>Dépenses générales du foyer</ion-label>
+            </ion-list-header>
+            <ion-item>
+              <ion-label>
+                <h3>Total du mois</h3>
+                <p>{{ generales.length }} dépense(s)</p>
+              </ion-label>
+              <ion-note slot="end" class="total">{{ fmt(totals.generalesTous) }}</ion-note>
+            </ion-item>
+            <ion-item v-for="p in parPersonne" :key="p.key">
+              <ion-label>
+                <h3>{{ p.name }}</h3>
+                <div class="amber-bar thin"><span :style="{ width: (p.total / parPersonne[0].total) * 100 + '%' }" /></div>
+              </ion-label>
+              <ion-note slot="end" class="total">{{ fmt(p.total) }}</ion-note>
+            </ion-item>
+          </ion-list>
+
+          <ion-list v-if="byPoste.length" inset>
+            <ion-list-header>
+              <ion-label>Vos dépenses par poste</ion-label>
+            </ion-list-header>
+            <ion-item v-for="a in byPoste" :key="a.key">
+              <ion-label>
+                <h3>{{ a.name }}</h3>
+                <div class="amber-bar thin"><span :style="{ width: (a.total / byPoste[0].total) * 100 + '%' }" /></div>
+              </ion-label>
+              <ion-note slot="end" class="total">{{ fmt(a.total) }}</ion-note>
+            </ion-item>
+          </ion-list>
+          <div v-else class="empty">
+            <ion-icon :icon="moonOutline" />
+            <p>Aucune dépense de votre part ce mois-ci.</p>
+          </div>
+        </div>
       </div>
 
-      <div class="col col-side">
+      <ion-fab v-if="canCreate('depenses')" slot="fixed" vertical="bottom" horizontal="end">
+        <ion-fab-button aria-label="Nouvelle dépense" @click="expenseOpen = true">
+          <ion-icon :icon="addOutline" />
+        </ion-fab-button>
+      </ion-fab>
 
-      <ion-list inset>
-        <ion-list-header>
-          <ion-label>Vos dépenses</ion-label>
-        </ion-list-header>
-        <ion-item>
-          <div slot="start" class="dot primary"><ion-icon :icon="peopleOutline" /></div>
-          <ion-label>
-            <h3>Générales saisies par vous</h3>
-            <p>Comptées dans votre solde</p>
-          </ion-label>
-          <ion-note slot="end" class="total">{{ fmt(totals.generalesSaisies) }}</ion-note>
-        </ion-item>
-        <ion-item>
-          <div slot="start" class="dot secondary"><ion-icon :icon="personOutline" /></div>
-          <ion-label>
-            <h3>Personnelles</h3>
-            <p>Visibles par vous seul</p>
-          </ion-label>
-          <ion-note slot="end" class="total">{{ fmt(totals.perso) }}</ion-note>
-        </ion-item>
-      </ion-list>
-
-      <ion-list v-if="achatsRestants.length" inset>
-        <ion-item router-link="/tabs/catalogue/achats" detail>
-          <div slot="start" class="dot secondary"><ion-icon :icon="cartOutline" /></div>
-          <ion-label>
-            <h3>Achats à faire</h3>
-            <p>
-              {{ achatsRestants.length }} article(s)<template v-if="achatsUrgents"> dont {{ achatsUrgents }} urgent(s)</template>
-            </p>
-          </ion-label>
-          <ion-note v-if="achatsTotal" slot="end" class="total">{{ fmt(achatsTotal) }}</ion-note>
-        </ion-item>
-      </ion-list>
-
-      <ion-list v-if="aRembourser.emprunt.open || aRembourser.pret.open" inset>
-        <ion-list-header>
-          <ion-label>Emprunts et prêts</ion-label>
-        </ion-list-header>
-        <ion-item v-if="aRembourser.emprunt.open" router-link="/tabs/emprunts" detail>
-          <ion-label>
-            <h3>Je dois</h3>
-            <p>{{ aRembourser.emprunt.open }} emprunt(s) en cours, tous mois confondus</p>
-          </ion-label>
-          <ion-note slot="end" class="total">{{ fmt(aRembourser.emprunt.reste) }}</ion-note>
-        </ion-item>
-        <ion-item v-if="aRembourser.pret.open" router-link="/tabs/emprunts" detail>
-          <ion-label>
-            <h3>On me doit</h3>
-            <p>{{ aRembourser.pret.open }} prêt(s) en cours, tous mois confondus</p>
-          </ion-label>
-          <ion-note slot="end" class="total">{{ fmt(aRembourser.pret.reste) }}</ion-note>
-        </ion-item>
-      </ion-list>
-
-      <ion-list inset>
-        <ion-list-header>
-          <ion-label>Dépenses générales (visibles par tous)</ion-label>
-        </ion-list-header>
-        <ion-item>
-          <div slot="start" class="dot primary"><ion-icon :icon="peopleOutline" /></div>
-          <ion-label>
-            <h3>Total du mois</h3>
-            <p>{{ generales.length }} dépense(s)</p>
-          </ion-label>
-          <ion-note slot="end" class="total">{{ fmt(totals.generalesTous) }}</ion-note>
-        </ion-item>
-        <ion-item v-for="p in parPersonne" :key="p.key">
-          <ion-label>
-            <h3>{{ p.name }}</h3>
-            <ion-progress-bar :value="p.total / parPersonne[0].total" color="primary" class="bar" />
-          </ion-label>
-          <ion-note slot="end" class="total">{{ fmt(p.total) }}</ion-note>
-        </ion-item>
-      </ion-list>
-
-      <ion-list v-if="byPoste.length" inset>
-        <ion-list-header>
-          <ion-label>Vos dépenses par poste</ion-label>
-        </ion-list-header>
-        <ion-item v-for="a in byPoste" :key="a.key">
-          <ion-label>
-            <h3>{{ a.name }}</h3>
-            <ion-progress-bar :value="a.total / byPoste[0].total" color="danger" class="bar" />
-          </ion-label>
-          <ion-note slot="end" class="total">{{ fmt(a.total) }}</ion-note>
-        </ion-item>
-      </ion-list>
-      <div v-else class="empty">
-        <ion-icon :icon="moonOutline" />
-        <p>Aucune dépense de votre part ce mois-ci.</p>
-      </div>
-
-      </div>
-      </div>
-
+      <entity-form entity="depenses" :is-open="expenseOpen" @close="expenseOpen = false" />
       <entity-form
         entity="budgets"
         :is-open="creditOpen"
@@ -231,22 +186,39 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonIcon, IonList,
-  IonListHeader, IonItem, IonLabel, IonNote, IonProgressBar, IonCard, IonCardHeader, IonCardSubtitle,
-  IonCardTitle, IonCardContent,
+  IonPage, IonToolbar, IonButton, IonContent, IonIcon, IonList, IonListHeader, IonItem, IonLabel, IonNote,
+  IonFab, IonFabButton, IonRefresher, IonRefresherContent,
 } from '@ionic/vue'
 import {
-  addCircleOutline, barChartOutline, cartOutline, chevronBack, chevronForward, moonOutline, peopleOutline, personOutline, settingsOutline, syncOutline,
+  addOutline, barChartOutline, cartOutline, chevronBack, chevronForward, layersOutline, moonOutline, peopleOutline,
+  personOutline, settingsOutline, syncOutline, walletOutline,
 } from 'ionicons/icons'
-import { fmt, type EntityKey, type Row } from '../services/entities'
+import { fmt, fmtShort, type EntityKey, type Row } from '../services/entities'
 import EntityForm from '../components/EntityForm.vue'
+import AppHeader from '../components/AppHeader.vue'
+import { arrowDownRight, arrowUpRight } from '../services/icons'
 import { budgetFor } from '../services/budget'
 import { canCreate, isMine } from '../services/permissions'
 import { session } from '../services/session'
 import { lookup, state, sync, visible } from '../services/store'
 import { sensOf, totalsBySens } from '../services/loans'
 import { pending } from '../services/shopping'
+
+const router = useRouter()
+const fmtNum = (n: unknown) => new Intl.NumberFormat('fr-FR').format(Number(n) || 0)
+const expenseOpen = ref(false)
+
+function openBudget() {
+  if (budget.value.start) router.push('/tabs/resume/budget')
+  else if (canCreate('budgets')) credit()
+}
+
+async function onRefresh(ev: CustomEvent) {
+  await sync()
+  ;(ev.target as unknown as { complete: () => void }).complete()
+}
 
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
 const currentKey = keyOf(new Date())
@@ -358,228 +330,68 @@ const byPoste = computed(() => {
 </script>
 
 <style scoped>
-/* Le bandeau garde les mêmes couleurs en clair et en sombre : texte blanc sur indigo profond. */
+.month-nav { display: flex; align-items: center; justify-content: space-between; }
+.month-label { text-transform: capitalize; font-size: 16px; }
+
+/* Carte « Solde » : indigo plein, texte blanc, en clair comme en sombre. */
 .hero {
-  position: relative;
-  overflow: hidden;
-  margin: 8px 16px 16px;
-  padding: 8px 16px 20px;
-  border-radius: 24px;
-  color: #fff;
-  background: linear-gradient(135deg, #4a48b5 0%, #27256f 100%);
-  box-shadow: 0 10px 24px rgba(39, 37, 111, 0.28);
-}
-/* Les deux yeux du hibou : seul ornement de l'écran, discret derrière le solde. */
-.hero::before,
-.hero::after {
-  content: '';
-  position: absolute;
-  top: 54px;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 2px solid rgba(242, 169, 59, 0.28);
-  background: radial-gradient(circle, rgba(242, 169, 59, 0.5) 0 9px, transparent 10px);
-  pointer-events: none;
-}
-.hero::before { left: -22px; }
-.hero::after { right: -22px; }
-.hero > * { position: relative; }
-.gauge {
-  height: 6px;
-  margin: -6px 12% 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.16);
-  overflow: hidden;
-}
-.gauge-fill {
-  height: 100%;
-  border-radius: 3px;
-  background: #f2a93b;
-  transition: width 0.4s ease;
-}
-.gauge-fill.over { background: #ffb4ae; }
-.gauge-text {
-  margin-bottom: 14px;
-  text-align: center;
-  font-size: 12px;
-  opacity: 0.75;
-}
-.month {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 18px;
+  width: calc(100% - 32px);
+  margin: 4px 16px 12px;
+  padding: 20px 22px;
+  border: 1px solid var(--bubo-hero-border);
+  border-radius: 18px;
+  color: #fff;
+  background: var(--bubo-hero);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(67, 64, 166, 0.22);
 }
-.month-label {
-  text-transform: capitalize;
-}
-.solde-label {
-  text-align: center;
-  font-size: 13px;
-  opacity: 0.75;
-}
-.solde {
-  text-align: center;
-  font-size: 38px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  margin: 4px 0 18px;
-}
-.solde.negative {
-  color: #ffb4ae;
-}
-.chips {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.chip {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.12);
-  font-size: 12px;
-  min-width: 0;
-}
-.chip strong {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.chip .in {
-  color: #8ff0bf;
-}
-.chip .out {
-  color: #ffb4ae;
-}
-.chip .loan {
-  color: #ffd27d;
-}
-.budget ion-card-title small {
-  display: block;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--ion-color-medium);
-}
-.budget ion-card-title {
-  font-variant-numeric: tabular-nums;
-}
-/* Même présentation que le bandeau revenus / dépenses, sur fond clair. */
-.budget-chips {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.bchip {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 10px;
-  border-radius: 14px;
-  font-size: 12px;
-  color: var(--ion-color-medium);
-  background: rgba(var(--ion-color-primary-rgb), 0.08);
-}
-.bchip strong {
-  font-size: 13px;
-  color: var(--ion-text-color);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.bchip .in { color: var(--ion-color-success); }
-.bchip .out { color: var(--ion-color-danger); }
-.bchip.reste { background: rgba(var(--ion-color-success-rgb), 0.12); }
-.bchip.reste strong { color: var(--ion-color-success); }
-.bchip.deficit { background: rgba(var(--ion-color-danger-rgb), 0.12); }
-.bchip.deficit strong { color: var(--ion-color-danger); }
-.gauge-caption {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--ion-color-medium);
-}
-.budget-lines .neg {
-  color: var(--ion-color-danger);
-}
-.budget-lines {
-  margin-top: 12px;
-  display: grid;
-  gap: 6px;
-  font-size: 14px;
-}
-.budget-lines div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-}
-.budget-lines span {
-  color: var(--ion-color-medium);
-}
-.budget-lines strong {
-  font-variant-numeric: tabular-nums;
-}
-.hint {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--ion-color-medium);
-}
-.budget-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-/* Même code couleur que les listes : indigo = dépense générale, ambre = dépense personnelle. */
-.dot {
-  width: 36px;
-  height: 36px;
-  margin-inline-end: 12px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-}
-.dot.primary {
-  color: var(--ion-color-primary);
-  background: rgba(var(--ion-color-primary-rgb), 0.14);
-}
-.dot.secondary {
-  color: var(--ion-color-secondary-shade);
-  background: rgba(var(--ion-color-secondary-rgb), 0.2);
-}
-.bar {
-  margin-top: 8px;
-  border-radius: 4px;
-}
-.total {
-  font-weight: 700;
-  color: var(--ion-text-color);
-  font-variant-numeric: tabular-nums;
-}
-.empty {
-  text-align: center;
-  padding: 40px 24px;
-  color: var(--ion-color-medium);
-}
-.empty ion-icon {
-  font-size: 48px;
-  opacity: 0.5;
-}
+.hero-icon { font-size: 52px; flex: none; }
+.hero-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.hero-label { font-size: 19px; font-weight: 600; }
+.hero-value { font-size: clamp(30px, 10vw, 42px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero .chev { color: #fff; font-size: 26px; }
 
-/* Ordinateur : bandeau et budget à gauche, détails à droite. */
+.stat { display: flex; flex-direction: column; text-align: start; font: inherit; cursor: pointer; }
+.stat .stat-value { font-size: clamp(22px, 7.4vw, 32px); }
+
+.budget { cursor: pointer; }
+.budget-head { display: flex; align-items: center; gap: 12px; font-size: 18px; }
+.budget-head ion-icon:first-child { font-size: 26px; }
+.budget-head strong { flex: 1; font-weight: 700; }
+.budget-figures { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 10px 0 8px; }
+.budget-amount { font-size: clamp(19px, 6vw, 26px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.budget-pct { font-size: 18px; font-weight: 600; }
+.hint { margin: 10px 0 0; font-size: 13px; color: var(--ion-color-medium); }
+.credit { margin: 10px 0 0; }
+
+.row-card { display: flex; align-items: center; gap: 14px; font: inherit; cursor: pointer; }
+.row-card .row-icon { font-size: 30px; flex: none; }
+.row-card strong { flex: 1; font-size: 18px; font-weight: 700; }
+.row-card .row-note { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; color: var(--ion-color-medium); white-space: nowrap; }
+.row-card strong { white-space: nowrap; }
+.urgent-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ion-color-danger); flex: none; margin-inline-start: -6px; }
+.shortcut:disabled { opacity: 0.6; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.icon-tile.small { width: 38px; height: 38px; font-size: 20px; border-radius: 11px; margin-inline-end: 12px; }
+.icon-tile.amber { color: var(--ion-color-secondary-shade); background: rgba(var(--ion-color-secondary-rgb), 0.18); }
+.amber-bar.thin { height: 8px; margin-top: 8px; }
+.total { font-weight: 700; color: var(--ion-text-color); font-variant-numeric: tabular-nums; }
+
+/* Ordinateur : cartes à gauche, détails à droite. */
 @media (min-width: 992px) {
   .dashboard {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
-    padding-top: 12px;
+    padding-top: 8px;
   }
-  .hero { padding: 12px 24px 24px; }
-  .solde { font-size: 46px; }
-  .chip strong, .bchip strong { font-size: 15px; }
+  .col-side .section-title { margin-top: 4px; }
 }
 </style>

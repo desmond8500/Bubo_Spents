@@ -1,154 +1,375 @@
 /*
- * Thème « Hibou » : indigo de nuit + ambre.
- * Clair : fond crème, cartes blanches. Sombre : bleu nuit (suit le réglage du téléphone).
- * Revenus = vert (success), dépenses = rouge (danger), emprunts = ambre (secondary).
+ * Thème « Hibou » (maquettes Bubo Spents, déc. 2026) : indigo de nuit + ambre.
+ * Clair : fond crème, cartes blanches bordées. Sombre : bleu nuit, cartes indigo foncé (suit le réglage du téléphone).
+ * Revenus et « à recevoir » = vert (success), dépenses et « à rembourser » = rouge (danger),
+ * jauges, bouton « + » et badge administrateur = ambre (secondary).
  */
-:root {
-  --ion-color-primary: #3f3d9e;
-  --ion-color-primary-rgb: 63,61,158;
+:root,
+.ios body,
+.md body {
+  --ion-color-primary: #4340a6;
+  --ion-color-primary-rgb: 67,64,166;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255,255,255;
-  --ion-color-primary-shade: #37368b;
-  --ion-color-primary-tint: #5250a8;
-  --ion-color-secondary: #f2a93b;
-  --ion-color-secondary-rgb: 242,169,59;
-  --ion-color-secondary-contrast: #1b1b2f;
-  --ion-color-secondary-contrast-rgb: 27,27,47;
-  --ion-color-secondary-shade: #d59534;
-  --ion-color-secondary-tint: #f3b24f;
-  --ion-color-success: #2e9e6b;
-  --ion-color-success-rgb: 46,158,107;
+  --ion-color-primary-shade: #3b3892;
+  --ion-color-primary-tint: #5653af;
+  --ion-color-secondary: #f5a524;
+  --ion-color-secondary-rgb: 245,165,36;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255,255,255;
+  --ion-color-secondary-shade: #d89120;
+  --ion-color-secondary-tint: #f6ae3a;
+  --ion-color-success: #1e8a3c;
+  --ion-color-success-rgb: 30,138,60;
   --ion-color-success-contrast: #ffffff;
   --ion-color-success-contrast-rgb: 255,255,255;
-  --ion-color-success-shade: #288b5e;
-  --ion-color-success-tint: #43a87a;
-  --ion-color-danger: #d8504a;
-  --ion-color-danger-rgb: 216,80,74;
+  --ion-color-success-shade: #1a7935;
+  --ion-color-success-tint: #359650;
+  --ion-color-danger: #df2f35;
+  --ion-color-danger-rgb: 223,47,53;
   --ion-color-danger-contrast: #ffffff;
   --ion-color-danger-contrast-rgb: 255,255,255;
-  --ion-color-danger-shade: #be4641;
-  --ion-color-danger-tint: #dc625c;
-  --ion-background-color: #f6f4ef;
-  --ion-background-color-rgb: 246,244,239;
-  --ion-text-color: #1d1b2f;
-  --ion-text-color-rgb: 29,27,47;
+  --ion-color-danger-shade: #c4292f;
+  --ion-color-danger-tint: #e24449;
+  --ion-color-medium: #6b6a7d;
+  --ion-color-medium-rgb: 107,106,125;
+  --ion-background-color: #f7f5f0;
+  --ion-background-color-rgb: 247,245,240;
+  --ion-text-color: #17162b;
+  --ion-text-color-rgb: 23,22,43;
   --ion-item-background: #ffffff;
   --ion-card-background: #ffffff;
-  --ion-toolbar-background: #f6f4ef;
+  --ion-toolbar-background: #f7f5f0;
   --ion-tab-bar-background: #ffffff;
-  --ion-border-color: rgba(29, 27, 47, 0.1);
+  --ion-border-color: #e4e2ea;
   --ion-font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Teintes propres aux maquettes */
+  --bubo-lavender: #e9e7fb;          /* pastilles, onglet actif, tuiles d'icône */
+  --bubo-lavender-text: #3b3892;
+  --bubo-avatar: #a9a5f0;            /* cercles à initiales */
+  --bubo-hero: #4340a6;              /* carte « Solde » */
+  --bubo-hero-border: transparent;
+  --bubo-admin-bg: #fde3b0;          /* badge Administrateur */
+  --bubo-admin-text: #6b4300;
+  --bubo-total-bg: #fbf1e2;          /* ligne « Total » des formulaires */
+  --bubo-card-shadow: 0 1px 3px rgba(23, 22, 43, 0.05);
+  --bubo-track: #e3e2ea;             /* fond des jauges */
+  --bubo-page: #f7f5f0;
+  --bubo-surface: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --ion-color-primary: #9a98f5;
-    --ion-color-primary-rgb: 154,152,245;
-    --ion-color-primary-contrast: #101022;
-    --ion-color-primary-contrast-rgb: 16,16,34;
-    --ion-color-primary-shade: #8886d8;
-    --ion-color-primary-tint: #a4a2f6;
-    --ion-color-secondary: #f2a93b;
-    --ion-color-secondary-rgb: 242,169,59;
-    --ion-color-secondary-contrast: #1b1b2f;
-    --ion-color-secondary-contrast-rgb: 27,27,47;
-    --ion-color-secondary-shade: #d59534;
-    --ion-color-secondary-tint: #f3b24f;
-    --ion-color-success: #4cc38a;
-    --ion-color-success-rgb: 76,195,138;
-    --ion-color-success-contrast: #07210f;
-    --ion-color-success-contrast-rgb: 7,33,15;
-    --ion-color-success-shade: #43ac79;
-    --ion-color-success-tint: #5ec996;
-    --ion-color-danger: #ff7a72;
-    --ion-color-danger-rgb: 255,122,114;
+  :root,
+  .ios body,
+  .md body {
+    --ion-color-primary: #a19df5;
+    --ion-color-primary-rgb: 161,157,245;
+    --ion-color-primary-contrast: #15143a;
+    --ion-color-primary-contrast-rgb: 21,20,58;
+    --ion-color-primary-shade: #8e8ad8;
+    --ion-color-primary-tint: #aaa7f6;
+    --ion-color-secondary: #f5a524;
+    --ion-color-secondary-rgb: 245,165,36;
+    --ion-color-secondary-contrast: #ffffff;
+    --ion-color-secondary-contrast-rgb: 255,255,255;
+    --ion-color-secondary-shade: #d89120;
+    --ion-color-secondary-tint: #f6ae3a;
+    --ion-color-success: #6ee39a;
+    --ion-color-success-rgb: 110,227,154;
+    --ion-color-success-contrast: #08240f;
+    --ion-color-success-contrast-rgb: 8,36,15;
+    --ion-color-success-shade: #61c888;
+    --ion-color-success-tint: #7de6a4;
+    --ion-color-danger: #ff6b6b;
+    --ion-color-danger-rgb: 255,107,107;
     --ion-color-danger-contrast: #2b0907;
     --ion-color-danger-contrast-rgb: 43,9,7;
-    --ion-color-danger-shade: #e06b64;
-    --ion-color-danger-tint: #ff8780;
-    --ion-background-color: #0e1126;
-    --ion-background-color-rgb: 14,17,38;
-    --ion-text-color: #edeaf7;
-    --ion-text-color-rgb: 237,234,247;
-    --ion-item-background: #171b38;
-    --ion-card-background: #171b38;
-    --ion-toolbar-background: #0e1126;
-    --ion-tab-bar-background: #121630;
-    --ion-border-color: rgba(255, 255, 255, 0.08);
+    --ion-color-danger-shade: #e05e5e;
+    --ion-color-danger-tint: #ff7a7a;
+    --ion-color-medium: #a6a4c2;
+    --ion-color-medium-rgb: 166,164,194;
+    --ion-background-color: #111329;
+    --ion-background-color-rgb: 17,19,41;
+    --ion-text-color: #f1f0fa;
+    --ion-text-color-rgb: 241,240,250;
+    --ion-item-background: #1a1c38;
+    --ion-card-background: #1a1c38;
+    --ion-toolbar-background: #111329;
+    --ion-tab-bar-background: #161833;
+    --ion-border-color: #2e3058;
+
+    --bubo-lavender: rgba(161, 157, 245, 0.2);
+    --bubo-lavender-text: #c9c7ff;
+    --bubo-avatar: #8984ea;
+    --bubo-hero: #5a56c9;
+    --bubo-hero-border: #8f8bf0;
+    --bubo-admin-bg: #f5b544;
+    --bubo-admin-text: #2a1a00;
+    --bubo-total-bg: rgba(245, 165, 36, 0.12);
+    --bubo-card-shadow: none;
+    --bubo-track: #34365e;
+    --bubo-page: #111329;
+    --bubo-surface: #1a1c38;
   }
 }
 
+/* =====================================================================
+ * En-tête : ligne de marque (hibou + « Bubo Spents ») et grand titre centré
+ * ===================================================================== */
 ion-header::after { display: none; }
-
+.app-header ion-toolbar, ion-header ion-toolbar:last-of-type { --border-width: 0 !important; }
 ion-toolbar {
   --background: var(--ion-toolbar-background);
   --border-width: 0;
+  --min-height: 48px;
 }
+ion-title { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+ion-back-button { --color: var(--ion-text-color); --icon-font-size: 26px; }
+.app-header ion-buttons ion-button { --color: var(--ion-text-color); }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 700; color: var(--ion-text-color); }
+.brand-mark { height: 30px; color: var(--ion-color-primary); }
+.app-header .title-bar { --min-height: 44px; }
+.title-wrap { padding: 0 16px 6px; text-align: center; }
+.page-title {
+  margin: 0;
+  font-size: clamp(24px, 7.6vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--ion-text-color);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.kicker { display: block; font-size: 16px; font-weight: 600; color: var(--ion-color-medium); }
+/* Les barres ajoutées sous le titre (segments, recherche, mois) prennent les marges de la colonne. */
+.app-header ion-toolbar:not(.brand-bar):not(.title-bar) { --padding-start: 16px; --padding-end: 16px; --padding-top: 4px; --padding-bottom: 4px; }
 
-ion-title { font-weight: 700; }
-
+/* =====================================================================
+ * Onglets : pastille lavande derrière l'onglet actif (icône + libellé)
+ * ===================================================================== */
 ion-tab-bar {
   --background: var(--ion-tab-bar-background);
-  --color-selected: var(--ion-color-primary);
   --border: none;
-  box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.07);
-}
-
-ion-fab-button {
-  --box-shadow: 0 6px 16px rgba(var(--ion-color-secondary-rgb), 0.4);
-}
-
-ion-list[inset] {
-  border-radius: 16px;
-}
-
-/* ---- Finitions communes ---- */
-ion-title { letter-spacing: -0.01em; }
-
-/* Cartes et listes : à plat, bord fin, un seul rayon (18 px) */
-ion-card {
-  margin: 0 16px 16px;
-  border-radius: 18px;
+  border-top: 1px solid var(--ion-border-color);
   box-shadow: none;
+  height: 64px;
+  padding: 4px 4px 0;
+}
+ion-tab-button {
+  --color: var(--ion-text-color);
+  --color-selected: var(--ion-color-primary);
+  font-size: 11px;
+  font-weight: 500;
+  border-radius: 14px;
+  margin: 2px 1px 4px;
+  transition: background-color 0.2s ease;
+}
+ion-tab-button ion-icon { font-size: 24px; margin-bottom: 2px; }
+ion-tab-button.tab-selected { background: var(--bubo-lavender); --color-selected: var(--bubo-lavender-text); font-weight: 700; }
+
+/* =====================================================================
+ * Cartes, listes, champs
+ * ===================================================================== */
+ion-card {
+  margin: 0 16px 12px;
+  border-radius: 16px;
+  box-shadow: var(--bubo-card-shadow);
   border: 1px solid var(--ion-border-color);
 }
-ion-card-title { font-size: 24px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-ion-card-subtitle { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+ion-card-title { font-size: 26px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+ion-card-subtitle { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
 
 ion-list[inset] {
-  margin: 0 16px 16px;
-  border-radius: 18px;
+  margin: 0 16px 12px;
+  border-radius: 16px;
   border: 1px solid var(--ion-border-color);
   background: var(--ion-item-background);
+  box-shadow: var(--bubo-card-shadow);
   overflow: hidden;
 }
-ion-list-header { font-weight: 700; font-size: 15px; padding-inline-start: 16px; }
-ion-item { --border-color: var(--ion-border-color); --padding-start: 16px; }
-ion-item h2 { font-weight: 600; font-size: 16px; }
-ion-item p { font-size: 13px; }
+ion-list-header { font-weight: 800; font-size: 17px; padding-inline-start: 16px; }
+ion-item { --border-color: var(--ion-border-color); --padding-start: 14px; --inner-padding-end: 12px; --min-height: 56px; }
+/* Ionic donne un poids normal aux titres des lignes : les maquettes les veulent en gras. */
+ion-item ion-label h2 { font-weight: 700 !important; font-size: 17px !important; color: var(--ion-text-color); }
+ion-item ion-label h3 { font-weight: 600 !important; font-size: 16px !important; color: var(--ion-text-color); }
+ion-item ion-label p { font-size: 14px !important; color: var(--ion-color-medium) !important; }
+ion-item::part(detail-icon) { color: var(--ion-text-color); opacity: 0.8; }
 
-/* Segments : pastille pleine, lisible en clair et en sombre */
+/* Segments : fond carte bordée, option active pleine indigo (texte blanc). */
 ion-segment {
-  --background: rgba(var(--ion-color-primary-rgb), 0.1);
-  border-radius: 12px;
+  width: 100%;
+  --background: var(--ion-item-background);
+  border: 1px solid var(--ion-border-color);
+  border-radius: 14px;
+  padding: 3px;
 }
 ion-segment-button {
   --indicator-color: var(--ion-color-primary);
+  --color: var(--ion-text-color);
   --color-checked: var(--ion-color-primary-contrast);
-  --border-radius: 10px;
-  min-height: 36px;
+  --border-radius: 11px;
+  --indicator-box-shadow: none;
+  --padding-start: 4px;
+  --padding-end: 4px;
+  min-height: 40px;
+  font-size: 14px;
   font-weight: 600;
 }
+ion-segment-button ion-icon { font-size: 22px; }
 
-/* Barre d'onglets : pastille derrière l'icône active */
-ion-tab-bar { border-top: 1px solid var(--ion-border-color); box-shadow: none; padding-top: 4px; }
-ion-tab-button { --color: var(--ion-color-medium); font-size: 11px; font-weight: 600; }
-ion-tab-button ion-icon { padding: 3px 16px; border-radius: 14px; transition: background-color 0.2s ease; }
-ion-tab-button.tab-selected ion-icon { background: rgba(var(--ion-color-primary-rgb), 0.16); }
+ion-searchbar.ios,
+ion-searchbar.md,
+ion-searchbar {
+  --border-radius: 14px;
+  --box-shadow: none;
+  --background: var(--ion-item-background);
+  --placeholder-color: var(--ion-color-medium);
+  --placeholder-opacity: 1;
+  padding: 0 !important;
+}
+ion-searchbar .searchbar-input-container { border: 1px solid var(--ion-border-color); border-radius: 14px; }
+ion-searchbar.searchbar-has-focus .searchbar-input-container { border-color: var(--ion-color-primary); }
 
-ion-searchbar { --border-radius: 12px; --box-shadow: none; --background: rgba(var(--ion-color-primary-rgb), 0.08); }
-ion-button { --border-radius: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; }
-ion-fab-button { --background: var(--ion-color-secondary); --color: var(--ion-color-secondary-contrast); }
+/* Boutons : coins de 14 px ; le gros bouton d'action des maquettes fait toute la largeur. */
+ion-button { --border-radius: 14px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+ion-button.big, .actions-bar ion-button { --border-radius: 14px; min-height: 54px; font-size: 18px; font-weight: 700; margin: 0; }
+.actions-bar { padding: 12px 16px calc(12px + var(--ion-safe-area-bottom, 0px)); background: var(--ion-background-color); }
+.actions-bar ion-button { width: 100%; }
+
+ion-fab-button {
+  --background: var(--ion-color-secondary);
+  --background-activated: var(--ion-color-secondary-shade);
+  --color: #fff;
+  --box-shadow: 0 6px 16px rgba(var(--ion-color-secondary-rgb), 0.45);
+  width: 60px;
+  height: 60px;
+}
+ion-fab-button ion-icon { font-size: 34px; }
+
+ion-progress-bar {
+  --background: var(--bubo-track);
+  --progress-background: var(--ion-color-secondary);
+  height: 10px;
+  border-radius: 5px;
+}
+
+ion-modal { --border-radius: 20px; }
+/* Ionic assombrit autrement les fenêtres en mode sombre : on garde les teintes du thème. */
+:root.ios ion-modal,
+:root.md ion-modal {
+  --ion-background-color: var(--bubo-page);
+  --ion-toolbar-background: var(--bubo-page);
+  --ion-item-background: var(--bubo-surface);
+}
+
+/* Champ « carte » des écrans de connexion et des formulaires : bord fin, coins de 14 px, icône à gauche. */
+ion-input.field {
+  --border-radius: 14px;
+  --border-color: rgba(var(--ion-text-color-rgb), 0.16);
+  --highlight-color-focused: var(--ion-color-primary);
+  --background: var(--ion-item-background);
+  --padding-start: 16px;
+  --padding-end: 12px;
+  min-height: 58px;
+  margin-bottom: 14px;
+  font-size: 17px;
+}
+ion-input.field ion-icon[slot='start'] { font-size: 22px; margin-inline-end: 12px; color: var(--ion-text-color); }
+ion-toggle { --track-background-checked: var(--ion-color-secondary); --handle-background-checked: #fff; }
+ion-checkbox { --border-radius: 6px; --size: 22px; --border-color: var(--ion-color-medium); --checkbox-background-checked: var(--ion-color-primary); }
+
+/* =====================================================================
+ * Briques des maquettes, réutilisées par les écrans
+ * ===================================================================== */
+.bubo-card {
+  margin: 0 16px 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--ion-border-color);
+  background: var(--ion-item-background);
+  box-shadow: var(--bubo-card-shadow);
+  color: var(--ion-text-color);
+}
+button.bubo-card, a.bubo-card { display: block; width: calc(100% - 32px); text-align: start; font: inherit; text-decoration: none; cursor: pointer; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 16px 12px; }
+.stat-grid > .bubo-card { margin: 0; width: auto; }
+.stat-label { display: flex; align-items: center; gap: 8px; font-size: clamp(14px, 4.3vw, 17px); font-weight: 600; white-space: nowrap; }
+.stat-label ion-icon { font-size: 22px; flex: none; }
+.stat-value { margin-top: 4px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.total-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.total-row .label { font-size: 18px; font-weight: 700; }
+.total-row .value { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.in, .amount-in { color: var(--ion-color-success); }
+.out, .amount-out { color: var(--ion-color-danger); }
+.section-title { margin: 20px 16px 10px; font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+.avatar-initials {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--bubo-avatar);
+}
+.icon-tile {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  color: var(--ion-color-primary);
+  background: var(--bubo-lavender);
+}
+.role-badge {
+  display: inline-block;
+  padding: 3px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bubo-lavender-text);
+  background: var(--bubo-lavender);
+}
+.role-badge.admin { color: var(--bubo-admin-text); background: var(--bubo-admin-bg); }
+.pill-urgent { padding: 2px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #fff; background: var(--ion-color-danger); }
+.shortcut-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 10px; margin: 0 16px 12px; }
+.shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--ion-border-color);
+  background: var(--ion-item-background);
+  box-shadow: var(--bubo-card-shadow);
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.shortcut ion-icon { font-size: 26px; }
+.shortcut .row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 4px; }
+.shortcut.center { align-items: center; text-align: center; font-size: 14px; font-weight: 500; }
+.shortcut.inline { flex-direction: row; align-items: center; gap: 10px; padding: 12px; font-size: 15px; min-width: 0; }
+.shortcut.inline span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: start; }
+.shortcut.inline ion-icon:first-child { font-size: 24px; flex: none; }
+@media (max-width: 430px) {
+  .shortcut.inline .chev { display: none; }
+}
+.chev { font-size: 20px; color: var(--ion-text-color); opacity: 0.8; flex: none; }
+.amber-bar { height: 12px; border-radius: 6px; background: var(--bubo-track); overflow: hidden; }
+.amber-bar > span { display: block; height: 100%; border-radius: 6px; background: var(--ion-color-secondary); transition: width 0.4s ease; }
+.amber-bar.over > span { background: var(--ion-color-danger); }
+.empty { text-align: center; padding: 56px 24px; color: var(--ion-color-medium); }
+.empty ion-icon { font-size: 56px; opacity: 0.5; }
 
 /* Clavier et mouvement */
 :focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
@@ -156,11 +377,7 @@ ion-fab-button { --background: var(--ion-color-secondary); --color: var(--ion-co
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
 
-/* Mode iOS sur toutes les plateformes : titre centré, listes arrondies, onglets compacts. */
-ion-toolbar { --min-height: 48px; }
-ion-title { font-size: 17px; }
-ion-back-button { --color: var(--ion-color-primary); }
-ion-tab-bar { height: 56px; }
+/* =====================================================================
 
 /* =====================================================================
  * Responsive : téléphone, tablette et ordinateur
@@ -173,7 +390,7 @@ ion-tab-bar { height: 56px; }
 /* Petits téléphones : six onglets doivent tenir sans se chevaucher. */
 @media (max-width: 380px) {
   ion-tab-button { font-size: 10px; --padding-start: 0; --padding-end: 0; }
-  ion-tab-button ion-icon { padding: 3px 10px; }
+  ion-tab-button ion-icon { font-size: 22px; }
 }
 
 /* Le bouton « + » flottant ne doit pas cacher la dernière ligne d'une liste. */
@@ -231,7 +448,8 @@ ion-content.with-fab { --padding-bottom: 88px; }
 
 /* Souris : retour visuel au survol des éléments cliquables maison. */
 @media (hover: hover) and (pointer: fine) {
-  ion-tab-button:not(.tab-selected):hover ion-icon { background: rgba(var(--ion-color-primary-rgb), 0.08); }
+  ion-tab-button:not(.tab-selected):hover { background: rgba(var(--ion-color-primary-rgb), 0.08); }
+  .shortcut:hover, button.bubo-card:hover, a.bubo-card:hover { border-color: rgba(var(--ion-color-primary-rgb), 0.45); }
 }
 
 /* Mot de passe temporaire (Paramètres > Utilisateurs) : bien lisible pour être dicté ou recopié. */

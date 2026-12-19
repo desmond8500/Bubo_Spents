@@ -1,13 +1,6 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/settings" text="" />
-        </ion-buttons>
-        <ion-title>Utilisateurs et rôles</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-header title="Utilisateurs" back="/settings" />
 
     <ion-content>
       <ion-note v-if="error" color="danger" class="ion-padding ion-text-center" style="display: block">
@@ -16,8 +9,9 @@
 
       <ion-list inset>
         <ion-item v-for="u in users" :key="u.id">
+          <div slot="start" class="avatar-initials">{{ initialsOf(u.name) }}</div>
           <ion-label>
-            <h3>{{ u.name }}</h3>
+            <h2>{{ u.name }}</h2>
             <p>{{ u.email }}</p>
           </ion-label>
           <ion-button
@@ -30,6 +24,8 @@
           </ion-button>
           <ion-select
             slot="end"
+            class="role-badge"
+            :class="{ admin: u.role === 'admin' }"
             aria-label="Rôle"
             interface="popover"
             :value="u.role"
@@ -55,9 +51,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList, IonItem,
+  IonPage, IonContent, IonList, IonItem,
   IonLabel, IonNote, IonSelect, IonSelectOption, IonButton, IonIcon, alertController, onIonViewWillEnter,
 } from '@ionic/vue'
+import AppHeader from '../components/AppHeader.vue'
 import { keyOutline } from 'ionicons/icons'
 import { api } from '../services/api'
 import { errorMessage } from '../services/auth'
@@ -130,4 +127,15 @@ async function resetPassword(user: Utilisateur) {
 }
 
 onIonViewWillEnter(load)
+
+const initialsOf = (name: string) => {
+  const words = String(name ?? '?').split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase()
+}
 </script>
+
+<style scoped>
+ion-item { --min-height: 84px; }
+.avatar-initials { width: 56px; height: 56px; font-size: 20px; margin: 10px 14px 10px 0; }
+ion-select.role-badge { min-height: 32px; padding: 2px 10px; margin-inline-start: 6px; --padding-start: 0; --padding-end: 0; font-size: 14px; }
+</style>

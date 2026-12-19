@@ -1,58 +1,52 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/settings" text="" />
-        </ion-buttons>
-        <ion-title>Sauvegardes</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-header title="Sauvegardes" back="/settings" />
 
     <ion-content>
-      <ion-list inset>
-        <ion-list-header><ion-label>Fichier de sauvegarde</ion-label></ion-list-header>
-        <ion-item button :detail="false" :disabled="backups.busy" @click="exportCurrent">
-          <ion-icon slot="start" :icon="shareOutline" />
-          <ion-label class="ion-text-wrap">
-            Exporter mes données
-            <p>{{ isNative ? 'Enregistrer dans Drive, Fichiers, ou envoyer par e-mail' : 'Télécharger un fichier .json' }}</p>
-          </ion-label>
-        </ion-item>
-        <ion-item button :detail="false" :disabled="backups.busy" @click="fileInput?.click()">
-          <ion-icon slot="start" :icon="folderOpenOutline" />
-          <ion-label class="ion-text-wrap">
-            Restaurer depuis un fichier
-            <p>Une sauvegarde exportée auparavant</p>
-          </ion-label>
-        </ion-item>
-        <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="onFile" />
-      </ion-list>
+      <div class="bubo-card summary">
+        <div class="icon-tile big"><ion-icon :icon="serverOutline" /></div>
+        <div>
+          <strong>{{ backups.list.length }} copie{{ backups.list.length > 1 ? 's' : '' }} locale{{ backups.list.length > 1 ? 's' : '' }}</strong>
+          <p v-if="backups.list.length">Dernière sauvegarde :<br /><b>{{ formatDate(backups.list[0].createdAt) }}</b></p>
+          <p v-else>Aucune copie pour l'instant.</p>
+        </div>
+      </div>
 
-      <ion-list inset>
-        <ion-list-header>
-          <ion-label>Copies automatiques sur cet appareil</ion-label>
-        </ion-list-header>
-        <ion-item v-if="!backups.list.length">
-          <ion-label color="medium" class="ion-text-wrap">Aucune copie pour l'instant.</ion-label>
-        </ion-item>
+      <div class="actions-bar inline">
+        <ion-button expand="block" :disabled="backups.busy" @click="backupManual">
+          <ion-icon slot="start" :icon="saveOutline" />
+          Sauvegarder maintenant
+        </ion-button>
+      </div>
+
+      <h2 v-if="backups.list.length" class="section-title">Copies locales ({{ backups.list.length }})</h2>
+      <ion-list v-if="backups.list.length" inset>
         <ion-item v-for="b in backups.list" :key="b.id" button :detail="false" @click="openBackup(b)">
-          <ion-icon slot="start" :icon="timeOutline" />
+          <ion-icon slot="start" :icon="serverOutline" />
           <ion-label>
             <h3>{{ formatDate(b.createdAt) }}</h3>
             <p>{{ reasonLabel[b.reason] }} · {{ b.total }} élément(s){{ b.pending ? ` · ${b.pending} non synchronisé(s)` : '' }}</p>
           </ion-label>
-        </ion-item>
-        <ion-item button :detail="false" :disabled="backups.busy" @click="backupManual">
-          <ion-icon slot="start" :icon="saveOutline" />
-          <ion-label>Faire une copie maintenant</ion-label>
+          <span slot="end" class="role-badge">Restaurer</span>
         </ion-item>
       </ion-list>
 
-      <ion-note class="ion-padding-horizontal" style="display: block; margin-bottom: 24px">
+      <div class="stat-grid files">
+        <button type="button" class="shortcut inline" :disabled="backups.busy" @click="exportCurrent">
+          <ion-icon :icon="downloadOutline" />
+          <span>Exporter<br />en JSON</span>
+        </button>
+        <button type="button" class="shortcut inline" :disabled="backups.busy" @click="fileInput?.click()">
+          <ion-icon :icon="cloudUploadOutline" />
+          <span>Importer<br />une sauvegarde</span>
+        </button>
+      </div>
+      <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="onFile" />
+
+      <ion-note class="note">
         Une copie est faite une fois par jour, avant chaque synchronisation et avant d'effacer ou de restaurer les
         données. Les {{ KEEP }} plus récentes sont gardées. Elles disparaissent si l'application est désinstallée :
-        exportez un fichier pour garder une sauvegarde ailleurs.
+        exportez un fichier ({{ isNative ? 'Drive, Fichiers ou e-mail' : 'téléchargement .json' }}) pour garder une sauvegarde ailleurs.
       </ion-note>
     </ion-content>
   </ion-page>
@@ -62,10 +56,11 @@
 import { onMounted, ref } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList, IonListHeader,
-  IonItem, IonLabel, IonIcon, IonNote, actionSheetController, alertController, toastController,
+  IonPage, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon, IonNote, actionSheetController, alertController,
+  toastController,
 } from '@ionic/vue'
-import { folderOpenOutline, saveOutline, shareOutline, timeOutline } from 'ionicons/icons'
+import { cloudUploadOutline, downloadOutline, saveOutline, serverOutline } from 'ionicons/icons'
+import AppHeader from '../components/AppHeader.vue'
 import {
   KEEP, backupNow, backups, deleteBackup, exportFile, otherUser, parseFile, readBackup, reasonLabel, refreshList,
   snapshot, summaryOf, type BackupFile, type BackupInfo,
@@ -172,3 +167,17 @@ async function confirmRestore(file: BackupFile) {
   )
 }
 </script>
+
+<style scoped>
+.summary { display: flex; align-items: center; gap: 16px; }
+.icon-tile.big { width: 72px; height: 72px; font-size: 38px; border-radius: 18px; }
+.summary strong { font-size: 21px; font-weight: 800; }
+.summary p { margin: 4px 0 0; color: var(--ion-color-medium); font-size: 15px; }
+.summary b { color: var(--ion-text-color); }
+.actions-bar.inline { padding-top: 0; }
+ion-item ion-icon[slot='start'] { font-size: 22px; margin-inline-end: 14px; }
+ion-item .role-badge { padding: 6px 14px; font-size: 14px; }
+.files .shortcut { justify-content: center; font-size: 15px; }
+.files .shortcut span { white-space: normal; line-height: 1.2; flex: none; }
+.note { display: block; margin: 0 32px 24px; font-size: 12px; }
+</style>

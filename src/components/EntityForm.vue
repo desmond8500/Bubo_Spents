@@ -1,13 +1,12 @@
 <template>
   <ion-modal :is-open="isOpen" @didDismiss="emit('close')">
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button @click="emit('close')">Annuler</ion-button>
-        </ion-buttons>
-        <ion-title>{{ title }}</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-header :title="title">
+      <template #start>
+        <ion-button aria-label="Annuler" @click="emit('close')">
+          <ion-icon slot="icon-only" :icon="chevronBack" />
+        </ion-button>
+      </template>
+    </app-header>
 
     <ion-content class="form-content">
       <!-- Dépense personnelle : repartir d'un article du catalogue (désignation, catégorie et prix). -->
@@ -261,7 +260,7 @@
               <ion-icon slot="icon-only" :icon="copyOutline" />
             </ion-button>
             <ion-button class="save" expand="block" :disabled="saving" @click="save">
-              <ion-icon slot="start" :icon="checkmarkOutline" />
+              <ion-icon slot="start" :icon="saveOutline" />
               Enregistrer
             </ion-button>
           </div>
@@ -274,12 +273,13 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
-  IonModal, IonHeader, IonFooter, IonNote, IonList, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonItem, IonIcon, IonInput,
+  IonModal, IonFooter, IonNote, IonList, IonToolbar, IonButton, IonContent, IonItem, IonIcon, IonInput,
   IonTextarea, IonSelect, IonSelectOption, IonToggle, IonLabel, toastController,
 } from '@ionic/vue'
 import {
-  addCircleOutline, addOutline, checkmarkOutline, closeOutline, copyOutline, personAddOutline, removeOutline,
+  addCircleOutline, addOutline, chevronBack, closeOutline, copyOutline, personAddOutline, removeOutline, saveOutline,
 } from 'ionicons/icons'
+import AppHeader from './AppHeader.vue'
 import { loanStatus, partsOf } from '../services/loans'
 import ImagePicker from './ImagePicker.vue'
 import RefPicker, { type PickerOption } from './RefPicker.vue'
@@ -651,12 +651,12 @@ function onQuickSaved(uuid: string) {
   --padding-bottom: 24px;
 }
 .section-title {
-  margin: 18px 32px 6px;
-  font-size: 12px;
+  margin: 16px 20px 8px;
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ion-color-medium);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ion-text-color);
 }
 .section-title:first-child {
   margin-top: 12px;
@@ -694,22 +694,29 @@ ion-list[inset] {
   color: var(--ion-color-danger);
 }
 
-/* Montant mis en avant */
+/* Montant mis en avant : bandeau « Total » sur fond ambre pâle, montant à droite. */
 .hero {
-  padding: 14px 16px 12px;
-  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 14px 16px;
+  background: var(--bubo-total-bg);
 }
 .hero label {
-  display: block;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ion-color-medium);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ion-text-color);
 }
+.hero .hint { flex-basis: 100%; text-align: end; }
 .hero-input {
+  flex: 1;
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
   align-items: baseline;
   gap: 6px;
+  color: var(--ion-color-danger);
 }
 .hero-input input {
   width: 100%;
@@ -719,10 +726,11 @@ ion-list[inset] {
   background: transparent;
   color: var(--ion-text-color);
   font: inherit;
-  font-size: 38px;
+  font-size: 32px;
   font-weight: 800;
   letter-spacing: -0.02em;
-  text-align: center;
+  text-align: end;
+  color: inherit;
   font-variant-numeric: tabular-nums;
 }
 .hero-input input::placeholder {
@@ -730,8 +738,8 @@ ion-list[inset] {
 }
 .currency {
   font-size: 18px;
-  font-weight: 700;
-  color: var(--ion-color-medium);
+  font-weight: 800;
+  color: inherit;
 }
 .hint {
   color: var(--ion-color-medium);
@@ -780,13 +788,23 @@ ion-list[inset] {
   margin-inline-start: 8px;
 }
 
-/* Quantité */
+/* Quantité : − et + sur pastilles lavande, comme les maquettes */
 .stepper {
   display: flex;
   align-items: center;
-  gap: 2px;
-  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--ion-border-color);
   border-radius: 12px;
+}
+.stepper ion-button {
+  --background: var(--bubo-lavender);
+  --color: var(--bubo-lavender-text);
+  --border-radius: 10px;
+  --padding-start: 6px;
+  --padding-end: 6px;
+  margin: 0;
+  height: 36px;
 }
 .stepper input {
   width: 48px;
@@ -854,11 +872,13 @@ ion-list[inset] {
 .buttons .save {
   flex: 1;
   margin: 0;
-  height: 48px;
+  height: 56px;
+  font-size: 18px;
+  font-weight: 700;
 }
 .buttons ion-button:not(.save) {
   margin: 0;
-  height: 48px;
+  height: 56px;
 }
 .missing-note {
   text-align: center;

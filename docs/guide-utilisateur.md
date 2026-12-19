@@ -26,7 +26,7 @@
    (voir [Paramètres](#paramètres)).
 
 L'application marche **sans connexion internet** : tout ce que vous saisissez est gardé sur l'appareil puis envoyé au
-serveur à la synchronisation (bouton ↻ en haut des écrans, en tirant une liste vers le bas, ou automatiquement toutes les
+serveur à la synchronisation (tuile « Synchro » du Résumé, en tirant une liste vers le bas, ou automatiquement toutes les
 8 heures tant que l'application est ouverte).
 
 ## Gestes communs
@@ -53,7 +53,7 @@ L'onglet **Résumé** présente le mois choisi (flèches pour changer de mois) :
 - ce qui reste **à rembourser** (emprunts) et **à recevoir** (prêts) ;
 - les **achats à faire** restants, s'il y en a.
 
-L'icône graphique ouvre les **statistiques** : total, nombre, moyenne, répartition par catégorie et plus gros postes, par
+La carte « Solde » ou la tuile « Statistiques » ouvrent les **statistiques** : total, nombre, moyenne, répartition par catégorie et plus gros postes, par
 mois ou par année, pour les dépenses générales (tout le foyer) ou personnelles (les vôtres).
 
 ## Dépenses
@@ -112,7 +112,7 @@ solde du mois du Résumé.
 
 - Un emprunt a un **sens** : « On me prête » (je dois) ou « Je prête » (on me doit).
 - Il peut concerner **plusieurs personnes**, avec une part chacune ; le total est la somme des parts. Les personnes se
-  gèrent depuis l'icône en haut de la page (ou se créent depuis le formulaire).
+  gèrent depuis la carte « Personnes » en haut de la page (ou se créent depuis le formulaire).
 - Les **remboursements se font en plusieurs fois** : la fiche montre pour chaque personne sa part, ce qui est remboursé et
   le reste, avec un bouton « Rembourser » (ou « Reçu » pour un prêt) prérempli du reste.
 - En haut de la liste : total restant dû et total restant à recevoir.
@@ -122,7 +122,8 @@ solde du mois du Résumé.
 Le catalogue est **commun au foyer** :
 
 - **Articles** : nom, prix, catégorie, unité et poids, marque, fournisseur, photos, référence, description.
-- **Catégories**, **Marques**, **Fournisseurs** (avec logo).
+- **Catégories**, **Marques**, **Fournisseurs** (avec logo), avec le nombre d'articles de chacun. Le « + » ambre d'une ligne
+  crée un article déjà rattaché à cette catégorie, marque ou fournisseur.
 - **Corriger un nom** : ouvrir l'élément et changer le nom ; les dépenses suivent automatiquement.
 - **Doublons** : le bouton de fusion en haut de Articles, Marques ou Fournisseurs liste les doublons probables (même nom
   aux accents, majuscules, pluriel ou faute de frappe près). On choisit l'élément gardé et le nom final : les dépenses (ou
@@ -130,7 +131,8 @@ Le catalogue est **commun au foyer** :
 
 ## Achats à faire
 
-Catalogue > **Achats à faire** (raccourci dans le Résumé) : la liste de courses du foyer.
+L'onglet **Catalogue** s'ouvre sur les **Achats à faire** (raccourci « Achats à faire » dans le Résumé) : la liste de
+courses du foyer. « Mon catalogue » et les tuiles en bas de la liste mènent aux articles, catégories, marques et fournisseurs.
 
 - **Ajout rapide** en haut : « 2 savons », « riz x3 »… Un article du catalogue au même nom est repris avec son fournisseur
   et son prix. Le « + » ouvre le formulaire complet : article ou texte libre, quantité, prix estimé, fournisseur, urgent, note.
@@ -153,7 +155,7 @@ quantités selon le nombre de personnes.
 
 ## Paramètres
 
-Icône engrenage en haut du Résumé.
+Tuile « Réglages » du Résumé.
 
 | Partie | Contenu |
 | --- | --- |

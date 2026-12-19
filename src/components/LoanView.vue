@@ -1,40 +1,58 @@
 <template>
   <ion-modal :is-open="isOpen" @didDismiss="emit('close')">
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button @click="emit('close')">Fermer</ion-button>
-        </ion-buttons>
-        <ion-title>{{ isPret ? 'Prêt' : 'Emprunt' }}</ion-title>
-        <ion-buttons v-if="emprunt && editable" slot="end">
-          <ion-button @click="emit('edit', emprunt)">Modifier</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <app-header :title="isPret ? 'Détail du prêt' : 'Détail de l\'emprunt'">
+      <template #start>
+        <ion-button aria-label="Fermer" @click="emit('close')">
+          <ion-icon slot="icon-only" :icon="chevronBack" />
+        </ion-button>
+      </template>
+      <template v-if="emprunt && editable" #end>
+        <ion-button aria-label="Modifier" @click="emit('edit', emprunt)">
+          <ion-icon slot="icon-only" :icon="createOutline" />
+        </ion-button>
+      </template>
+    </app-header>
 
     <ion-content v-if="emprunt && status">
-      <div class="head">
-        <span class="tag" :class="{ pret: isPret }">{{ isPret ? 'Je prête' : 'On me prête' }}</span>
-        <h1>{{ emprunt.description }}</h1>
-        <p class="meta">{{ [emprunt.date, modeLabel(emprunt.mode_paiement)].filter(Boolean).join(' · ') }}</p>
+      <!-- Qui, dans quel sens, et ce qui reste. -->
+      <div class="bubo-card who">
+        <div class="avatar-initials big">{{ initials(title) }}</div>
+        <div class="who-text">
+          <strong>{{ title }}</strong>
+          <span>{{ isPret ? 'On me doit' : 'Je dois' }}<template v-if="names.length"> · {{ emprunt.description }}</template></span>
+        </div>
+        <strong class="who-amount" :class="status.settled ? 'paid' : isPret ? 'paid' : 'due'">
+          {{ status.settled ? 'Soldé' : fmtShort(status.reste) }}
+        </strong>
       </div>
 
-      <div class="figures">
+      <div class="bubo-card figures">
         <div>
-          <small>Montant</small>
-          <strong>{{ fmt(status.total) }}</strong>
+          <ion-icon :icon="layersOutline" />
+          <small>Montant initial</small>
+          <strong>{{ fmtShort(status.total) }}</strong>
         </div>
         <div>
+          <ion-icon class="paid" :icon="arrowDownRight" />
           <small>{{ isPret ? 'Rendu' : 'Remboursé' }}</small>
-          <strong class="paid">{{ fmt(status.rembourse) }}</strong>
+          <strong class="paid">{{ fmtShort(status.rembourse) }}</strong>
         </div>
         <div>
-          <small>{{ isPret ? 'On me doit' : 'Je dois' }}</small>
-          <strong :class="status.settled ? 'paid' : 'due'">{{ status.settled ? 'Soldé' : fmt(status.reste) }}</strong>
+          <ion-icon :icon="walletOutline" />
+          <small>{{ isPret ? 'À recevoir' : 'À rembourser' }}</small>
+          <strong :class="isPret ? 'paid' : 'due'">{{ fmtShort(status.reste) }}</strong>
         </div>
       </div>
-      <div class="bar" role="progressbar" :aria-valuenow="pct(status.rembourse, status.total)" aria-valuemin="0" aria-valuemax="100">
-        <span :style="{ width: `${pct(status.rembourse, status.total)}%` }" />
+
+      <div class="bubo-card progress">
+        <div class="progress-head">
+          <span>Progression du remboursement</span>
+          <strong>{{ pct(status.rembourse, status.total) }} %</strong>
+        </div>
+        <div class="amber-bar" role="progressbar" :aria-valuenow="pct(status.rembourse, status.total)" aria-valuemin="0" aria-valuemax="100">
+          <span :style="{ width: `${pct(status.rembourse, status.total)}%` }" />
+        </div>
+        <p class="meta">{{ [emprunt.date, modeLabel(emprunt.mode_paiement)].filter(Boolean).join(' · ') }}</p>
       </div>
 
       <p class="section-title">{{ isPret ? 'Personnes qui me doivent' : 'Personnes à rembourser' }}</p>
@@ -67,7 +85,7 @@
         </ion-button>
       </div>
 
-      <p class="section-title">Versements</p>
+      <h2 class="section-title big">Historique des versements</h2>
       <ion-list v-if="repayments.length" inset>
         <ion-item
           v-for="r in repayments"
@@ -76,9 +94,10 @@
           :detail="false"
           @click="canEdit('remboursements', r) && editRepayment(r)"
         >
+          <div slot="start" class="icon-tile green"><ion-icon :icon="downloadOutline" /></div>
           <ion-label>
-            <h3>{{ personName(r.personne_uuid || '') }}</h3>
-            <p>{{ [r.date, modeLabel(r.mode_paiement), r.note].filter(Boolean).join(' · ') }}</p>
+            <h3>Versement<template v-if="status.parts.length > 1"> · {{ personName(r.personne_uuid || '') }}</template></h3>
+            <p>{{ [r.date ? longDate(String(r.date)) : '', modeLabel(r.mode_paiement), r.note].filter(Boolean).join(' · ') }}</p>
           </ion-label>
           <strong slot="end" class="paid">{{ fmt(Number(r.montant)) }}</strong>
           <ion-button
@@ -97,6 +116,13 @@
         {{ emprunt.rembourse ? 'Marqué remboursé, sans détail des versements.' : 'Aucun versement pour le moment.' }}
       </p>
 
+      <div v-if="!status.settled && editable" class="actions-bar">
+        <ion-button expand="block" @click="addRepayment">
+          <ion-icon slot="start" :icon="addOutline" />
+          {{ isPret ? 'Ajouter un versement reçu' : 'Ajouter un remboursement' }}
+        </ion-button>
+      </div>
+
       <entity-form
         entity="remboursements"
         :is-open="formOpen"
@@ -111,12 +137,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import {
-  IonModal, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon,
-  alertController, toastController,
+  IonModal, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon, alertController, toastController,
 } from '@ionic/vue'
-import { checkmarkDoneOutline, trashOutline } from 'ionicons/icons'
+import {
+  addOutline, checkmarkDoneOutline, chevronBack, createOutline, downloadOutline, layersOutline, trashOutline, walletOutline,
+} from 'ionicons/icons'
 import EntityForm from './EntityForm.vue'
-import { fmt, modeLabel, type Row } from '../services/entities'
+import AppHeader from './AppHeader.vue'
+import { arrowDownRight } from '../services/icons'
+import { fmt, fmtShort, modeLabel, type Row } from '../services/entities'
 import { lookup, remove, restore } from '../services/store'
 import { canCreate, canEdit } from '../services/permissions'
 import { loanStatus, repaymentsOf, sensOf, settleAll } from '../services/loans'
@@ -131,6 +160,22 @@ const repayments = computed(() => (props.emprunt ? repaymentsOf(props.emprunt.uu
 
 const personName = (uuid: string) => (uuid ? lookup('personnes', uuid)?.nom ?? 'Personne supprimée' : 'Sans personne')
 const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?'
+const initials = (name: string) => {
+  const words = name.split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase()
+}
+/** Les personnes de l'emprunt ; à défaut, sa description. */
+const names = computed(() => (status.value?.parts ?? []).map((p) => (p.personne_uuid ? personName(p.personne_uuid) : '')).filter(Boolean))
+const title = computed(() => names.value.join(', ') || String(props.emprunt?.description ?? ''))
+const longDate = (d: string) => {
+  const [y, m, day] = d.split('-').map(Number)
+  return y && m && day ? new Date(y, m - 1, day).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : d
+}
+/** Nouveau versement pour la première personne qui doit encore quelque chose, prérempli de son reste. */
+function addRepayment() {
+  const p = status.value?.parts.find((x) => x.reste > 0)
+  if (p) newRepayment(p.personne_uuid, p.reste)
+}
 const pct = (part: number, total: number) => (total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0)
 const today = () => {
   const d = new Date()
@@ -186,6 +231,23 @@ async function onSettleAll() {
 </script>
 
 <style scoped>
+.who { display: flex; align-items: center; gap: 14px; }
+.avatar-initials.big { width: 60px; height: 60px; font-size: 22px; }
+.who-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.who-text strong { font-size: 21px; font-weight: 800; }
+.who-text span { font-size: 16px; color: var(--ion-color-medium); }
+.who-amount { font-size: 24px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.figures.bubo-card { display: grid; grid-template-columns: repeat(3, 1fr); padding: 14px 4px; gap: 0; }
+.figures.bubo-card div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 6px; background: none; border-radius: 0; text-align: center; }
+.figures.bubo-card div + div { border-inline-start: 1px solid var(--ion-border-color); }
+.figures ion-icon { font-size: 26px; margin-bottom: 4px; }
+.figures.bubo-card small { font-size: 13px; color: var(--ion-text-color); }
+.figures.bubo-card strong { font-size: 19px; }
+.progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 16px; }
+.progress-head strong { font-size: 22px; font-weight: 800; }
+.progress .meta { margin-top: 8px; font-size: 13px; }
+.section-title.big { margin: 20px 16px 10px; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; text-transform: none; color: var(--ion-text-color); }
+.icon-tile.green { width: 40px; height: 40px; font-size: 22px; margin-inline-end: 14px; color: var(--ion-color-success); background: rgba(var(--ion-color-success-rgb), 0.14); }
 .head {
   padding: 12px 20px 0;
 }

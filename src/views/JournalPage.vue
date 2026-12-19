@@ -1,31 +1,27 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/settings" text="" />
-        </ion-buttons>
-        <ion-title>Journal d'activité</ion-title>
-        <ion-buttons slot="end">
-          <ion-button :disabled="loading" @click="load(true)">
-            <ion-icon slot="icon-only" :icon="refreshOutline" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <app-header title="Journal d'activité" back="/settings">
+      <template #end>
+        <ion-button :disabled="loading" aria-label="Actualiser" @click="load(true)">
+          <ion-icon slot="icon-only" :icon="refreshOutline" />
+        </ion-button>
+      </template>
+    </app-header>
 
     <ion-content>
       <ion-note v-if="error" color="danger" class="ion-padding ion-text-center" style="display: block">
         {{ error }}
       </ion-note>
 
-      <ion-list v-if="entries.length" inset>
-        <ion-item v-for="e in entries" :key="e.id">
-          <ion-icon slot="start" :icon="iconOf(e.action)" :color="colorOf(e.action)" />
+      <!-- Frise : un point par événement, relié par un trait vertical. -->
+      <ion-list v-if="entries.length" inset class="timeline">
+        <ion-item v-for="e in entries" :key="e.id" lines="none">
+          <span slot="start" class="dot" aria-hidden="true" />
+          <div slot="start" class="icon-tile" :class="colorOf(e.action)"><ion-icon :icon="iconOf(e.action)" /></div>
           <ion-label class="ion-text-wrap">
-            <h3>{{ actionLabel(e.action) }}<template v-if="e.entity"> · {{ entityLabel(e.entity) }}</template></h3>
+            <h2>{{ actionLabel(e.action) }}<template v-if="e.entity"> · {{ entityLabel(e.entity) }}</template></h2>
             <p v-if="e.libelle">{{ e.libelle }}</p>
-            <p>{{ who(e) }} · {{ when(e.created_at) }}</p>
+            <p>{{ when(e.created_at) }} · {{ who(e) }}</p>
           </ion-label>
         </ion-item>
       </ion-list>
@@ -44,13 +40,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonBackButton, IonContent, IonList,
+  IonPage, IonButton, IonContent, IonList,
   IonItem, IonLabel, IonIcon, IonNote, onIonViewWillEnter,
 } from '@ionic/vue'
 import {
   addCircleOutline, alertCircleOutline, createOutline, downloadOutline, logInOutline, logOutOutline, moonOutline,
   personAddOutline, refreshOutline, shieldCheckmarkOutline, trashOutline,
 } from 'ionicons/icons'
+import AppHeader from '../components/AppHeader.vue'
 import { api } from '../services/api'
 import { errorMessage } from '../services/auth'
 
@@ -126,6 +123,14 @@ onIonViewWillEnter(() => load(true))
 </script>
 
 <style scoped>
+.timeline { position: relative; padding: 6px 0; }
+.timeline::before { content: ''; position: absolute; left: 25px; top: 30px; bottom: 30px; width: 2px; background: var(--ion-border-color); }
+.timeline ion-item { --min-height: 76px; --background: transparent; }
+.dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ion-color-medium); background: var(--ion-item-background); margin: 0 14px 0 4px; z-index: 1; }
+.icon-tile { margin-inline-end: 14px; }
+.icon-tile.danger { color: var(--ion-color-danger); }
+.icon-tile.success { color: var(--ion-color-success); }
+
 .empty {
   text-align: center;
   padding: 72px 24px;

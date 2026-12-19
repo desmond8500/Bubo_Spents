@@ -102,6 +102,14 @@ export const fmt = (n: unknown) => {
   return settings.currency.trim() ? `${s} ${settings.currency.trim()}` : s
 }
 
+/** Montant court pour les gros chiffres des maquettes : « 275 000 F » quand la devise est le franc CFA. */
+export const fmtShort = (n: unknown) => {
+  const s = new Intl.NumberFormat('fr-FR').format(Number(n) || 0)
+  const cur = settings.currency.trim()
+  if (!cur) return s
+  return /^(f\s?cfa|xof|cfa)$/i.test(cur) ? `${s} F` : `${s} ${cur}`
+}
+
 const join = (...parts: Array<string | null | undefined | false>) => parts.filter(Boolean).join(' · ')
 
 /** Modes de paiement (mêmes valeurs que sur le serveur). */

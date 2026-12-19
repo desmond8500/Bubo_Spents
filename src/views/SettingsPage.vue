@@ -1,36 +1,37 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/resume" text="" />
-        </ion-buttons>
-        <ion-title>Paramètres</ion-title>
-      </ion-toolbar>
-    </ion-header>
+    <app-header title="Paramètres" back="/tabs/resume" />
 
     <ion-content>
-      <ion-list inset>
-        <ion-list-header><ion-label>Compte</ion-label></ion-list-header>
-        <ion-item>
+      <!-- Compte : toucher la carte pour changer le mot de passe. -->
+      <ion-list inset class="profile">
+        <ion-item button detail @click="openPassword()">
+          <div slot="start" class="avatar-initials big">{{ initials }}</div>
           <ion-label>
-            <h3>{{ session.user?.name }}</h3>
+            <h2>{{ session.user?.name }}</h2>
+            <span class="role-badge" :class="{ admin: session.user?.role === 'admin' }">
+              {{ roleLabel[session.user?.role ?? 'membre'] }}
+            </span>
             <p>{{ session.user?.email }}</p>
-            <p>{{ roleLabel[session.user?.role ?? 'membre'] }}</p>
           </ion-label>
-        </ion-item>
-        <ion-item button :detail="false" @click="openPassword">
-          <ion-icon slot="start" :icon="keyOutline" />
-          <ion-label>Changer le mot de passe</ion-label>
-        </ion-item>
-        <ion-item button :detail="false" @click="confirmLogout">
-          <ion-icon slot="start" :icon="logOutOutline" />
-          <ion-label>Se déconnecter</ion-label>
         </ion-item>
       </ion-list>
 
       <ion-list inset>
-        <ion-list-header><ion-label>Sécurité</ion-label></ion-list-header>
+        <ion-item>
+          <ion-icon slot="start" :icon="brushOutline" />
+          <ion-label>Apparence</ion-label>
+          <ion-note slot="end">Système</ion-note>
+        </ion-item>
+        <ion-item>
+          <ion-icon slot="start" :icon="cashOutline" />
+          <ion-input
+            v-model="settings.currency"
+            label="Devise"
+            class="currency"
+            placeholder="FCFA"
+          />
+        </ion-item>
         <ion-item v-if="biometric.native">
           <ion-icon slot="start" :icon="fingerPrint" />
           <ion-toggle
@@ -39,8 +40,8 @@
             @ion-change="onLockToggle"
           >
             <ion-label class="ion-text-wrap">
-              Verrouiller avec {{ biometric.label }}
-              <p>À l'ouverture et après 30 s hors de l'application. Le code du téléphone reste possible.</p>
+              Verrouillage biométrique
+              <p>{{ biometric.label }}, à l'ouverture et après 30 s ailleurs. Le code du téléphone reste possible.</p>
             </ion-label>
           </ion-toggle>
         </ion-item>
@@ -50,31 +51,62 @@
           </ion-label>
         </ion-item>
         <ion-item v-if="!biometric.native">
-          <ion-icon slot="start" :icon="fingerPrint" color="medium" />
-          <ion-label color="medium" class="ion-text-wrap">
-            Le verrouillage par empreinte ou visage est disponible dans l'application installée (Android, iPhone).
-          </ion-label>
+          <ion-icon slot="start" :icon="fingerPrint" />
+          <ion-toggle :checked="false" disabled>
+            <ion-label class="ion-text-wrap">
+              Verrouillage biométrique
+              <p>Disponible dans l'application installée (Android, iPhone).</p>
+            </ion-label>
+          </ion-toggle>
         </ion-item>
       </ion-list>
 
-      <ion-list v-if="isAdmin()" inset>
-        <ion-list-header><ion-label>Administration</ion-label></ion-list-header>
-        <ion-item button router-link="/settings/users" detail>
-          <ion-icon slot="start" :icon="peopleOutline" />
-          <ion-label>Utilisateurs et rôles</ion-label>
+      <ion-list inset>
+        <ion-item button :detail="false" :disabled="state.syncing" @click="sync">
+          <ion-icon slot="start" :icon="syncOutline" />
+          <ion-label>
+            <h3>Synchronisation</h3>
+            <p>{{ state.syncing ? 'En cours…' : `Dernière : ${lastSync}` }}<template v-if="pendingCount()"> · {{ pendingCount() }} en attente</template></p>
+          </ion-label>
+          <ion-icon slot="end" :icon="chevronForward" class="chev" />
         </ion-item>
-        <ion-item button router-link="/settings/journal" detail>
-          <ion-icon slot="start" :icon="listOutline" />
+        <ion-item v-if="state.error">
+          <ion-label color="danger" class="ion-text-wrap">{{ state.error }}</ion-label>
+        </ion-item>
+        <ion-item>
+          <ion-icon slot="start" :icon="timerOutline" />
+          <ion-toggle :checked="settings.autoSync" @ion-change="settings.autoSync = $event.detail.checked">
+            Synchro automatique (8 h)
+          </ion-toggle>
+        </ion-item>
+        <ion-item button router-link="/settings/backups" detail>
+          <ion-icon slot="start" :icon="serverOutline" />
+          <ion-label>Sauvegardes</ion-label>
+        </ion-item>
+        <ion-item v-if="canCreate('articles')" button router-link="/settings/import" detail>
+          <ion-icon slot="start" :icon="documentTextOutline" />
+          <ion-label>Import CSV</ion-label>
+        </ion-item>
+        <ion-item v-if="isAdmin()" button router-link="/settings/users" detail>
+          <ion-icon slot="start" :icon="peopleOutline" />
+          <ion-label>Utilisateurs</ion-label>
+        </ion-item>
+        <ion-item v-if="isAdmin()" button router-link="/settings/journal" detail>
+          <ion-icon slot="start" :icon="readerOutline" />
           <ion-label>Journal d'activité</ion-label>
         </ion-item>
       </ion-list>
 
       <ion-list inset>
-        <ion-list-header><ion-label>Serveur</ion-label></ion-list-header>
+        <ion-item button :detail="false" @click="openPassword()">
+          <ion-icon slot="start" :icon="keyOutline" />
+          <ion-label>Changer le mot de passe</ion-label>
+        </ion-item>
         <ion-item>
+          <ion-icon slot="start" :icon="globeOutline" />
           <ion-input
             v-model="settings.apiUrl"
-            label="URL de l'API"
+            label="Serveur (URL de l'API)"
             label-placement="stacked"
             type="url"
             :placeholder="DEFAULT_API_URL"
@@ -85,61 +117,20 @@
           <ion-icon slot="start" :icon="wifiOutline" />
           <ion-label>Tester la connexion</ion-label>
         </ion-item>
+        <ion-item button :detail="false" @click="confirmClear">
+          <ion-icon slot="start" :icon="trashOutline" color="danger" />
+          <ion-label color="danger">Effacer les données locales</ion-label>
+        </ion-item>
       </ion-list>
-
-      <ion-note class="ion-padding-horizontal" style="display: block">
+      <ion-note class="server-note">
         Sur un téléphone, « localhost » désigne le téléphone lui-même : saisissez l'adresse du serveur
         (par exemple http://192.168.1.10:8000/api).
       </ion-note>
 
       <ion-list inset>
-        <ion-list-header><ion-label>Affichage</ion-label></ion-list-header>
-        <ion-item>
-          <ion-input v-model="settings.currency" label="Devise" label-placement="stacked" placeholder="FCFA" />
-        </ion-item>
-      </ion-list>
-
-      <ion-list inset>
-        <ion-list-header><ion-label>Synchronisation</ion-label></ion-list-header>
-        <ion-item>
-          <ion-label>
-            <h3>Dernière synchronisation</h3>
-            <p>{{ lastSync }}</p>
-          </ion-label>
-        </ion-item>
-        <ion-item>
-          <ion-label>
-            <h3>En attente d'envoi</h3>
-            <p>{{ pendingCount() }} élément(s)</p>
-          </ion-label>
-        </ion-item>
-        <ion-item v-if="state.error">
-          <ion-label color="danger" class="ion-text-wrap">{{ state.error }}</ion-label>
-        </ion-item>
-        <ion-item>
-          <ion-toggle :checked="settings.autoSync" @ion-change="settings.autoSync = $event.detail.checked">
-            Synchronisation automatique toutes les 8 h
-          </ion-toggle>
-        </ion-item>
-        <ion-item button :detail="false" :disabled="state.syncing" @click="sync">
-          <ion-icon slot="start" :icon="syncOutline" />
-          <ion-label>Synchroniser maintenant</ion-label>
-        </ion-item>
-      </ion-list>
-
-      <ion-list inset>
-        <ion-list-header><ion-label>Données</ion-label></ion-list-header>
-        <ion-item button router-link="/settings/backups" detail>
-          <ion-icon slot="start" :icon="archiveOutline" />
-          <ion-label>Sauvegardes, export et restauration</ion-label>
-        </ion-item>
-        <ion-item v-if="canCreate('articles')" button router-link="/settings/import" detail>
-          <ion-icon slot="start" :icon="cloudUploadOutline" />
-          <ion-label>Importer des dépenses, articles, marques, fournisseurs</ion-label>
-        </ion-item>
-        <ion-item button :detail="false" @click="confirmClear">
-          <ion-icon slot="start" :icon="trashOutline" color="danger" />
-          <ion-label color="danger">Effacer les données locales</ion-label>
+        <ion-item button :detail="false" class="logout" @click="confirmLogout">
+          <ion-icon slot="start" :icon="logOutOutline" color="danger" />
+          <ion-label color="danger">Déconnexion</ion-label>
         </ion-item>
       </ion-list>
 
@@ -151,10 +142,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList,
-  IonListHeader, IonItem, IonLabel, IonInput, IonIcon, IonNote, IonToggle, alertController, toastController,
+  IonPage, IonContent, IonList, IonItem, IonLabel, IonInput, IonIcon, IonNote, IonToggle, alertController, toastController,
 } from '@ionic/vue'
-import { archiveOutline, cloudUploadOutline, fingerPrint, keyOutline, listOutline, logOutOutline, peopleOutline, syncOutline, trashOutline, wifiOutline } from 'ionicons/icons'
+import {
+  brushOutline, cashOutline, chevronForward, documentTextOutline, fingerPrint, globeOutline, keyOutline, logOutOutline,
+  peopleOutline, readerOutline, serverOutline, syncOutline, timerOutline, trashOutline, wifiOutline,
+} from 'ionicons/icons'
+import AppHeader from '../components/AppHeader.vue'
 import { useRouter } from 'vue-router'
 import { api } from '../services/api'
 import { changePassword, errorMessage, logout } from '../services/auth'
@@ -166,6 +160,10 @@ import { appBuildDate, appVersion } from '../services/updates'
 import { authenticate, biometric, canLock, disableLock, enableLock, refreshBiometry } from '../services/biometric'
 
 const router = useRouter()
+const initials = computed(() => {
+  const words = String(session.user?.name ?? '?').split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase()
+})
 /** Permet de vérifier que l'appareil a bien reçu le dernier déploiement. */
 const buildLabel = new Date(appBuildDate).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
 const testing = ref(false)
@@ -285,6 +283,17 @@ async function confirmClear() {
 </script>
 
 <style scoped>
+.profile ion-item { --min-height: 92px; }
+.avatar-initials.big { width: 64px; height: 64px; font-size: 22px; margin: 10px 16px 10px 0; }
+.profile h2 { font-size: 21px !important; margin-bottom: 6px; }
+.profile p { margin-top: 6px; }
+ion-item ion-icon[slot='start'] { font-size: 24px; margin-inline-end: 16px; color: var(--ion-text-color); }
+ion-item ion-icon[slot='start'][color='danger'] { color: var(--ion-color-danger); }
+ion-item { font-size: 17px; --min-height: 58px; }
+ion-note[slot='end'] { font-size: 16px; }
+.currency { text-align: end; --placeholder-color: var(--ion-color-medium); }
+.logout { font-weight: 700; }
+.server-note { display: block; margin: -4px 32px 14px; font-size: 12px; }
 .version {
   margin: 8px 0 24px;
   text-align: center;

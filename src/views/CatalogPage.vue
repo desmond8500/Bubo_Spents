@@ -1,43 +1,50 @@
 <template>
   <ion-page>
-    <ion-header>
+    <app-header title="Catalogue">
       <ion-toolbar>
-        <ion-title>Catalogue</ion-title>
+        <ion-segment value="catalogue" @ion-change="onSection">
+          <ion-segment-button value="achats" layout="icon-start">
+            <ion-icon :icon="cartOutline" />
+            <ion-label>Achats à faire</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="catalogue" layout="icon-start">
+            <ion-icon :icon="layersOutline" />
+            <ion-label>Mon catalogue</ion-label>
+          </ion-segment-button>
+        </ion-segment>
       </ion-toolbar>
-    </ion-header>
+    </app-header>
     <ion-content>
       <ion-list inset>
-        <ion-item router-link="/tabs/catalogue/achats" detail>
-          <ion-icon slot="start" :icon="cartOutline" color="secondary" />
+        <ion-item v-for="link in CATALOG_LINKS" :key="link.to" :router-link="link.to" detail>
+          <div slot="start" class="icon-tile"><ion-icon :icon="link.icon" /></div>
           <ion-label>
-            <h3>Achats à faire</h3>
-            <p>Liste de courses du foyer, rangée par fournisseur</p>
+            <h2>{{ link.label }}</h2>
+            <p>{{ visible(link.key).length }} élément(s)</p>
           </ion-label>
-          <ion-note slot="end">{{ pending().length }}</ion-note>
         </ion-item>
       </ion-list>
-      <ion-list>
-        <ion-item v-for="link in links" :key="link.to" :router-link="link.to" detail>
-          <ion-icon slot="start" :icon="link.icon" />
-          <ion-label>{{ link.label }}</ion-label>
-          <ion-note slot="end">{{ visible(link.key).length }}</ion-note>
-        </ion-item>
-      </ion-list>
+      <p class="hint">Le catalogue est commun au foyer : les dépenses générales et les achats à faire s'appuient dessus.</p>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonList, IonItem, IonLabel, IonIcon, IonNote } from '@ionic/vue'
-import { cartOutline, layersOutline, receiptOutline, pricetagOutline, storefrontOutline } from 'ionicons/icons'
-import type { EntityKey } from '../services/entities'
+import { useRouter } from 'vue-router'
+import { IonPage, IonToolbar, IonContent, IonList, IonItem, IonLabel, IonIcon, IonSegment, IonSegmentButton } from '@ionic/vue'
+import { cartOutline, layersOutline } from 'ionicons/icons'
+import AppHeader from '../components/AppHeader.vue'
+import { CATALOG_LINKS } from '../services/catalogLinks'
 import { visible } from '../services/store'
-import { pending } from '../services/shopping'
 
-const links: Array<{ to: string; label: string; icon: string; key: EntityKey }> = [
-  { to: '/tabs/catalogue/articles', label: 'Articles', icon: receiptOutline, key: 'articles' },
-  { to: '/tabs/catalogue/categories', label: 'Catégories', icon: layersOutline, key: 'categories' },
-  { to: '/tabs/catalogue/marques', label: 'Marques', icon: pricetagOutline, key: 'marques' },
-  { to: '/tabs/catalogue/fournisseurs', label: 'Fournisseurs', icon: storefrontOutline, key: 'fournisseurs' },
-]
+const router = useRouter()
+function onSection(ev: CustomEvent) {
+  if (ev.detail.value === 'achats') router.replace('/tabs/catalogue')
+}
 </script>
+
+<style scoped>
+.icon-tile { margin: 8px 14px 8px 0; }
+ion-item { --min-height: 72px; }
+.hint { margin: 4px 32px; font-size: 13px; color: var(--ion-color-medium); }
+</style>

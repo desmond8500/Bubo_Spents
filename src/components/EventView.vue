@@ -1,41 +1,62 @@
 <template>
   <ion-modal :is-open="isOpen" @didDismiss="emit('close')">
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-button @click="emit('close')">Fermer</ion-button>
-        </ion-buttons>
-        <ion-title>Événement</ion-title>
-        <ion-buttons v-if="evenement" slot="end">
-          <ion-button @click="emit('edit', evenement)">Modifier</ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-    </ion-header>
+    <app-header :title="evenement?.nom ?? 'Événement'" kicker="Événement">
+      <template #start>
+        <ion-button aria-label="Fermer" @click="emit('close')">
+          <ion-icon slot="icon-only" :icon="chevronBack" />
+        </ion-button>
+      </template>
+      <template v-if="evenement" #end>
+        <ion-button aria-label="Modifier" @click="emit('edit', evenement)">
+          <ion-icon slot="icon-only" :icon="createOutline" />
+        </ion-button>
+      </template>
+    </app-header>
 
     <ion-content v-if="evenement && status" class="with-fab">
       <div class="head">
-        <span v-if="evenement.type" class="tag">{{ typeEvenementLabel(evenement.type) }}</span>
-        <h1>{{ evenement.nom }}</h1>
-        <p class="meta">{{ [periodeLabel(evenement.date, evenement.date_fin), evenement.lieu].filter(Boolean).join(' · ') }}</p>
-        <p v-if="evenement.description" class="desc">{{ evenement.description }}</p>
+        <div class="icon-tile"><ion-icon :icon="calendarNumberOutline" /></div>
+        <div>
+          <span v-if="evenement.type" class="tag">{{ typeEvenementLabel(evenement.type) }}</span>
+          <p class="meta">{{ [periodeLabel(evenement.date, evenement.date_fin), evenement.lieu].filter(Boolean).join(' · ') }}</p>
+        </div>
+      </div>
+      <p v-if="evenement.description" class="desc">{{ evenement.description }}</p>
+
+      <!-- Budget : part engagée (payé + reste à payer). -->
+      <div v-if="status.budget" class="bubo-card budget-card">
+        <div class="budget-line">
+          <span>Budget : <strong>{{ fmtShort(status.budget) }}</strong></span>
+          <span class="pct">{{ pct(status.estime, status.budget) }} %</span>
+        </div>
+        <div class="amber-bar" :class="{ over: status.estime > status.budget }">
+          <span :style="{ width: `${pct(status.estime, status.budget)}%` }" />
+        </div>
       </div>
 
       <div class="figures">
-        <div>
-          <small>Prévu</small>
-          <strong>{{ fmt(status.prevu) }}</strong>
-        </div>
-        <div>
+        <div class="bubo-card">
+          <ion-icon :icon="walletOutline" />
           <small>Payé</small>
-          <strong class="paid">{{ fmt(status.paye) }}</strong>
+          <strong class="paid">{{ fmtShort(status.paye) }}</strong>
         </div>
-        <div>
-          <small>Reste à payer</small>
-          <strong :class="status.reste > 0 ? 'due' : 'paid'">{{ fmt(status.reste) }}</strong>
+        <div class="bubo-card">
+          <ion-icon :icon="hourglassOutline" />
+          <small>À payer</small>
+          <strong :class="status.reste > 0 ? 'due' : 'paid'">{{ fmtShort(status.reste) }}</strong>
+        </div>
+        <div class="bubo-card">
+          <ion-icon :icon="peopleOutline" />
+          <small>Participations</small>
+          <strong class="dons">{{ fmtShort(status.dons) }}</strong>
         </div>
       </div>
-      <div class="bar" role="progressbar" :aria-valuenow="pct(status.paye, status.estime)" aria-valuemin="0" aria-valuemax="100">
-        <span :style="{ width: `${pct(status.paye, status.estime)}%` }" />
+      <p v-if="status.prevu" class="note">Prévu au total : {{ fmt(status.prevu) }}</p>
+
+      <div class="net">
+        <ion-icon :icon="layersOutline" />
+        <span>{{ status.aMaCharge < 0 ? 'Excédent' : 'Coût net prévu' }}</span>
+        <strong>{{ fmtShort(Math.abs(status.aMaCharge)) }}</strong>
       </div>
 
       <!-- Les participations ne sont pas des dépenses : elles se retirent du coût de l'événement. -->
@@ -198,13 +219,17 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-  IonModal, IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon,
+  IonModal, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon,
   IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, IonSegment, IonSegmentButton, toastController,
 } from '@ionic/vue'
-import { addOutline, arrowUndoOutline, checkmarkCircle, giftOutline, swapHorizontalOutline, trashOutline, walletOutline, warningOutline } from 'ionicons/icons'
+import {
+  addOutline, arrowUndoOutline, calendarNumberOutline, checkmarkCircle, chevronBack, createOutline, giftOutline,
+  hourglassOutline, layersOutline, peopleOutline, swapHorizontalOutline, trashOutline, walletOutline, warningOutline,
+} from 'ionicons/icons'
 import EntityForm from './EntityForm.vue'
+import AppHeader from './AppHeader.vue'
 import EventDonut from './EventDonut.vue'
-import { fmt, modeLabel, periodeLabel, typeEvenementLabel, type Row } from '../services/entities'
+import { fmt, fmtShort, modeLabel, periodeLabel, typeEvenementLabel, type Row } from '../services/entities'
 import { lookup, remove, restore, update } from '../services/store'
 import { eventStatus } from '../services/events'
 import { chooseTransfer } from '../services/transfer'
@@ -335,8 +360,31 @@ async function removeLine(l: Row, ev: Event) {
 
 <style scoped>
 .head {
-  padding: 12px 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 12px;
 }
+.head .icon-tile { width: 52px; height: 52px; font-size: 28px; }
+.head .meta { margin-top: 4px; }
+.budget-card .budget-line { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 19px; font-weight: 600; }
+.budget-card strong { color: var(--ion-color-primary); font-weight: 800; }
+.budget-card .pct { font-size: 17px; }
+.net {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--bubo-total-bg);
+  font-size: 18px;
+  font-weight: 700;
+}
+.net ion-icon { font-size: 24px; }
+.net span { flex: 1; }
+.net strong { font-size: 24px; font-weight: 800; color: var(--ion-color-secondary-shade); white-space: nowrap; }
+.dons { color: var(--ion-color-primary); }
 .head h1 {
   margin: 8px 0 4px;
   font-size: 24px;
@@ -364,22 +412,25 @@ async function removeLine(l: Row, ev: Event) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  padding: 16px 16px 8px;
+  margin: 0 16px 8px;
 }
-.figures div {
+.figures .bubo-card {
   display: flex;
   flex-direction: column;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(var(--ion-color-primary-rgb), 0.07);
+  align-items: center;
+  margin: 0;
+  padding: 10px 4px;
   min-width: 0;
+  text-align: center;
 }
+.figures ion-icon { font-size: 26px; margin-bottom: 4px; }
 .figures small {
-  font-size: 12px;
-  color: var(--ion-color-medium);
+  font-size: 13px;
+  color: var(--ion-text-color);
 }
 .figures strong {
-  font-size: 15px;
+  font-size: 16px;
+  white-space: nowrap;
   line-height: 1.2;
   font-weight: 800;
   font-variant-numeric: tabular-nums;

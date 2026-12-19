@@ -34,8 +34,10 @@ const routes: RouteRecordRaw[] = [
       entityRoute('emprunts', 'emprunts'),
       entityRoute('emprunts/personnes', 'personnes'),
       entityRoute('emprunts/remboursements', 'remboursements'),
-      { path: 'catalogue', component: () => import('../views/CatalogPage.vue') },
-      { path: 'catalogue/achats', component: () => import('../views/ShoppingPage.vue') },
+      // Onglet Catalogue : les achats à faire d'abord, puis « Mon catalogue » (articles, catégories…).
+      { path: 'catalogue', component: () => import('../views/ShoppingPage.vue') },
+      { path: 'catalogue/achats', redirect: '/tabs/catalogue' },
+      { path: 'catalogue/liste', component: () => import('../views/CatalogPage.vue') },
       entityRoute('catalogue/articles', 'articles'),
       entityRoute('catalogue/categories', 'categories'),
       entityRoute('catalogue/marques', 'marques'),

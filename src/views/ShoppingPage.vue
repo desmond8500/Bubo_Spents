@@ -1,55 +1,61 @@
 <template>
   <ion-page>
-    <ion-header>
+    <app-header title="Catalogue">
+      <template #end>
+        <ion-button
+          :aria-label="mode === 'fournisseur' ? 'Afficher en une seule liste' : 'Ranger par fournisseur'"
+          @click="setMode(mode === 'fournisseur' ? 'liste' : 'fournisseur')"
+        >
+          <ion-icon slot="icon-only" :icon="mode === 'fournisseur' ? listOutline : storefrontOutline" />
+        </ion-button>
+      </template>
       <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-back-button default-href="/tabs/catalogue" text="" />
-        </ion-buttons>
-        <ion-title>Achats à faire</ion-title>
-        <ion-buttons slot="end">
-          <ion-button :disabled="state.syncing" aria-label="Synchroniser" @click="sync">
-            <ion-icon slot="icon-only" :icon="syncOutline" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-      <ion-toolbar>
-        <ion-segment :value="mode" @ion-change="setMode(String($event.detail.value))">
-          <ion-segment-button value="fournisseur"><ion-label>Par fournisseur</ion-label></ion-segment-button>
-          <ion-segment-button value="liste"><ion-label>Liste</ion-label></ion-segment-button>
+        <ion-segment value="achats" @ion-change="onSection">
+          <ion-segment-button value="achats" layout="icon-start">
+            <ion-icon :icon="cartOutline" />
+            <ion-label>Achats à faire</ion-label>
+          </ion-segment-button>
+          <ion-segment-button value="catalogue" layout="icon-start">
+            <ion-icon :icon="layersOutline" />
+            <ion-label>Mon catalogue</ion-label>
+          </ion-segment-button>
         </ion-segment>
       </ion-toolbar>
-      <ion-toolbar v-if="fournisseursUtilises.length">
+    </app-header>
+
+    <ion-content class="with-fab">
+      <ion-refresher slot="fixed" @ion-refresh="onRefresh">
+        <ion-refresher-content />
+      </ion-refresher>
+
+      <div class="quick-row">
+        <form v-if="writable" class="quick" @submit.prevent="onQuickAdd">
+          <ion-icon :icon="addOutline" aria-hidden="true" />
+          <input
+            v-model="quick"
+            :placeholder="chez ? `Ajouter chez ${chezNom}…` : 'Ajouter « riz x3 »'"
+            enterkeyhint="done"
+            aria-label="Ajouter un achat"
+          />
+        </form>
         <ion-select
-          class="shop-filter"
+          v-if="fournisseursUtilises.length"
+          class="chez"
+          :class="{ active: !!chez }"
           interface="action-sheet"
-          label="Je suis chez"
-          label-placement="start"
+          aria-label="Je suis chez"
           :value="chez"
+          :selected-text="chez ? chezNom : 'Je suis chez…'"
           cancel-text="Annuler"
           @ion-change="chez = String($event.detail.value ?? '')"
         >
+          <ion-icon slot="start" :icon="locationOutline" aria-hidden="true" />
           <ion-select-option value="">Tous les fournisseurs</ion-select-option>
           <ion-select-option v-for="f in fournisseursUtilises" :key="f.uuid" :value="f.uuid">
             {{ f.nom }} ({{ f.count }})
           </ion-select-option>
         </ion-select>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="with-fab">
-      <form v-if="writable" class="quick" @submit.prevent="onQuickAdd">
-        <ion-input
-          v-model="quick"
-          :placeholder="chez ? `Ajouter chez ${chezNom}…` : 'Ajouter : « 2 savons », « riz x3 »…'"
-          enterkeyhint="done"
-          aria-label="Ajouter un achat"
-          fill="outline"
-          shape="round"
-        />
-        <ion-button type="submit" shape="round" :disabled="!quick.trim()" aria-label="Ajouter">
-          <ion-icon slot="icon-only" :icon="addOutline" />
-        </ion-button>
-      </form>
+      </div>
 
       <p v-if="restants.length" class="summary">
         {{ restants.length }} article(s) à acheter
@@ -65,37 +71,44 @@
       <p v-else-if="!groupes.length" class="note">Tout est acheté{{ chez ? ` chez ${chezNom}` : '' }}.</p>
 
       <ion-list v-for="g in groupes" :key="g.key" inset>
-        <ion-list-header>
-          <ion-label>
-            {{ g.title }} · {{ g.items.length }}
-          </ion-label>
-          <ion-note v-if="g.total" class="group-total">{{ fmt(g.total) }}</ion-note>
-        </ion-list-header>
-        <ion-item-sliding v-for="a in g.items" :key="a.uuid">
-          <ion-item :detail="false">
-            <ion-checkbox
-              slot="start"
-              :checked="false"
-              :disabled="!canEdit('achats', a)"
-              :aria-label="`Acheté : ${label(a)}`"
-              @ion-change="onCheck(a)"
-            />
-            <ion-label class="ion-text-wrap" @click="edit(a)">
-              <h3 :class="{ urgent: a.urgent }">
-                <ion-icon v-if="a.urgent" :icon="flameOutline" color="danger" aria-label="Urgent" />
-                {{ label(a) }}
-                <span v-if="Number(a.quantite) > 1" class="qty">x{{ a.quantite }}</span>
-              </h3>
-              <p v-if="details(a)">{{ details(a) }}</p>
-            </ion-label>
-            <ion-note v-if="Number(a.montant_estime)" slot="end" class="price">{{ fmt(Number(a.montant_estime)) }}</ion-note>
-          </ion-item>
-          <ion-item-options v-if="canEdit('achats', a)" side="end">
-            <ion-item-option color="danger" @click="onRemove(a, $event)">
-              <ion-icon slot="icon-only" :icon="trashOutline" />
-            </ion-item-option>
-          </ion-item-options>
-        </ion-item-sliding>
+        <ion-item button :detail="false" class="group-head" @click="toggleGroup(g.key)">
+          <div slot="start" class="shop-logo">
+            <img v-if="shopLogo(g.key)" :src="shopLogo(g.key)!" alt="" />
+            <span v-else>{{ g.title.charAt(0).toUpperCase() }}</span>
+          </div>
+          <ion-label>{{ g.title }} ({{ g.items.length }})</ion-label>
+          <ion-note v-if="g.total" slot="end" class="group-total">{{ fmt(g.total) }}</ion-note>
+          <ion-icon slot="end" :icon="collapsed.has(g.key) ? chevronDown : chevronUp" />
+        </ion-item>
+        <template v-if="!collapsed.has(g.key)">
+          <ion-item-sliding v-for="a in g.items" :key="a.uuid">
+            <ion-item button detail @click="edit(a)">
+              <ion-checkbox
+                slot="start"
+                :checked="false"
+                :disabled="!canEdit('achats', a)"
+                :aria-label="`Acheté : ${label(a)}`"
+                @click.stop
+                @ion-change="onCheck(a)"
+              />
+              <div slot="start" class="thumb">
+                <img v-if="photo(a)" :src="photo(a)!" alt="" />
+                <ion-icon v-else :icon="bagHandleOutline" />
+              </div>
+              <ion-label class="ion-text-wrap">
+                <h2>{{ label(a) }}</h2>
+                <p>{{ details(a) }}</p>
+              </ion-label>
+              <span v-if="a.urgent" slot="end" class="pill-urgent">Urgent</span>
+              <ion-note v-else-if="Number(a.montant_estime)" slot="end" class="price">{{ fmt(Number(a.montant_estime)) }}</ion-note>
+            </ion-item>
+            <ion-item-options v-if="canEdit('achats', a)" side="end">
+              <ion-item-option color="danger" @click="onRemove(a, $event)">
+                <ion-icon slot="icon-only" :icon="trashOutline" />
+              </ion-item-option>
+            </ion-item-options>
+          </ion-item-sliding>
+        </template>
       </ion-list>
 
       <template v-if="achetes.length">
@@ -132,8 +145,16 @@
         </ion-list>
       </template>
 
+      <!-- Accès au catalogue commun. -->
+      <div class="tiles">
+        <router-link v-for="t in CATALOG_LINKS" :key="t.to" class="shortcut center" :to="t.to">
+          <ion-icon :icon="t.icon" />
+          <span>{{ t.label }}</span>
+        </router-link>
+      </div>
+
       <ion-fab v-if="writable" slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button color="secondary" aria-label="Nouvel achat" @click="create()">
+        <ion-fab-button aria-label="Nouvel achat" @click="create()">
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
       </ion-fab>
@@ -152,17 +173,21 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import {
-  IonPage, IonHeader, IonToolbar, IonTitle, IonButtons, IonBackButton, IonContent, IonList, IonListHeader, IonItem,
-  IonLabel, IonNote, IonIcon, IonCheckbox, IonInput, IonButton, IonFab, IonFabButton, IonItemSliding, IonItemOptions,
-  IonItemOption, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, toastController,
+  IonPage, IonToolbar, IonContent, IonList, IonItem, IonLabel, IonNote, IonIcon, IonCheckbox, IonButton, IonFab,
+  IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, IonSegment, IonSegmentButton, IonSelect, IonSelectOption,
+  IonRefresher, IonRefresherContent, toastController,
 } from '@ionic/vue'
 import {
-  addOutline, cartOutline, chevronDown, chevronForward, flameOutline, receiptOutline, syncOutline, trashOutline,
+  addOutline, bagHandleOutline, cartOutline, chevronDown, chevronForward, chevronUp, layersOutline, listOutline,
+  locationOutline, receiptOutline, storefrontOutline, trashOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
+import AppHeader from '../components/AppHeader.vue'
+import { CATALOG_LINKS } from '../services/catalogLinks'
 import { fmt, type Row } from '../services/entities'
-import { lookup, remove, restore, state, sync } from '../services/store'
+import { lookup, remove, restore, sync } from '../services/store'
 import { canCreate, canEdit } from '../services/permissions'
 import { bought, clearBought, fournisseurOf, groups, label, pending, quickAdd, toggle } from '../services/shopping'
 
@@ -183,6 +208,22 @@ function setMode(v: string) {
     /* stockage indisponible : le choix vaut pour cette visite */
   }
 }
+
+const router = useRouter()
+/** « Mon catalogue » : la liste des articles, catégories, marques et fournisseurs. */
+function onSection(ev: CustomEvent) {
+  if (ev.detail.value === 'catalogue') router.replace('/tabs/catalogue/liste')
+}
+
+async function onRefresh(ev: CustomEvent) {
+  await sync()
+  ;(ev.target as unknown as { complete: () => void }).complete()
+}
+
+const collapsed = reactive(new Set<string>())
+const toggleGroup = (key: string) => (collapsed.has(key) ? collapsed.delete(key) : collapsed.add(key))
+const shopLogo = (key: string) => lookup('fournisseurs', key)?.logo ?? null
+const photo = (a: Row) => lookup('articles', a.article_uuid)?.images?.[0] ?? null
 
 const writable = computed(() => canCreate('achats'))
 const chez = ref('')
@@ -210,8 +251,14 @@ const fournisseursUtilises = computed(() => {
 })
 
 const fournisseurNom = (a: Row) => lookup('fournisseurs', fournisseurOf(a))?.nom ?? ''
-const details = (a: Row) =>
-  [mode.value === 'liste' ? fournisseurNom(a) : '', a.note].filter(Boolean).join(' · ')
+/** « x3 (1 kg) » : quantité et conditionnement de l'article, puis fournisseur (vue liste) et note. */
+function details(a: Row) {
+  const article = lookup('articles', a.article_uuid)
+  const pack = article?.poids && article?.unite ? `(${String(article.poids).replace('.', ',')} ${article.unite})` : ''
+  return [[`x${Number(a.quantite) || 1}`, pack].filter(Boolean).join(' '), mode.value === 'liste' ? fournisseurNom(a) : '', a.note]
+    .filter(Boolean)
+    .join(' · ')
+}
 
 async function toast(message: string, buttons: any[] = [], color?: string) {
   const t = await toastController.create({ message, color, duration: buttons.length ? 4500 : 2500, position: 'bottom', buttons })
@@ -298,76 +345,89 @@ function recordExpense(a: Row, ev: Event) {
 </script>
 
 <style scoped>
+.quick-row { display: flex; gap: 10px; align-items: stretch; margin: 0 16px 12px; }
 .quick {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 12px 16px 0;
-}
-.quick ion-input {
   flex: 1;
-  --padding-start: 16px;
-}
-.quick ion-button {
-  margin: 0;
-}
-.summary,
-.note {
-  margin: 10px 32px 0;
-  font-size: 13px;
-  color: var(--ion-color-medium);
-}
-.shop-filter {
-  padding: 0 16px;
-}
-.group-total {
-  margin-right: 16px;
-  font-variant-numeric: tabular-nums;
-}
-h3 {
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--ion-border-color);
+  background: var(--ion-item-background);
 }
-h3.urgent {
-  font-weight: 700;
+.quick ion-icon { font-size: 22px; flex: none; }
+.quick input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 16px;
 }
-.qty {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ion-color-secondary-shade);
-}
-.price {
-  font-variant-numeric: tabular-nums;
-}
-.done h3 {
-  text-decoration: line-through;
-  color: var(--ion-color-medium);
-}
-.bought-toggle {
-  margin: 18px 16px 0;
-  --background: transparent;
+.quick input::placeholder { color: var(--ion-text-color); opacity: 0.75; }
+.chez {
+  flex: none;
+  max-width: 48%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  color: var(--bubo-lavender-text);
+  background: var(--bubo-lavender);
   font-weight: 600;
+  --placeholder-opacity: 1;
 }
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 56px 32px;
-  text-align: center;
-  color: var(--ion-color-medium);
+.chez ion-icon { font-size: 20px; margin-inline-end: 6px; }
+.chez.active { color: #fff; background: var(--ion-color-primary); }
+.summary,
+.note { margin: 0 32px 10px; font-size: 13px; color: var(--ion-color-medium); }
+.group-head { --min-height: 54px; font-size: 18px; font-weight: 700; }
+.group-head ion-icon { font-size: 22px; color: var(--ion-text-color); }
+.group-total { margin-inline-end: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.shop-logo {
+  width: 30px;
+  height: 30px;
+  margin-inline-end: 12px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--ion-color-danger);
 }
-.empty ion-icon {
-  font-size: 56px;
-  margin-bottom: 8px;
+.shop-logo img { width: 100%; height: 100%; object-fit: cover; }
+ion-checkbox { margin-inline-end: 12px; }
+.thumb {
+  width: 56px;
+  height: 56px;
+  margin: 6px 14px 6px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  color: var(--ion-color-primary);
+  background: var(--bubo-lavender);
 }
-.empty p {
-  margin: 4px 0;
-}
-.empty .hint {
-  font-size: 13px;
-  max-width: 320px;
-  line-height: 1.4;
+.thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pill-urgent { margin-inline-end: 4px; }
+.qty { font-size: 13px; font-weight: 700; color: var(--ion-color-secondary-shade); }
+.price { font-variant-numeric: tabular-nums; }
+.done h3 { text-decoration: line-through; color: var(--ion-color-medium); }
+.bought-toggle { margin: 8px 16px 0; --background: transparent; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 16px 12px; max-width: calc(100% - 96px); }
+.tiles .shortcut { padding: 10px 4px; gap: 6px; }
+.tiles .shortcut span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.empty { display: flex; flex-direction: column; align-items: center; }
+.empty p { margin: 4px 0; }
+.empty .hint { font-size: 13px; max-width: 320px; line-height: 1.4; }
+@media (min-width: 768px) {
+  .tiles { max-width: none; }
 }
 </style>
