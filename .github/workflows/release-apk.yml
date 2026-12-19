@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            ALIAS="$KEY_ALIAS"; PASS="$KEYSTORE_PASSWORD"
+            ALIAS="${KEY_ALIAS:-bubo}"; PASS="$KEYSTORE_PASSWORD"  # alias « bubo » par défaut (scripts/create-keystore.sh)
             echo "SIGNATURE=votre clé (mises à jour possibles par-dessus l'ancienne version)" >> "$GITHUB_ENV"
           else
             # Sans clé enregistrée : clé temporaire. L'APK s'installe, mais il faudra désinstaller l'ancienne version avant la suivante.
