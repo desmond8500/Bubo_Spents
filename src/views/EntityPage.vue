@@ -539,7 +539,7 @@ function rowSubtitle(row: Row) {
 }
 /** Pastille du mode de paiement (Wave, Orange Money…) devant le sous-titre d'une dépense. */
 const MODE_BADGES: Record<string, string> = { wave: 'W', orange_money: 'OM', espece: '₣', virement: '⇄', cheque: '✓' }
-const modeBadge = (row: Row) => (isDepense.value || props.entity === 'revenus' ? MODE_BADGES[String(row.mode_paiement)] ?? null : null)
+const modeBadge = (row: Row) => (isDepense.value ? MODE_BADGES[String(row.mode_paiement)] ?? null : null)
 
 const loanPct = (row: Row) => {
   const st = loanStatus(row)
