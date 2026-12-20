@@ -3,7 +3,7 @@
     <ion-tabs>
       <ion-router-outlet />
       <ion-tab-bar slot="bottom">
-        <div class="rail-brand" aria-hidden="true"><owl-mark class="brand-mark" /><span>Bubo<br />Spents</span></div>
+        <div class="rail-brand" title="Bubo Spents"><owl-mark class="brand-mark" /></div>
         <ion-tab-button tab="resume" href="/tabs/resume">
           <ion-icon :icon="homeOutline" />
           <ion-label>Résumé</ion-label>

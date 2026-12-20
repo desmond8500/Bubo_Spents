@@ -58,8 +58,9 @@
     </table>
     <p v-else class="empty-ops">{{ query ? 'Aucune opération ne correspond.' : 'Aucune opération ce mois-ci.' }}</p>
 
-    <router-link v-if="hidden > 0" class="more-link" to="/tabs/depenses">
-      {{ hidden }} autre{{ hidden > 1 ? 's' : '' }} opération{{ hidden > 1 ? 's' : '' }} · Voir les dépenses
+    <router-link v-if="operations.length" class="more-link" to="/tabs/depenses">
+      Voir toutes les opérations<template v-if="hidden > 0"> ({{ filtered.length }})</template>
+      <ion-icon :icon="arrowForward" aria-hidden="true" />
     </router-link>
   </section>
 </template>
@@ -68,7 +69,7 @@
 import { computed, ref } from 'vue'
 import { IonIcon } from '@ionic/vue'
 import {
-  businessOutline, cashOutline, chevronDown, chevronUp, documentTextOutline, ellipsisHorizontal, phonePortraitOutline,
+  arrowForward, businessOutline, cashOutline, chevronDown, chevronUp, documentTextOutline, ellipsisHorizontal, phonePortraitOutline,
   searchOutline, swapVertical,
 } from 'ionicons/icons'
 import { fmtShort, modeLabel, type EntityKey, type Row } from '../services/entities'
@@ -115,7 +116,7 @@ const filtered = computed(() => {
     return d * sortDir.value
   })
 })
-const shown = computed(() => filtered.value.slice(0, props.limit ?? 8))
+const shown = computed(() => filtered.value.slice(0, props.limit ?? 6))
 const hidden = computed(() => filtered.value.length - shown.value.length)
 
 function dateLabel(iso: string) {
@@ -134,57 +135,58 @@ function payIcon(mode: string) {
 
 <style scoped>
 .ops { display: flex; flex-direction: column; }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+.panel-head h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; color: var(--ion-text-color); }
 .search {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: min(340px, 50%);
-  padding: 9px 12px;
+  width: min(360px, 50%);
+  padding: 7px 12px;
   border: 1px solid var(--ion-border-color);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--bubo-surface);
   color: var(--ion-color-medium);
 }
 .search:focus-within { border-color: var(--ion-color-primary); }
-.search ion-icon { font-size: 20px; flex: none; }
-.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 15px; color: var(--ion-text-color); }
+.search ion-icon { font-size: 18px; flex: none; }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ion-text-color); }
 
 table { width: 100%; border-collapse: collapse; }
 th {
-  padding: 12px 10px;
+  padding: 9px 10px;
   border-top: 1px solid var(--ion-border-color);
   border-bottom: 1px solid var(--ion-border-color);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   text-align: start;
   white-space: nowrap;
 }
-td { padding: 10px; border-bottom: 1px solid var(--ion-border-color); font-size: 15px; vertical-align: middle; }
+td { padding: 5px 10px; height: 48px; border-bottom: 1px solid var(--ion-border-color); font-size: 15px; vertical-align: middle; }
 tbody tr { cursor: pointer; transition: background-color 0.15s; }
 tbody tr:hover { background: rgba(var(--ion-color-primary-rgb), 0.05); }
-.c-date { width: 130px; white-space: nowrap; }
-.c-pay { width: 190px; }
-.c-amount { width: 140px; text-align: end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-date { width: 150px; white-space: nowrap; }
+.c-pay { width: 200px; }
+.c-amount { width: 120px; text-align: end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 th.c-amount { text-align: end; }
-.c-more { width: 44px; text-align: end; }
+.c-more { width: 40px; text-align: end; }
 .c-amount.out { color: var(--ion-color-danger); }
 .c-amount.in { color: var(--ion-color-success); }
 
 .sort { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
-.sort ion-icon { font-size: 16px; opacity: 0.7; }
+.sort ion-icon { font-size: 15px; opacity: 0.7; }
 
-.label { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.label { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .label strong { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thumb {
   flex: none;
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 52px;
-  border-radius: 10px;
+  width: 46px;
+  height: 36px;
+  border-radius: 8px;
   overflow: hidden;
-  font-size: 24px;
+  font-size: 19px;
   color: var(--bubo-lavender-text);
   background: var(--bubo-lavender);
 }
@@ -193,23 +195,23 @@ th.c-amount { text-align: end; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 
 .pay { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
-.pay-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; font-size: 17px; color: #fff; background: var(--ion-color-medium); }
+.pay-icon { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; font-size: 16px; color: #fff; background: var(--ion-color-medium); }
 .m-wave { background: #1dc3f0; }
-.m-orange_money { background: #ff7900; }
-.m-espece { background: transparent; color: var(--ion-color-success); border: 2px solid var(--ion-color-success); }
-.m-virement { background: transparent; color: var(--ion-color-success); font-size: 22px; }
-.m-cheque { background: var(--ion-color-primary); }
+.m-orange_money { background: #ff8a1f; }
+.m-espece { color: var(--ion-color-success); background: rgba(var(--ion-color-success-rgb), 0.14); }
+.m-virement { color: var(--bubo-lavender-text); background: var(--bubo-lavender); }
+.m-cheque { color: var(--bubo-lavender-text); background: var(--bubo-lavender); }
 .muted { color: var(--ion-color-medium); }
 
-.more { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 10px; background: none; color: var(--ion-text-color); font-size: 20px; cursor: pointer; }
+.more { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--ion-text-color); font-size: 18px; cursor: pointer; }
 .more:hover { background: rgba(var(--ion-color-medium-rgb), 0.14); }
-.empty-ops { margin: 0; padding: 40px 0; text-align: center; color: var(--ion-color-medium); }
-.more-link { align-self: center; margin-top: 14px; font-size: 14px; font-weight: 600; color: var(--ion-color-primary); text-decoration: none; }
+.empty-ops { margin: 0; padding: 32px 0; text-align: center; color: var(--ion-color-medium); }
+.more-link { display: inline-flex; align-items: center; gap: 8px; align-self: center; margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--bubo-lavender-text); text-decoration: none; }
 .more-link:hover { text-decoration: underline; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 @media (max-width: 1200px) {
+  .c-date { width: 130px; }
   .c-pay { width: auto; }
-  .thumb { width: 44px; height: 40px; }
 }
 </style>

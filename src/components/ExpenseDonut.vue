@@ -104,10 +104,11 @@ const ariaLabel = computed(
   --c5: #5aa9f0;
   --c6: #e77fb3;
   display: flex;
-  align-items: center;
-  gap: 18px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
 }
-.donut { flex: none; width: 170px; height: 170px; }
+.donut { align-self: center; width: 190px; height: 190px; }
 .track { fill: none; stroke: var(--bubo-track); stroke-width: 20; }
 .slice { cursor: pointer; transition: opacity 0.15s; }
 .slice.dim { opacity: 0.35; }
@@ -120,21 +121,17 @@ const ariaLabel = computed(
 .c6 { fill: var(--c6); background: var(--c6); }
 .center-value { text-anchor: middle; font-size: 11px; font-weight: 800; fill: var(--ion-text-color); font-variant-numeric: tabular-nums; }
 .center-label { text-anchor: middle; font-size: 7.5px; fill: var(--ion-color-medium); }
-.legend { flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.legend { margin: 0; padding: 0; list-style: none; }
 .legend li {
   display: grid;
   grid-template-columns: 12px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 6px 8px;
-  border-radius: 10px;
+  gap: 14px;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--ion-border-color);
 }
-.legend li.on { background: rgba(var(--ion-color-medium-rgb), 0.12); }
+.legend li.on { background: rgba(var(--ion-color-medium-rgb), 0.1); }
 .dot { width: 12px; height: 12px; border-radius: 50%; }
-.name { font-size: 15px; overflow-wrap: anywhere; }
+.name { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .amount { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (max-width: 1280px) {
-  .split { flex-direction: column; align-items: stretch; }
-  .donut { align-self: center; }
-}
 </style>

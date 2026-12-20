@@ -70,7 +70,7 @@
                 <span v-if="budget.active" class="kb-amount">{{ fmtNum(budget.depenses) }} / {{ fmtShort(budget.disponible) }}</span>
                 <span v-else class="kb-hint">{{ budget.start ? `Commence en ${startLabel}` : 'Solde de départ à définir' }}</span>
               </span>
-              <span v-if="budget.active" class="pill" :class="{ over: enDeficit }">{{ budgetPct }} %</span>
+              <span v-if="budget.active && budget.disponible > 0" class="pill" :class="{ over: enDeficit }">{{ budgetPct }} %</span>
             </span>
             <span v-if="budget.active" class="amber-bar" :class="{ over: enDeficit }">
               <span :style="{ width: Math.min(100, Math.max(0, budgetPct)) + '%' }" />
@@ -79,7 +79,7 @@
         </div>
 
         <div class="desk-grid">
-          <operations-table :operations="operations" :limit="8" @open="openOperation" />
+          <operations-table :operations="operations" :limit="6" @open="openOperation" />
 
           <div class="desk-side">
             <section class="panel">
@@ -287,6 +287,7 @@ import {
 import {
   addOutline, barChartOutline, cartOutline, chevronBack, chevronForward, layersOutline, moonOutline, peopleOutline,
   personOutline, settingsOutline, syncOutline, walletOutline, downloadOutline, arrowUpOutline, cashOutline, swapHorizontalOutline,
+  carOutline, waterOutline, flashOutline, restaurantOutline, briefcaseOutline, medkitOutline, wifiOutline, homeOutline,
 } from 'ionicons/icons'
 import { fmt, fmtShort, type EntityKey, type Row } from '../services/entities'
 import EntityForm from '../components/EntityForm.vue'
@@ -425,6 +426,31 @@ const byPoste = computed(() => {
 
 // --- Tableau de bord ordinateur
 
+const norm = (t: unknown) => String(t ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
+
+/** Articles du catalogue par nom : une dépense perso créée depuis un article en reprend le nom, donc la photo. */
+const articleByName = computed(() => {
+  const map = new Map<string, Row>()
+  for (const a of visible('articles')) if (a.images?.[0] && !map.has(norm(a.nom))) map.set(norm(a.nom), a)
+  return map
+})
+
+/** Icône d'une opération sans photo, devinée du libellé ou de la catégorie (sinon l'icône du type d'opération). */
+const ICONS: Array<[RegExp, string]> = [
+  [/transport|taxi|bus|car rapide|essence|carburant|voiture|yango|uber/, carOutline],
+  [/eau|sen.?eau|sde/, waterOutline],
+  [/electri|woyofal|senelec|courant/, flashOutline],
+  [/riz|aliment|nourriture|repas|cuisine|marche|legume|viande|poisson|huile|pain/, restaurantOutline],
+  [/salaire|prestation|prime|travail|honoraire|facturation/, briefcaseOutline],
+  [/sante|pharmacie|medic|hopital|clinique/, medkitOutline],
+  [/internet|credit|telephone|forfait|wifi/, wifiOutline],
+  [/loyer|maison|logement/, homeOutline],
+]
+function iconFor(label: unknown, category: unknown, fallback: string) {
+  const text = `${norm(label)} ${norm(category)}`
+  return ICONS.find(([re]) => re.test(text))?.[1] ?? fallback
+}
+
 /** Vos opérations du mois (celles qui font votre solde) : dépenses générales saisies par vous, personnelles, revenus. */
 const operations = computed<Operation[]>(() => {
   const ops: Operation[] = []
@@ -432,21 +458,24 @@ const operations = computed<Operation[]>(() => {
     const article = lookup('articles', r.article_uuid)
     ops.push({
       key: `d:${r.uuid}`, entity: 'depenses', row: r, date: String(r.date ?? ''),
-      label: article?.nom ?? 'Article supprimé', thumb: article?.images?.[0] ?? null, icon: cartOutline, tone: 'out',
+      label: article?.nom ?? 'Article supprimé', thumb: article?.images?.[0] ?? null,
+      icon: iconFor(article?.nom, lookup('categories', r.categorie_uuid || article?.categorie_uuid)?.nom, cartOutline), tone: 'out',
       mode: String(r.mode_paiement ?? ''), amount: -(Number(r.montant) || 0),
     })
   }
   for (const r of personnelles.value) {
+    const label = String(r.designation ?? '') || 'Sans désignation'
     ops.push({
       key: `p:${r.uuid}`, entity: 'depenses_personnelles', row: r, date: String(r.date ?? ''),
-      label: String(r.designation ?? '') || 'Sans désignation', thumb: null, icon: personOutline, tone: 'perso',
+      label, thumb: articleByName.value.get(norm(label))?.images?.[0] ?? null,
+      icon: iconFor(label, lookup('categories', r.categorie_uuid)?.nom, personOutline), tone: 'perso',
       mode: String(r.mode_paiement ?? ''), amount: -(Number(r.montant) || 0),
     })
   }
   for (const r of inMonth('revenus')) {
     ops.push({
       key: `r:${r.uuid}`, entity: 'revenus', row: r, date: String(r.date ?? ''),
-      label: String(r.description ?? '') || 'Revenu', thumb: null, icon: cashOutline, tone: 'in',
+      label: String(r.description ?? '') || 'Revenu', thumb: null, icon: iconFor(r.description, '', cashOutline), tone: 'in',
       mode: String(r.mode_paiement ?? ''), amount: Number(r.montant) || 0,
     })
   }
@@ -536,25 +565,25 @@ function openOperation(op: Operation) {
 .total { font-weight: 700; color: var(--ion-text-color); font-variant-numeric: tabular-nums; }
 
 /* =====================================================================
- * Ordinateur et web (≥ 992 px) : maquette « Tableau de bord financier »
+ * Ordinateur et web (≥ 992 px) : maquette « Tableau de bord financier » (version compacte)
  * ===================================================================== */
 @media (min-width: 992px) {
-  ion-content.dash { --page-max: 1480px; --padding-bottom: 32px; }
+  ion-content.dash { --page-max: 1480px; --padding-bottom: 20px; }
 }
-.desk { padding: 28px 32px 8px; }
-.desk-head { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
-.desk-head h1 { margin: 0 22px 0 0; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; color: var(--bubo-lavender-text); }
+.desk { padding: 14px 20px 4px; }
+.desk-head { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.desk-head h1 { margin: 0 24px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; color: var(--bubo-lavender-text); }
 .month-box {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px;
+  gap: 4px;
+  padding: 3px;
   border: 1px solid var(--ion-border-color);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bubo-surface);
   box-shadow: var(--bubo-card-shadow);
 }
-.month-box strong { min-width: 170px; text-align: center; font-size: 19px; font-weight: 500; text-transform: capitalize; }
+.month-box strong { min-width: 160px; text-align: center; font-size: 16px; font-weight: 500; text-transform: capitalize; }
 .month-box button,
 .square {
   display: grid;
@@ -562,57 +591,56 @@ function openOperation(op: Operation) {
   border: 0;
   background: none;
   color: var(--ion-text-color);
-  font-size: 20px;
+  font-size: 18px;
   cursor: pointer;
 }
-.month-box button { width: 40px; height: 40px; border-radius: 10px; }
+.month-box button { width: 34px; height: 34px; border-radius: 9px; }
 .month-box button:hover:not(:disabled) { background: rgba(var(--ion-color-medium-rgb), 0.12); }
 .month-box button:disabled { opacity: 0.3; cursor: default; }
 .spacer { flex: 1; }
 .square {
-  width: 54px;
-  height: 54px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--ion-border-color);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--bubo-surface);
   box-shadow: var(--bubo-card-shadow);
-  font-size: 24px;
+  font-size: 20px;
 }
 .square:hover:not(:disabled) { border-color: rgba(var(--ion-color-primary-rgb), 0.45); }
 .square:disabled { opacity: 0.6; }
 .cta {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  height: 54px;
-  padding: 0 24px;
+  gap: 10px;
+  height: 44px;
+  padding: 0 20px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--ion-color-secondary);
   color: #1d1600;
   font: inherit;
-  font-size: 19px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(var(--ion-color-secondary-rgb), 0.3);
+  box-shadow: 0 4px 12px rgba(var(--ion-color-secondary-rgb), 0.28);
 }
-.cta ion-icon { font-size: 24px; }
+.cta ion-icon { font-size: 20px; }
 .cta:hover { background: var(--ion-color-secondary-tint); }
 
 .panel,
 .kpi {
   border: 1px solid var(--ion-border-color);
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--bubo-surface);
   box-shadow: var(--bubo-card-shadow);
 }
-.kpis { display: grid; grid-template-columns: 1fr 0.95fr 0.95fr 1.5fr; gap: 20px; margin-bottom: 30px; }
+.kpis { display: grid; grid-template-columns: 1fr 0.9fr 0.9fr 1.3fr; gap: 14px; margin-bottom: 16px; }
 .kpi {
   display: flex;
   align-items: center;
-  gap: 18px;
-  min-height: 146px;
-  padding: 22px 28px;
+  gap: 14px;
+  padding: 16px 22px;
   font: inherit;
   text-align: start;
   color: var(--ion-text-color);
@@ -620,47 +648,45 @@ function openOperation(op: Operation) {
   transition: border-color 0.15s;
 }
 .kpi:hover { border-color: rgba(var(--ion-color-primary-rgb), 0.45); }
-.kpi-icon { flex: none; align-self: flex-start; margin-top: 6px; font-size: 34px; }
+.kpi-icon { flex: none; align-self: flex-start; margin-top: 2px; font-size: 26px; }
 .kpi-icon.in, .kpi-value.in { color: var(--ion-color-success); }
 .kpi-icon.out, .kpi-value.out { color: var(--ion-color-danger); }
-.kpi-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.kpi-label { font-size: 20px; font-weight: 500; }
-.kpi-value { font-size: clamp(26px, 2.6vw, 38px); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.hero-kpi { color: #fff; background: var(--bubo-hero); border-color: var(--bubo-hero-border); box-shadow: 0 10px 24px rgba(67, 64, 166, 0.25); }
+.kpi-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kpi-label { font-size: 16px; font-weight: 500; }
+.kpi-value { font-size: clamp(22px, 2vw, 30px); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-kpi { color: #fff; background: var(--bubo-hero); border-color: var(--bubo-hero-border); box-shadow: 0 6px 16px rgba(67, 64, 166, 0.22); }
 .hero-kpi .kpi-icon { color: #fff; }
-.kpi-budget { flex-direction: column; align-items: stretch; justify-content: center; gap: 22px; }
-.kb-top { display: flex; align-items: flex-start; gap: 18px; }
-.kb-top .kpi-icon { margin-top: 2px; }
+.kpi-budget { flex-direction: column; align-items: stretch; justify-content: center; gap: 12px; }
+.kb-top { display: flex; align-items: flex-start; gap: 14px; }
 .kb-top .kpi-text { flex: 1; }
-.kb-amount { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.kb-hint { font-size: 15px; color: var(--ion-color-medium); }
+.kb-amount { font-size: clamp(18px, 1.5vw, 21px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kb-hint { font-size: 14px; color: var(--ion-color-medium); }
+.kpi-budget .amber-bar { height: 10px; }
 .pill {
-  margin-top: 10px;
-  padding: 6px 16px;
-  border-radius: 10px;
-  font-size: 19px;
+  padding: 4px 12px;
+  border-radius: 9px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ion-color-secondary-shade);
   background: rgba(var(--ion-color-secondary-rgb), 0.18);
 }
 .pill.over { color: var(--ion-color-danger); background: rgba(var(--ion-color-danger-rgb), 0.12); }
 
-.desk-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr); gap: 20px; align-items: start; }
-.desk-side { display: grid; gap: 20px; }
-.panel { padding: 22px 20px 24px; }
-.panel :deep(h2),
-.panel h2 { margin: 0 0 18px; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; color: var(--ion-text-color); }
-.panel h2.with-icon { display: flex; align-items: center; gap: 14px; }
-.panel h2.with-icon ion-icon { font-size: 30px; }
-.panel-empty { margin: 0; padding: 32px 0; text-align: center; color: var(--ion-color-medium); }
+.desk-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 0.85fr); gap: 16px; align-items: start; }
+.desk-side { display: grid; gap: 16px; }
+.panel { padding: 16px 18px 18px; }
+.panel h2 { margin: 0 0 12px; font-size: 24px; font-weight: 800; letter-spacing: -0.01em; color: var(--ion-text-color); }
+.panel h2.with-icon { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+.panel h2.with-icon ion-icon { font-size: 24px; }
+.panel-empty { margin: 0; padding: 24px 0; text-align: center; color: var(--ion-color-medium); }
 
-.loan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.loan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .loan {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px 18px 22px;
-  border-radius: 14px;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
   font: inherit;
   text-align: start;
   color: var(--ion-text-color);
@@ -668,16 +694,16 @@ function openOperation(op: Operation) {
 }
 .loan.in { border: 1px solid rgba(var(--ion-color-success-rgb), 0.3); background: rgba(var(--ion-color-success-rgb), 0.08); }
 .loan.out { border: 1px solid rgba(var(--ion-color-danger-rgb), 0.3); background: rgba(var(--ion-color-danger-rgb), 0.07); }
-.loan-label { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 500; white-space: nowrap; }
-.loan-label ion-icon { font-size: 24px; flex: none; }
+.loan-label { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.loan-label ion-icon { font-size: 20px; flex: none; }
 .loan.in ion-icon, .loan.in .loan-value { color: var(--ion-color-success); }
 .loan.out ion-icon, .loan.out .loan-value { color: var(--ion-color-danger); }
-.loan-value { font-size: clamp(24px, 2.2vw, 32px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.loan-value { font-size: clamp(20px, 1.7vw, 24px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Écrans d'ordinateur plus étroits : budget commun sur toute la largeur, colonnes empilées. */
-@media (max-width: 1280px) {
+@media (max-width: 1200px) {
   .kpis { grid-template-columns: repeat(3, 1fr); }
-  .kpi-budget { grid-column: 1 / -1; min-height: 0; }
+  .kpi-budget { grid-column: 1 / -1; }
   .desk-grid { grid-template-columns: minmax(0, 1fr); }
   .desk-side { grid-template-columns: 1fr 1fr; align-items: start; }
 }
