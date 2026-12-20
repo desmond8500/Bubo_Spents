@@ -37,8 +37,10 @@ Avant de désinstaller, **synchronisez** : ce qui n'a pas encore été envoyé a
 
 L'application tourne aussi dans un navigateur, sur ordinateur, tablette ou téléphone, à l'adresse où elle est déployée.
 Elle s'**installe** comme une application (menu du navigateur > « Installer l'application », ou sur iPhone : Partager >
-« Sur l'écran d'accueil ») et fonctionne hors ligne. Le verrouillage par empreinte ou visage n'existe que dans
-l'application Android. Détails pour iPhone et iPad : [ci-dessous](#iphone-et-ipad-pwa).
+« Sur l'écran d'accueil ») et fonctionne hors ligne. Sur un PC Windows, le verrouillage utilise **Windows Hello**
+(empreinte ou visage enregistrés dans Windows, code PIN en secours) : Paramètres > « Verrouillage biométrique ». Il faut
+avoir configuré Windows Hello (Paramètres Windows > Comptes > Options de connexion) et ouvrir l'application en https.
+Sur Mac, c'est Touch ID. Détails pour iPhone et iPad : [ci-dessous](#iphone-et-ipad-pwa).
 
 ## iPhone et iPad (PWA)
 
