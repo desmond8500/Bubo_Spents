@@ -154,7 +154,9 @@ ion-tab-bar {
   border-top: 1px solid var(--ion-border-color);
   box-shadow: none;
   height: 64px;
-  padding: 4px 4px 0;
+  /* Android (bord à bord) et iPhone : la barre de navigation du système passe sous les onglets, pas dessus.
+     ion-tab-bar est en content-box : la marge s'ajoute aux 64 px au lieu de les écraser. */
+  padding: 4px 4px var(--ion-safe-area-bottom, 0px);
 }
 ion-tab-button {
   --color: var(--ion-text-color);
