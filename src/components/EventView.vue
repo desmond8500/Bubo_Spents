@@ -98,12 +98,74 @@
 
       <event-donut :status="status" />
 
-      <ion-segment class="tabs" :value="tab" @ion-change="tab = $event.detail.value === 'dons' ? 'dons' : 'depenses'">
+      <ion-segment class="tabs" scrollable :value="tab" @ion-change="setTab($event.detail.value)">
         <ion-segment-button value="depenses"><ion-label>Dépenses · {{ status.count }}</ion-label></ion-segment-button>
         <ion-segment-button value="dons"><ion-label>Participations · {{ status.participations.length }}</ion-label></ion-segment-button>
+        <ion-segment-button value="a_faire">
+          <ion-label>À faire · {{ aFaire.length ? `${faites(aFaire)}/${aFaire.length}` : 0 }}</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="a_ameliorer"><ion-label>À améliorer · {{ aAmeliorer.length }}</ion-label></ion-segment-button>
       </ion-segment>
 
-      <template v-if="tab === 'depenses'">
+      <!-- Listes de l'événement : tâches à faire, points à améliorer (notés pendant ou après). -->
+      <template v-if="tab === 'a_faire' || tab === 'a_ameliorer'">
+        <p class="note list-intro">
+          <template v-if="tab === 'a_faire'">Ce qu'il reste à organiser : cochez au fur et à mesure.</template>
+          <template v-else>Ce qui pourrait mieux se passer la prochaine fois. Ces points sont repris si vous dupliquez l'événement.</template>
+        </p>
+        <form class="quick-add" @submit.prevent="addTask">
+          <input
+            v-model="newTask"
+            type="text"
+            enterkeyhint="done"
+            maxlength="255"
+            :placeholder="tab === 'a_faire' ? 'Ajouter une tâche…' : 'Noter un point à améliorer…'"
+            :aria-label="tab === 'a_faire' ? 'Nouvelle tâche' : 'Nouveau point à améliorer'"
+          />
+          <ion-button type="submit" shape="round" size="small" :disabled="!newTask.trim()" aria-label="Ajouter">
+            <ion-icon slot="icon-only" :icon="addOutline" />
+          </ion-button>
+        </form>
+
+        <div v-if="tab === 'a_faire' && aFaire.length" class="progress">
+          <span>{{ faites(aFaire) }} sur {{ aFaire.length }} faite{{ faites(aFaire) > 1 ? 's' : '' }}</span>
+          <div class="amber-bar"><span :style="{ width: `${pct(faites(aFaire), aFaire.length)}%` }" /></div>
+        </div>
+
+        <ion-list v-if="currentTasks.length" inset>
+          <ion-item-sliding v-for="t in currentTasks" :key="t.uuid">
+            <ion-item button :detail="false" @click="editTask(t)">
+              <ion-checkbox
+                slot="start"
+                :checked="!!t.faite"
+                :aria-label="t.faite ? `Décocher ${t.titre}` : `Cocher ${t.titre}`"
+                @click.stop
+                @ion-change="toggleTask(t, $event.detail.checked)"
+              />
+              <ion-label :class="{ done: t.faite }">
+                <h3>{{ t.titre }}</h3>
+                <p v-if="t.echeance || t.note">
+                  <span v-if="t.echeance && tab === 'a_faire'" :class="{ late: !t.faite && t.echeance < today() }">
+                    {{ !t.faite && t.echeance < today() ? 'En retard · ' : 'Pour le ' }}{{ dateCourte(t.echeance) }}
+                  </span>
+                  <template v-if="t.echeance && t.note && tab === 'a_faire'"> · </template>
+                  <span v-if="t.note">{{ t.note }}</span>
+                </p>
+              </ion-label>
+            </ion-item>
+            <ion-item-options side="end">
+              <ion-item-option color="danger" @click="removeTask(t, $event)">
+                <ion-icon slot="icon-only" :icon="trashOutline" />
+              </ion-item-option>
+            </ion-item-options>
+          </ion-item-sliding>
+        </ion-list>
+        <p v-else class="note">
+          {{ tab === 'a_faire' ? 'Aucune tâche pour le moment.' : 'Aucun point noté pour le moment.' }}
+        </p>
+      </template>
+
+      <template v-else-if="tab === 'depenses'">
       <p class="section-title">À payer · {{ prevues.length }}</p>
       <ion-list v-if="prevues.length" inset>
         <ion-item-sliding v-for="l in prevues" :key="l.uuid">
@@ -191,8 +253,8 @@
       <ion-fab slot="fixed" vertical="bottom" horizontal="end">
         <ion-fab-button
           color="secondary"
-          :aria-label="tab === 'dons' ? 'Ajouter une participation' : 'Ajouter une dépense'"
-          @click="tab === 'dons' ? newGift() : newLine()"
+          :aria-label="fabLabel"
+          @click="onFab"
         >
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
@@ -204,6 +266,13 @@
         :row="editing"
         :defaults="defaults"
         @close="formOpen = false"
+      />
+      <entity-form
+        entity="taches_evenements"
+        :is-open="taskOpen"
+        :row="taskEditing"
+        :defaults="taskDefaults"
+        @close="taskOpen = false"
       />
       <entity-form
         entity="participations_evenements"
@@ -220,7 +289,8 @@
 import { computed, ref, watch } from 'vue'
 import {
   IonModal, IonButton, IonContent, IonList, IonItem, IonLabel, IonIcon,
-  IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, IonSegment, IonSegmentButton, toastController,
+  IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, IonSegment, IonSegmentButton, IonCheckbox,
+  toastController,
 } from '@ionic/vue'
 import {
   addOutline, arrowUndoOutline, calendarNumberOutline, checkmarkCircle, chevronBack, createOutline, giftOutline,
@@ -230,8 +300,8 @@ import EntityForm from './EntityForm.vue'
 import AppHeader from './AppHeader.vue'
 import EventDonut from './EventDonut.vue'
 import { fmt, fmtShort, modeLabel, periodeLabel, typeEvenementLabel, type Row } from '../services/entities'
-import { lookup, remove, restore, update } from '../services/store'
-import { eventStatus } from '../services/events'
+import { add, lookup, remove, restore, update } from '../services/store'
+import { eventStatus, tasksOf } from '../services/events'
 import { chooseTransfer } from '../services/transfer'
 
 const props = defineProps<{ evenement: Row | null; isOpen: boolean }>()
@@ -241,9 +311,66 @@ const status = computed(() => (props.evenement ? eventStatus(props.evenement) : 
 const prevues = computed(() => status.value?.lines.filter((l) => !l.effectuee) ?? [])
 const payees = computed(() => status.value?.lines.filter((l) => l.effectuee) ?? [])
 
-/** Onglet de la fiche : dépenses ou participations (on revient aux dépenses à chaque ouverture). */
-const tab = ref<'depenses' | 'dons'>('depenses')
+/** Onglet de la fiche : dépenses, participations, à faire, à améliorer (on revient aux dépenses à chaque ouverture). */
+type Tab = 'depenses' | 'dons' | 'a_faire' | 'a_ameliorer'
+const TABS: Tab[] = ['depenses', 'dons', 'a_faire', 'a_ameliorer']
+const tab = ref<Tab>('depenses')
 watch(() => props.isOpen, (open) => open && (tab.value = 'depenses'))
+function setTab(value: unknown) {
+  tab.value = TABS.includes(value as Tab) ? (value as Tab) : 'depenses'
+}
+
+const fabLabel = computed(() =>
+  ({ depenses: 'Ajouter une dépense', dons: 'Ajouter une participation', a_faire: 'Ajouter une tâche', a_ameliorer: 'Ajouter un point à améliorer' })[tab.value],
+)
+function onFab() {
+  if (tab.value === 'dons') newGift()
+  else if (tab.value === 'depenses') newLine()
+  else newTaskForm()
+}
+
+// --- Listes : à faire, à améliorer
+const aFaire = computed(() => (props.evenement ? tasksOf(props.evenement.uuid, 'a_faire') : []))
+const aAmeliorer = computed(() => (props.evenement ? tasksOf(props.evenement.uuid, 'a_ameliorer') : []))
+const currentTasks = computed(() => (tab.value === 'a_ameliorer' ? aAmeliorer.value : aFaire.value))
+const faites = (list: Row[]) => list.filter((t) => t.faite).length
+const dateCourte = (iso: string) => {
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number)
+  return y ? new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : iso
+}
+
+const newTask = ref('')
+async function addTask() {
+  const titre = newTask.value.trim()
+  if (!titre || !props.evenement) return
+  await add('taches_evenements', { evenement_uuid: props.evenement.uuid, liste: tab.value, titre, faite: false, echeance: null, note: null })
+  newTask.value = ''
+}
+
+async function toggleTask(t: Row, checked: boolean) {
+  if (!!t.faite === checked) return
+  await update('taches_evenements', t.uuid, { faite: checked })
+}
+
+const taskOpen = ref(false)
+const taskEditing = ref<Row | null>(null)
+const taskDefaults = ref<Record<string, any> | undefined>(undefined)
+function newTaskForm() {
+  taskEditing.value = null
+  taskDefaults.value = { evenement_uuid: props.evenement!.uuid, liste: tab.value, faite: false }
+  taskOpen.value = true
+}
+function editTask(t: Row) {
+  taskEditing.value = t
+  taskDefaults.value = undefined
+  taskOpen.value = true
+}
+async function removeTask(t: Row, ev: Event) {
+  closeSliding(ev)
+  const snapshot = JSON.parse(JSON.stringify(t))
+  await remove('taches_evenements', t.uuid)
+  await undoToast(`« ${snapshot.titre} » supprimé${snapshot.liste === 'a_ameliorer' ? '' : 'e'}`, () => void restore('taches_evenements', snapshot))
+}
 
 const categorie = (l: Row) => lookup('categories', l.categorie_uuid)?.nom ?? ''
 const pct = (part: number, total: number) => (total > 0 ? Math.min(100, Math.round((part / total) * 100)) : 0)
@@ -359,6 +486,34 @@ async function removeLine(l: Row, ev: Event) {
 </script>
 
 <style scoped>
+.list-intro { margin-top: 4px; }
+.quick-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 16px 12px;
+  padding: 4px 4px 4px 16px;
+  border: 1px solid var(--ion-border-color);
+  border-radius: 999px;
+  background: var(--bubo-surface);
+}
+.quick-add:focus-within { border-color: var(--ion-color-primary); }
+.quick-add input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ion-text-color);
+}
+.quick-add ion-button { margin: 0; }
+.progress { display: grid; gap: 6px; margin: 0 16px 4px; font-size: 14px; color: var(--ion-color-medium); }
+ion-checkbox { margin-inline-end: 14px; --size: 22px; --border-radius: 6px; }
+ion-label.done h3 { text-decoration: line-through; color: var(--ion-color-medium); }
+.late { color: var(--ion-color-danger); font-weight: 600; }
 .head {
   display: flex;
   align-items: center;

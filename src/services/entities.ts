@@ -17,6 +17,7 @@ export type EntityKey =
   | 'evenements'
   | 'depenses_evenements'
   | 'participations_evenements'
+  | 'taches_evenements'
   | 'achats'
 
 export interface SelectOption {
@@ -196,6 +197,12 @@ export const TYPES_EVENEMENT: SelectOption[] = [
   { value: 'autre', label: 'Autre' },
 ]
 export const typeEvenementLabel = (value: unknown) => TYPES_EVENEMENT.find((o) => o.value === value)?.label ?? ''
+
+/** Listes d'un événement : tâches à faire, points à améliorer (mêmes valeurs que sur le serveur). */
+export const LISTES_TACHE: SelectOption[] = [
+  { value: 'a_faire', label: 'À faire' },
+  { value: 'a_ameliorer', label: 'À améliorer' },
+]
 
 /** Participations à un événement : don en argent ou en nature (mêmes valeurs que sur le serveur). */
 export const NATURES_DON: SelectOption[] = [
@@ -591,6 +598,37 @@ export const entities: EntityDef[] = [
     subtitle: (r) => join(r.nature === 'nature' ? r.description || 'En nature' : modeLabel(r.mode_paiement), r.date),
     amount: (r) => Number(r.montant) || 0,
     tone: 'success',
+  },
+  {
+    key: 'taches_evenements',
+    title: "Listes d'événement",
+    noun: { label: 'tâche', feminine: true },
+    back: '/tabs/depenses/evenements',
+    fields: [
+      { key: 'evenement_uuid', label: 'Événement', type: 'ref', ref: 'evenements', required: true, section: 'Quoi' },
+      { key: 'liste', label: 'Liste', type: 'select', options: LISTES_TACHE, chips: true, required: true, default: 'a_faire', section: 'Quoi' },
+      {
+        key: 'titre',
+        label: 'Tâche',
+        labelFor: (f) => (f.liste === 'a_ameliorer' ? 'Point à améliorer' : 'Tâche'),
+        type: 'text',
+        required: true,
+        section: 'Quoi',
+        placeholder: 'Ex. Réserver la salle',
+      },
+      {
+        key: 'faite',
+        label: 'Faite',
+        labelFor: (f) => (f.liste === 'a_ameliorer' ? 'Pris en compte' : 'Faite'),
+        type: 'toggle',
+        section: 'Suivi',
+      },
+      { key: 'echeance', label: 'Pour le', type: 'date', default: '', section: 'Suivi', showIf: (f) => f.liste !== 'a_ameliorer' },
+      { key: 'note', label: 'Note', type: 'textarea', section: 'Détails', placeholder: 'Détails, idées, qui s’en charge…' },
+    ],
+    label: (r) => r.titre,
+    subtitle: (r, lookup) => join(lookup('evenements', r.evenement_uuid)?.nom, r.liste === 'a_ameliorer' ? 'À améliorer' : 'À faire'),
+    tone: 'medium',
   },
   {
     key: 'achats',

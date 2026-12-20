@@ -94,19 +94,35 @@ export function eventTotals(rows: Row[]) {
   return { paye: round(paye), reste: round(reste), dons: round(dons) }
 }
 
-/** Supprime un événement, ses dépenses et ses participations ; renvoie de quoi tout restaurer. */
+/** Tâches « à faire » ou points « à améliorer » d'un événement : non cochés d'abord (par échéance), puis cochés. */
+export function tasksOf(evenementUuid: string, liste: 'a_faire' | 'a_ameliorer') {
+  return visible('taches_evenements')
+    .filter((t) => t.evenement_uuid === evenementUuid && (t.liste || 'a_faire') === liste)
+    .sort((a, b) => {
+      if (!!a.faite !== !!b.faite) return a.faite ? 1 : -1
+      const ea = a.echeance || '9999'
+      const eb = b.echeance || '9999'
+      if (ea !== eb) return ea < eb ? -1 : 1
+      return String(a.created_at ?? '').localeCompare(String(b.created_at ?? ''))
+    })
+}
+
+/** Supprime un événement, ses dépenses, ses participations et ses listes ; renvoie de quoi tout restaurer. */
 export async function removeEvent(e: Row) {
   const snapshot = JSON.parse(JSON.stringify(e))
   const copy = (r: Row) => JSON.parse(JSON.stringify(r))
   const lines = linesOf(e.uuid).map(copy)
   const dons = participationsOf(e.uuid).map(copy)
+  const taches = visible('taches_evenements').filter((t) => t.evenement_uuid === e.uuid).map(copy)
   for (const l of lines) await remove('depenses_evenements', l.uuid)
   for (const p of dons) await remove('participations_evenements', p.uuid)
+  for (const t of taches) await remove('taches_evenements', t.uuid)
   await remove('evenements', e.uuid)
   return async () => {
     await restore('evenements', snapshot)
     for (const l of lines) await restore('depenses_evenements', l)
     for (const p of dons) await restore('participations_evenements', p)
+    for (const t of taches) await restore('taches_evenements', t)
   }
 }
 
@@ -124,4 +140,10 @@ export async function copyLines(fromUuid: string, toUuid: string) {
     note: l.note ?? null,
   }))
   if (items.length) await addMany('depenses_evenements', items)
+
+  // Listes : on repart des mêmes tâches et des points à améliorer de la fois précédente, tous décochés.
+  const taches = visible('taches_evenements')
+    .filter((t) => t.evenement_uuid === fromUuid)
+    .map((t) => ({ evenement_uuid: toUuid, liste: t.liste || 'a_faire', titre: t.titre, faite: false, echeance: null, note: t.note ?? null }))
+  if (taches.length) await addMany('taches_evenements', taches)
 }
