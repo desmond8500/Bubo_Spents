@@ -1,6 +1,6 @@
 <template>
   <ion-page>
-    <app-header title="Résumé" search @search="router.push('/tabs/depenses')">
+    <app-header class="mobile-only" title="Résumé" search @search="router.push('/tabs/depenses')">
       <ion-toolbar>
         <div class="month-nav">
           <ion-button fill="clear" aria-label="Mois précédent" @click="shift(-1)">
@@ -14,12 +14,98 @@
       </ion-toolbar>
     </app-header>
 
-    <ion-content class="wide with-fab">
+    <ion-content class="wide with-fab dash">
       <ion-refresher slot="fixed" @ion-refresh="onRefresh">
         <ion-refresher-content />
       </ion-refresher>
 
-      <div class="dashboard">
+      <!-- Ordinateur et web (≥ 992 px) : tableau de bord de la maquette « Tableau de bord financier ». -->
+      <div class="desk desk-only">
+        <header class="desk-head">
+          <h1>Résumé</h1>
+          <div class="month-box">
+            <button type="button" aria-label="Mois précédent" @click="shift(-1)"><ion-icon :icon="chevronBack" /></button>
+            <strong>{{ monthLabel }}</strong>
+            <button type="button" aria-label="Mois suivant" :disabled="isCurrent" @click="shift(1)"><ion-icon :icon="chevronForward" /></button>
+          </div>
+          <span class="spacer" />
+          <button type="button" class="square" aria-label="Synchroniser" title="Synchroniser" :disabled="state.syncing" @click="sync">
+            <ion-icon :class="{ spin: state.syncing }" :icon="syncOutline" />
+          </button>
+          <button type="button" class="square" aria-label="Réglages" title="Réglages" @click="router.push('/settings')">
+            <ion-icon :icon="settingsOutline" />
+          </button>
+          <button v-if="canCreate('depenses')" type="button" class="cta" @click="expenseOpen = true">
+            <ion-icon :icon="addOutline" /> Nouvelle dépense
+          </button>
+        </header>
+
+        <div class="kpis">
+          <button type="button" class="kpi hero-kpi" @click="router.push('/tabs/resume/stats')">
+            <ion-icon class="kpi-icon" :icon="walletOutline" />
+            <span class="kpi-text">
+              <span class="kpi-label">{{ solde < 0 ? 'Déficit' : 'Solde' }}</span>
+              <span class="kpi-value">{{ solde < 0 ? '−' : '' }}{{ fmtShort(Math.abs(solde)) }}</span>
+            </span>
+          </button>
+          <button type="button" class="kpi" @click="router.push('/tabs/revenus')">
+            <ion-icon class="kpi-icon in" :icon="downloadOutline" />
+            <span class="kpi-text">
+              <span class="kpi-label">Revenus</span>
+              <span class="kpi-value in">{{ fmtShort(totals.revenus) }}</span>
+            </span>
+          </button>
+          <button type="button" class="kpi" @click="router.push('/tabs/depenses')">
+            <ion-icon class="kpi-icon out" :icon="arrowUpOutline" />
+            <span class="kpi-text">
+              <span class="kpi-label">Dépenses</span>
+              <span class="kpi-value out">{{ fmtShort(totals.mesDepenses) }}</span>
+            </span>
+          </button>
+          <button type="button" class="kpi kpi-budget" @click="openBudget">
+            <span class="kb-top">
+              <ion-icon class="kpi-icon" :icon="peopleOutline" />
+              <span class="kpi-text">
+                <span class="kpi-label">Budget commun</span>
+                <span v-if="budget.active" class="kb-amount">{{ fmtNum(budget.depenses) }} / {{ fmtShort(budget.disponible) }}</span>
+                <span v-else class="kb-hint">{{ budget.start ? `Commence en ${startLabel}` : 'Solde de départ à définir' }}</span>
+              </span>
+              <span v-if="budget.active" class="pill" :class="{ over: enDeficit }">{{ budgetPct }} %</span>
+            </span>
+            <span v-if="budget.active" class="amber-bar" :class="{ over: enDeficit }">
+              <span :style="{ width: Math.min(100, Math.max(0, budgetPct)) + '%' }" />
+            </span>
+          </button>
+        </div>
+
+        <div class="desk-grid">
+          <operations-table :operations="operations" :limit="8" @open="openOperation" />
+
+          <div class="desk-side">
+            <section class="panel">
+              <h2>Répartition des dépenses</h2>
+              <expense-donut v-if="repartition.length" :items="repartition" />
+              <p v-else class="panel-empty">Aucune dépense de votre part ce mois-ci.</p>
+            </section>
+
+            <section class="panel">
+              <h2 class="with-icon"><ion-icon :icon="swapHorizontalOutline" /> Emprunts</h2>
+              <div class="loan-grid">
+                <button type="button" class="loan in" @click="router.push('/tabs/emprunts')">
+                  <span class="loan-label"><ion-icon :icon="downloadOutline" /> À recevoir</span>
+                  <span class="loan-value">{{ fmtShort(aRembourser.pret.reste) }}</span>
+                </button>
+                <button type="button" class="loan out" @click="router.push('/tabs/emprunts')">
+                  <span class="loan-label"><ion-icon :icon="arrowUpOutline" /> À rembourser</span>
+                  <span class="loan-value">{{ fmtShort(aRembourser.emprunt.reste) }}</span>
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard mobile-only">
         <div class="col col-main">
           <!-- Solde du mois : revenus − vos dépenses. -->
           <button class="hero" type="button" @click="router.push('/tabs/resume/stats')">
@@ -167,13 +253,20 @@
         </div>
       </div>
 
-      <ion-fab v-if="canCreate('depenses')" slot="fixed" vertical="bottom" horizontal="end">
+      <ion-fab v-if="canCreate('depenses')" class="mobile-only" slot="fixed" vertical="bottom" horizontal="end">
         <ion-fab-button aria-label="Nouvelle dépense" @click="expenseOpen = true">
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
       </ion-fab>
 
       <entity-form entity="depenses" :is-open="expenseOpen" @close="expenseOpen = false" />
+      <entity-form
+        v-if="editEntity"
+        :entity="editEntity"
+        :is-open="!!editRow"
+        :row="editRow"
+        @close="editRow = null"
+      />
       <entity-form
         entity="budgets"
         :is-open="creditOpen"
@@ -193,14 +286,16 @@ import {
 } from '@ionic/vue'
 import {
   addOutline, barChartOutline, cartOutline, chevronBack, chevronForward, layersOutline, moonOutline, peopleOutline,
-  personOutline, settingsOutline, syncOutline, walletOutline,
+  personOutline, settingsOutline, syncOutline, walletOutline, downloadOutline, arrowUpOutline, cashOutline, swapHorizontalOutline,
 } from 'ionicons/icons'
 import { fmt, fmtShort, type EntityKey, type Row } from '../services/entities'
 import EntityForm from '../components/EntityForm.vue'
+import ExpenseDonut, { type DonutPart } from '../components/ExpenseDonut.vue'
+import OperationsTable, { type Operation } from '../components/OperationsTable.vue'
 import AppHeader from '../components/AppHeader.vue'
 import { arrowDownRight, arrowUpRight } from '../services/icons'
 import { budgetFor } from '../services/budget'
-import { canCreate, isMine } from '../services/permissions'
+import { canCreate, canEdit, isMine } from '../services/permissions'
 import { session } from '../services/session'
 import { lookup, state, sync, visible } from '../services/store'
 import { sensOf, totalsBySens } from '../services/loans'
@@ -327,6 +422,62 @@ const byPoste = computed(() => {
 
   return [...groups.values()].sort((a, b) => b.total - a.total).slice(0, 8)
 })
+
+// --- Tableau de bord ordinateur
+
+/** Vos opérations du mois (celles qui font votre solde) : dépenses générales saisies par vous, personnelles, revenus. */
+const operations = computed<Operation[]>(() => {
+  const ops: Operation[] = []
+  for (const r of generalesSaisies.value) {
+    const article = lookup('articles', r.article_uuid)
+    ops.push({
+      key: `d:${r.uuid}`, entity: 'depenses', row: r, date: String(r.date ?? ''),
+      label: article?.nom ?? 'Article supprimé', thumb: article?.images?.[0] ?? null, icon: cartOutline, tone: 'out',
+      mode: String(r.mode_paiement ?? ''), amount: -(Number(r.montant) || 0),
+    })
+  }
+  for (const r of personnelles.value) {
+    ops.push({
+      key: `p:${r.uuid}`, entity: 'depenses_personnelles', row: r, date: String(r.date ?? ''),
+      label: String(r.designation ?? '') || 'Sans désignation', thumb: null, icon: personOutline, tone: 'perso',
+      mode: String(r.mode_paiement ?? ''), amount: -(Number(r.montant) || 0),
+    })
+  }
+  for (const r of inMonth('revenus')) {
+    ops.push({
+      key: `r:${r.uuid}`, entity: 'revenus', row: r, date: String(r.date ?? ''),
+      label: String(r.description ?? '') || 'Revenu', thumb: null, icon: cashOutline, tone: 'in',
+      mode: String(r.mode_paiement ?? ''), amount: Number(r.montant) || 0,
+    })
+  }
+  return ops
+})
+
+/** Vos dépenses du mois par catégorie (celle de la dépense, sinon celle de l'article). */
+const repartition = computed<DonutPart[]>(() => {
+  const map = new Map<string, DonutPart>()
+  const add = (catUuid: unknown, amount: unknown) => {
+    const cat = catUuid ? lookup('categories', String(catUuid)) : undefined
+    const key = cat ? String(cat.uuid) : 'none'
+    const part = map.get(key) ?? { key, label: cat?.nom ?? 'Sans catégorie', value: 0 }
+    part.value += Number(amount) || 0
+    map.set(key, part)
+  }
+  for (const d of generalesSaisies.value) add(d.categorie_uuid || lookup('articles', d.article_uuid)?.categorie_uuid, d.montant)
+  for (const p of personnelles.value) add(p.categorie_uuid, p.montant)
+  return [...map.values()]
+})
+
+const editEntity = ref<EntityKey | null>(null)
+const editRow = ref<Row | null>(null)
+function openOperation(op: Operation) {
+  if (!canEdit(op.entity, op.row)) {
+    router.push(op.entity === 'revenus' ? '/tabs/revenus' : op.entity === 'depenses' ? '/tabs/depenses' : '/tabs/depenses/perso')
+    return
+  }
+  editEntity.value = op.entity
+  editRow.value = op.row
+}
 </script>
 
 <style scoped>
@@ -384,14 +535,150 @@ const byPoste = computed(() => {
 .amber-bar.thin { height: 8px; margin-top: 8px; }
 .total { font-weight: 700; color: var(--ion-text-color); font-variant-numeric: tabular-nums; }
 
-/* Ordinateur : cartes à gauche, détails à droite. */
+/* =====================================================================
+ * Ordinateur et web (≥ 992 px) : maquette « Tableau de bord financier »
+ * ===================================================================== */
 @media (min-width: 992px) {
-  .dashboard {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: start;
-    padding-top: 8px;
-  }
-  .col-side .section-title { margin-top: 4px; }
+  ion-content.dash { --page-max: 1480px; --padding-bottom: 32px; }
+}
+.desk { padding: 28px 32px 8px; }
+.desk-head { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+.desk-head h1 { margin: 0 22px 0 0; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; color: var(--bubo-lavender-text); }
+.month-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid var(--ion-border-color);
+  border-radius: 14px;
+  background: var(--bubo-surface);
+  box-shadow: var(--bubo-card-shadow);
+}
+.month-box strong { min-width: 170px; text-align: center; font-size: 19px; font-weight: 500; text-transform: capitalize; }
+.month-box button,
+.square {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--ion-text-color);
+  font-size: 20px;
+  cursor: pointer;
+}
+.month-box button { width: 40px; height: 40px; border-radius: 10px; }
+.month-box button:hover:not(:disabled) { background: rgba(var(--ion-color-medium-rgb), 0.12); }
+.month-box button:disabled { opacity: 0.3; cursor: default; }
+.spacer { flex: 1; }
+.square {
+  width: 54px;
+  height: 54px;
+  border: 1px solid var(--ion-border-color);
+  border-radius: 14px;
+  background: var(--bubo-surface);
+  box-shadow: var(--bubo-card-shadow);
+  font-size: 24px;
+}
+.square:hover:not(:disabled) { border-color: rgba(var(--ion-color-primary-rgb), 0.45); }
+.square:disabled { opacity: 0.6; }
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ion-color-secondary);
+  color: #1d1600;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(var(--ion-color-secondary-rgb), 0.3);
+}
+.cta ion-icon { font-size: 24px; }
+.cta:hover { background: var(--ion-color-secondary-tint); }
+
+.panel,
+.kpi {
+  border: 1px solid var(--ion-border-color);
+  border-radius: 18px;
+  background: var(--bubo-surface);
+  box-shadow: var(--bubo-card-shadow);
+}
+.kpis { display: grid; grid-template-columns: 1fr 0.95fr 0.95fr 1.5fr; gap: 20px; margin-bottom: 30px; }
+.kpi {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 146px;
+  padding: 22px 28px;
+  font: inherit;
+  text-align: start;
+  color: var(--ion-text-color);
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.kpi:hover { border-color: rgba(var(--ion-color-primary-rgb), 0.45); }
+.kpi-icon { flex: none; align-self: flex-start; margin-top: 6px; font-size: 34px; }
+.kpi-icon.in, .kpi-value.in { color: var(--ion-color-success); }
+.kpi-icon.out, .kpi-value.out { color: var(--ion-color-danger); }
+.kpi-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.kpi-label { font-size: 20px; font-weight: 500; }
+.kpi-value { font-size: clamp(26px, 2.6vw, 38px); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hero-kpi { color: #fff; background: var(--bubo-hero); border-color: var(--bubo-hero-border); box-shadow: 0 10px 24px rgba(67, 64, 166, 0.25); }
+.hero-kpi .kpi-icon { color: #fff; }
+.kpi-budget { flex-direction: column; align-items: stretch; justify-content: center; gap: 22px; }
+.kb-top { display: flex; align-items: flex-start; gap: 18px; }
+.kb-top .kpi-icon { margin-top: 2px; }
+.kb-top .kpi-text { flex: 1; }
+.kb-amount { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.kb-hint { font-size: 15px; color: var(--ion-color-medium); }
+.pill {
+  margin-top: 10px;
+  padding: 6px 16px;
+  border-radius: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ion-color-secondary-shade);
+  background: rgba(var(--ion-color-secondary-rgb), 0.18);
+}
+.pill.over { color: var(--ion-color-danger); background: rgba(var(--ion-color-danger-rgb), 0.12); }
+
+.desk-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(360px, 1fr); gap: 20px; align-items: start; }
+.desk-side { display: grid; gap: 20px; }
+.panel { padding: 22px 20px 24px; }
+.panel :deep(h2),
+.panel h2 { margin: 0 0 18px; font-size: 28px; font-weight: 700; letter-spacing: -0.01em; color: var(--ion-text-color); }
+.panel h2.with-icon { display: flex; align-items: center; gap: 14px; }
+.panel h2.with-icon ion-icon { font-size: 30px; }
+.panel-empty { margin: 0; padding: 32px 0; text-align: center; color: var(--ion-color-medium); }
+
+.loan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.loan {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 18px 22px;
+  border-radius: 14px;
+  font: inherit;
+  text-align: start;
+  color: var(--ion-text-color);
+  cursor: pointer;
+}
+.loan.in { border: 1px solid rgba(var(--ion-color-success-rgb), 0.3); background: rgba(var(--ion-color-success-rgb), 0.08); }
+.loan.out { border: 1px solid rgba(var(--ion-color-danger-rgb), 0.3); background: rgba(var(--ion-color-danger-rgb), 0.07); }
+.loan-label { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 500; white-space: nowrap; }
+.loan-label ion-icon { font-size: 24px; flex: none; }
+.loan.in ion-icon, .loan.in .loan-value { color: var(--ion-color-success); }
+.loan.out ion-icon, .loan.out .loan-value { color: var(--ion-color-danger); }
+.loan-value { font-size: clamp(24px, 2.2vw, 32px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Écrans d'ordinateur plus étroits : budget commun sur toute la largeur, colonnes empilées. */
+@media (max-width: 1280px) {
+  .kpis { grid-template-columns: repeat(3, 1fr); }
+  .kpi-budget { grid-column: 1 / -1; min-height: 0; }
+  .desk-grid { grid-template-columns: minmax(0, 1fr); }
+  .desk-side { grid-template-columns: 1fr 1fr; align-items: start; }
 }
 </style>

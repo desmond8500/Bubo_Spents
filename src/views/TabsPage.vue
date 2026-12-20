@@ -3,6 +3,7 @@
     <ion-tabs>
       <ion-router-outlet />
       <ion-tab-bar slot="bottom">
+        <div class="rail-brand" aria-hidden="true"><owl-mark class="brand-mark" /><span>Bubo<br />Spents</span></div>
         <ion-tab-button tab="resume" href="/tabs/resume">
           <ion-icon :icon="homeOutline" />
           <ion-label>Résumé</ion-label>
@@ -36,4 +37,5 @@
 import { IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/vue'
 import { homeOutline, cardOutline, trendingUpOutline, swapHorizontalOutline, cubeOutline } from 'ionicons/icons'
 import { chefHat } from '../services/icons'
+import OwlMark from '../components/OwlMark.vue'
 </script>
