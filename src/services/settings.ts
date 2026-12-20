@@ -11,8 +11,10 @@ export const settings = reactive({
   currency: 'FCFA',
   /** Synchronisation automatique toutes les 8 heures. */
   autoSync: true,
-  /** Verrouillage par empreinte ou visage (application installée uniquement). */
+  /** Verrouillage par empreinte ou visage (application installée, ou Windows Hello / Touch ID sur le web). */
   biometricLock: false,
+  /** Web : identifiant de la clé WebAuthn créée pour ce navigateur (vide = pas de clé). */
+  webCredentialId: '',
 })
 
 let loaded = false

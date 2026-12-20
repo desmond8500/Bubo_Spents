@@ -32,7 +32,7 @@
             placeholder="FCFA"
           />
         </ion-item>
-        <ion-item v-if="biometric.native">
+        <ion-item v-if="biometric.supported">
           <ion-icon slot="start" :icon="fingerPrint" />
           <ion-toggle
             :checked="settings.biometricLock"
@@ -41,21 +41,23 @@
           >
             <ion-label class="ion-text-wrap">
               Verrouillage biométrique
-              <p>{{ biometric.label }}, à l'ouverture et après 30 s ailleurs. Le code du téléphone reste possible.</p>
+              <p v-if="biometric.native">{{ biometric.label }}, à l'ouverture et après 30 s ailleurs. Le code du téléphone reste possible.</p>
+              <p v-else>{{ biometric.label }} (empreinte ou visage), à l'ouverture et après 5 min ailleurs. {{ cap(biometric.fallback) }} reste possible.</p>
             </ion-label>
           </ion-toggle>
         </ion-item>
-        <ion-item v-if="biometric.native && !canLock()">
+        <ion-item v-if="biometric.supported && !canLock()">
           <ion-label color="medium" class="ion-text-wrap">
-            Enregistrez une empreinte, un visage ou un code dans les réglages du téléphone pour activer le verrouillage.
+            <template v-if="biometric.native">Enregistrez une empreinte, un visage ou un code dans les réglages du téléphone pour activer le verrouillage.</template>
+            <template v-else>Configurez Windows Hello (Paramètres Windows › Comptes › Options de connexion : empreinte digitale et code PIN) pour activer le verrouillage.</template>
           </ion-label>
         </ion-item>
-        <ion-item v-if="!biometric.native">
+        <ion-item v-if="!biometric.supported">
           <ion-icon slot="start" :icon="fingerPrint" />
           <ion-toggle :checked="false" disabled>
             <ion-label class="ion-text-wrap">
               Verrouillage biométrique
-              <p>Disponible dans l'application installée (Android, iPhone).</p>
+              <p>Non disponible dans ce navigateur : utilisez Chrome, Edge ou Firefox récent, en https.</p>
             </ion-label>
           </ion-toggle>
         </ion-item>
@@ -169,6 +171,7 @@ const buildLabel = new Date(appBuildDate).toLocaleString('fr-FR', { dateStyle: '
 const testing = ref(false)
 
 onMounted(refreshBiometry)
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 /** Activer demande d'abord l'empreinte ou le visage : si ça échoue, l'interrupteur revient en arrière. */
 async function onLockToggle(ev: CustomEvent) {
