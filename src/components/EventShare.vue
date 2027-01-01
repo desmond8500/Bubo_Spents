@@ -181,5 +181,6 @@ const withdraw = (p: Partage) => run(() => unshareEvent(props.evenement!.uuid, p
   color: var(--ion-color-medium);
 }
 .note { margin: 4px 32px 16px; font-size: 13px; color: var(--ion-color-medium); }
+ion-label p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ion-select { max-width: 130px; font-size: 14px; }
 </style>

@@ -6,6 +6,7 @@
 - [Gestes communs](#gestes-communs)
 - [Résumé et budget](#résumé-et-budget)
 - [Dépenses](#dépenses)
+- [Charges mensuelles](#charges-mensuelles)
 - [Événements](#événements)
 - [Revenus](#revenus)
 - [Emprunts et prêts](#emprunts-et-prêts)
@@ -78,6 +79,25 @@ Les générales et personnelles s'affichent **un mois à la fois**, avec le nomb
   - Vers un événement, la dépense arrive comme payée ; une quantité différente de 1 est notée dans le nom
     (« Tissu wax (x2) ») et retrouvée si elle en ressort.
   - Une dépense d'événement seulement prévue ne peut aller que vers un autre événement.
+
+## Charges mensuelles
+
+Dépenses > **Charges** sert à noter ce qui revient chaque mois : loyer, internet, électricité, courses fixes…
+
+- **Une charge** : désignation, catégorie, quantité, montant, **première échéance** (elle fixe aussi le jour du mois : un 31
+  devient le dernier jour des mois plus courts), date de fin facultative, mode de paiement et **note** (n° de contrat, à qui
+  payer…).
+- **À partir d'un article** du catalogue : la désignation, la catégorie et le montant (prix × quantité) se remplissent seuls
+  et restent modifiables. Si le prix de l'article change ensuite, la charge garde son montant.
+- **Le mois affiché** montre ce qui reste à payer, ce qui est payé et les charges en retard.
+- **Payer** propose le montant et la date, modifiables si la facture varie, puis crée une dépense **personnelle** ou
+  **générale**, selon le choix fait sur la charge. Une dépense générale demande un article : celui de la charge, sinon celui
+  du même nom, créé au besoin.
+- **Revenir en arrière** : glisser la charge payée (ou « … ») > « Pas payée », ou supprimer la dépense.
+- Supprimer une charge ne supprime pas les dépenses déjà payées. Pour l'arrêter en gardant l'historique des mois passés,
+  indiquer une date de fin.
+
+Les charges sont privées ; seules les dépenses générales créées en les payant sont visibles par le foyer.
 
 ## Événements
 
@@ -208,7 +228,7 @@ Certaines données sont **communes au foyer**, d'autres **privées** :
 
 | Communes (tout le foyer les voit) | Privées (vous seul) |
 | --- | --- |
-| Budget, dépenses générales, catalogue (articles, catégories, marques, fournisseurs), recettes, achats à faire | Dépenses personnelles, revenus, emprunts et personnes, événements, leurs dépenses et participations (sauf si vous [partagez un événement](#partager-un-événement)) |
+| Budget, dépenses générales, catalogue (articles, catégories, marques, fournisseurs), recettes, achats à faire | Dépenses personnelles, charges mensuelles, revenus, emprunts et personnes, événements, leurs dépenses et participations (sauf si vous [partagez un événement](#partager-un-événement)) |
 
 | Rôle | Sur les données communes |
 | --- | --- |

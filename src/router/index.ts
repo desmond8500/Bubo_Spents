@@ -30,6 +30,7 @@ const routes: RouteRecordRaw[] = [
       entityRoute('depenses', 'depenses'),
       entityRoute('depenses/perso', 'depenses_personnelles'),
       entityRoute('depenses/evenements', 'evenements'),
+      entityRoute('depenses/charges', 'charges'),
       entityRoute('revenus', 'revenus'),
       entityRoute('emprunts', 'emprunts'),
       entityRoute('emprunts/personnes', 'personnes'),

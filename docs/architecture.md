@@ -74,6 +74,7 @@ Les liens entre tables passent par les `uuid` (`article_uuid`, `evenement_uuid`�
 | `recettes` | Commune | `nom`, `moments`, `type_plat`, `personnes`, `duree`, `difficulte`, `ingredients`, `etapes`, `images`, `description` |
 | `achats` | Commune, collaborative | `article_uuid` ou `designation`, `quantite`, `montant_estime`, `fournisseur_uuid`, `urgent`, `fait`, `fait_le`, `note` |
 | `depenses_personnelles` | Privée | `designation`, `categorie_uuid`, `quantite`, `montant`, `mode_paiement`, `date` |
+| `charges` | Privée | `article_uuid`, `designation`, `categorie_uuid`, `quantite`, `montant`, `destination` (personnelle / generale), `mode_paiement`, `date_debut`, `date_fin`, `note` |
 | `revenus` | Privée | `montant`, `description`, `mode_paiement`, `date` |
 | `emprunts` | Privée | `sens` (emprunt / prêt), `montant`, `description`, `parts` (personne et montant), `mode_paiement`, `date` |
 | `personnes` | Privée | `nom`, `telephone`, `note` |
@@ -82,6 +83,9 @@ Les liens entre tables passent par les `uuid` (`article_uuid`, `evenement_uuid`�
 | `depenses_evenements` | Suit l'événement | `evenement_uuid`, `designation`, `categorie_uuid`, `montant_prevu`, `effectuee`, `montant`, `date`, `mode_paiement`, `note` |
 | `participations_evenements` | Suit l'événement | `evenement_uuid`, `personne_uuid`, `nature` (argent / nature), `montant`, `description`, `mode_paiement`, `date`, `note` |
 | `taches_evenements` | Suit l'événement | `evenement_uuid`, `liste`, `titre`, `faite`, `echeance`, `note` |
+
+Payer une charge crée une dépense (`depenses` ou `depenses_personnelles`) qui porte `charge_uuid` : la charge est payée pour un
+mois quand une dépense de ce mois y est liée (`charges.ts`).
 
 Les totaux (budget du mois, reste à rembourser, reste à payer d'un événement, dons…) ne sont pas stockés : ils sont
 calculés sur l'appareil (`budget.ts`, `loans.ts`, `events.ts`, `shopping.ts`).

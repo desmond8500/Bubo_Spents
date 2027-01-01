@@ -93,6 +93,7 @@ const ENTITIES: Record<string, string> = {
   participations_evenements: 'Participation',
   taches_evenements: "Liste d'événement",
   achats: 'Achat à faire',
+  charges: 'Charge mensuelle',
   users: 'Utilisateur',
 }
 

@@ -18,6 +18,10 @@
 - [x] Mot de passe oublié (code par e-mail), mot de passe temporaire par un admin, changement du mot de passe
 - [x] Verrouillage de l'application par empreinte ou visage (code du téléphone en secours)
 
+## Charges mensuelles
+
+- [x] Charges régulières avec note, à partir d'un article ou libres ; paiement du mois en dépense (annulable)
+
 ## Événements
 
 - [x] Déplacer une dépense entre générales, perso et événements (annulable)

@@ -10,12 +10,16 @@ export const isMergeable = (key: EntityKey): key is MergeableKey =>
 
 /**
  * Lignes qui pointent vers chaque entité fusionnable. Toutes sont des données communes,
- * donc toutes présentes sur l'appareil : aucune référence ne reste orpheline après la fusion.
+ * donc toutes présentes sur l'appareil : aucune référence ne reste orpheline après la fusion. Exception : les charges
+ * sont privées ; celles des autres retrouvent leur article par son nom au paiement (voir services/charges).
  */
 const REFERENCES: Record<MergeableKey, Array<{ key: EntityKey; field: string; label: string }>> = {
   marques: [{ key: 'articles', field: 'marque_uuid', label: 'article(s)' }],
   fournisseurs: [{ key: 'articles', field: 'fournisseur_uuid', label: 'article(s)' }],
-  articles: [{ key: 'depenses', field: 'article_uuid', label: 'dépense(s)' }],
+  articles: [
+    { key: 'depenses', field: 'article_uuid', label: 'dépense(s)' },
+    { key: 'charges', field: 'article_uuid', label: 'charge(s) mensuelle(s)' },
+  ],
 }
 
 // --- Détection des doublons probables

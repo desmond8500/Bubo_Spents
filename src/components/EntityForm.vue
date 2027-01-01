@@ -203,7 +203,8 @@
 
               <ion-item v-else-if="f.type === 'date'">
                 <ion-input v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" type="date" />
-                <div slot="end" class="quick-dates">
+                <!-- Deux dates sur une ligne : pas de place pour les raccourcis, qui masqueraient la date. -->
+                <div v-if="!f.half" slot="end" class="quick-dates">
                   <button type="button" class="chip small" :class="{ on: form[f.key] === today() }" @click="form[f.key] = today()">
                     Aujourd'hui
                   </button>
@@ -368,6 +369,9 @@ function init() {
   seen.quantite = String(form.quantite ?? '')
 }
 
+/** Montant = prix de l'article × quantité. */
+const PRIX_ARTICLE: EntityKey[] = ['depenses', 'depenses_personnelles', 'charges']
+
 /** Article qui pilote le prérempli : celui de la dépense générale, ou celui choisi pour une dépense perso. */
 const articleChoisi = () => (props.entity === 'depenses_personnelles' ? pick.value : String(form.article_uuid ?? ''))
 
@@ -408,7 +412,7 @@ const title = computed(() => {
 const currency = computed(() => settings.currency.trim())
 /** Prix unitaire de l'article choisi (dépenses), affiché sous le montant. */
 const prixArticle = computed(() => {
-  if (props.entity !== 'depenses' && props.entity !== 'depenses_personnelles') return null
+  if (!PRIX_ARTICLE.includes(props.entity)) return null
   const p = lookup('articles', articleChoisi())
   return p ? Number(p.prix) : null
 })
@@ -502,6 +506,9 @@ const missing = computed(() => [
   ...(props.entity === 'achats' && !filled(form.article_uuid) && !filled(form.designation)
     ? ['un article ou une désignation']
     : []),
+  ...(props.entity === 'charges' && filled(form.date_fin) && String(form.date_fin) < String(form.date_debut)
+    ? ['une fin après la première échéance']
+    : []),
 ])
 const valid = computed(() => missing.value.length === 0)
 
@@ -513,7 +520,7 @@ const valid = computed(() => missing.value.length === 0)
 watch(
   () => [form.article_uuid, pick.value, form.quantite],
   async () => {
-    if (props.entity !== 'depenses' && props.entity !== 'depenses_personnelles') return
+    if (!PRIX_ARTICLE.includes(props.entity)) return
     const article = articleChoisi()
     const quantite = String(form.quantite ?? '')
     if (article === seen.article && quantite === seen.quantite) return
@@ -528,7 +535,7 @@ watch(
 
     if (articleChange) {
       if (produit.categorie_uuid) form.categorie_uuid = produit.categorie_uuid
-      if (props.entity === 'depenses_personnelles') form.designation = produit.nom
+      if (props.entity !== 'depenses') form.designation = produit.nom
     }
     const q = toNumber(quantite)
     if (q > 0) form.montant = Math.round(Number(produit.prix) * q * 100) / 100

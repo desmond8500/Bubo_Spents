@@ -58,7 +58,8 @@ function targets(key: ExpenseKey, r: Row): Target[] {
   return list
 }
 
-async function articleFor(nom: string, r: Row, quantite: number) {
+/** Article du catalogue portant ce nom, créé s'il n'existe pas (prix = montant ÷ quantité). */
+export async function articleFor(nom: string, r: Row, quantite: number) {
   const wanted = nom.trim().toLowerCase()
   const found = visible('articles').find((a) => String(a.nom ?? '').trim().toLowerCase() === wanted)
   if (found) return { uuid: found.uuid as string, created: null as Row | null }
@@ -106,6 +107,8 @@ export async function transfer(from: ExpenseKey, r: Row, to: Target) {
       montant,
       mode_paiement: r.mode_paiement ?? null,
       date: r.date ?? null,
+      // Le paiement d'une charge mensuelle reste lié à sa charge.
+      charge_uuid: r.charge_uuid ?? null,
     }
     if (to.key === 'depenses') {
       const a = await articleFor(nom, r, quantite)

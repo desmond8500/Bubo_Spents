@@ -6,11 +6,12 @@
           <ion-icon slot="icon-only" :icon="gitMergeOutline" />
         </ion-button>
       </template>
-      <ion-toolbar v-if="isDepense || entity === 'evenements'">
-        <ion-segment :value="entity" @ion-change="onSegment">
+      <ion-toolbar v-if="inDepenses">
+        <ion-segment scrollable :value="entity" @ion-change="onSegment">
           <ion-segment-button value="depenses"><ion-label>Générales</ion-label></ion-segment-button>
           <ion-segment-button value="depenses_personnelles"><ion-label>Personnelles</ion-label></ion-segment-button>
           <ion-segment-button value="evenements"><ion-label>Événements</ion-label></ion-segment-button>
+          <ion-segment-button value="charges"><ion-label>Charges</ion-label></ion-segment-button>
         </ion-segment>
       </ion-toolbar>
       <ion-toolbar v-if="def.searchable && searchShown">
@@ -37,7 +38,7 @@
       </ion-note>
 
       <!-- Dépenses : mois affiché et total du mois. -->
-      <template v-if="isDepense">
+      <template v-if="isDepense || entity === 'charges'">
         <div class="month-nav">
           <ion-button fill="clear" aria-label="Mois précédent" @click="shiftMonth(-1)">
             <ion-icon slot="icon-only" :icon="chevronBack" />
@@ -47,11 +48,21 @@
             <ion-icon slot="icon-only" :icon="chevronForward" />
           </ion-button>
         </div>
-        <div class="bubo-card total-row">
+        <div v-if="isDepense" class="bubo-card total-row">
           <span class="label">Total des dépenses</span>
           <span class="value out">{{ fmtShort(monthTotal) }}</span>
         </div>
       </template>
+
+      <!-- Charges mensuelles : où en est le mois affiché. -->
+      <div v-if="entity === 'charges' && !query.trim() && monthCharges.items.length" class="bubo-card charges-card">
+        <div class="charges-line">
+          <span>Reste à payer <strong>{{ fmtShort(monthCharges.reste) }}</strong></span>
+          <span>Payé <strong class="in">{{ fmtShort(monthCharges.paye) }}</strong></span>
+        </div>
+        <div class="amber-bar"><span :style="{ width: `${chargesPct}%` }" /></div>
+        <small>Total du mois : {{ fmtShort(monthCharges.total) }}</small>
+      </div>
 
       <!-- Revenus : total et évolution sur 6 mois. -->
       <template v-if="entity === 'revenus'">
@@ -149,6 +160,17 @@
                   <ion-icon v-else-if="!row.synced" class="sync" :icon="cloudOfflineOutline" aria-label="Pas encore synchronisé" />
                 </div>
                 <ion-button
+                  v-if="chargeState(row) && !chargeState(row)!.payee"
+                  slot="end"
+                  class="pay"
+                  size="small"
+                  fill="outline"
+                  @click.stop="onPay(row)"
+                >
+                  Payer
+                </ion-button>
+                <ion-icon v-else-if="chargeState(row)" slot="end" class="paid-check" :icon="checkmarkCircle" aria-label="Payée" />
+                <ion-button
                   v-if="quickChild(row)"
                   slot="end"
                   class="plus"
@@ -180,6 +202,10 @@
                 >
                   <ion-icon slot="top" :icon="row.rembourse ? arrowUndoOutline : checkmarkDoneOutline" />
                   {{ row.rembourse ? 'Annuler' : 'Soldé' }}
+                </ion-item-option>
+                <ion-item-option v-if="chargeState(row)?.payee" color="medium" @click="onUnpay(row, $event)">
+                  <ion-icon slot="top" :icon="arrowUndoOutline" />
+                  Pas payée
                 </ion-item-option>
                 <ion-item-option
                   v-if="isTransferable(entity) && canEdit(entity, row)"
@@ -219,6 +245,10 @@
         <p v-if="isDepense">Aucune dépense en {{ monthLabel }}.</p>
         <p v-else-if="entity === 'evenements'">
           Préparez un mariage, un baptême ou un voyage : notez les dépenses prévues, puis cochez-les à mesure qu'elles sont payées.
+        </p>
+        <p v-else-if="entity === 'charges'">
+          Aucune charge en {{ monthLabel }}. Notez vos dépenses régulières (loyer, internet, courses fixes…) : elles reviennent
+          chaque mois, à cocher quand elles sont payées.
         </p>
         <p v-else>Rien pour l'instant.</p>
         <ion-button v-if="canCreate(entity)" size="small" @click="openForm()">
@@ -329,7 +359,7 @@ import {
 } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import {
-  addOutline, arrowUndoOutline, barChartOutline, basketOutline, calendarOutline, checkmarkDoneOutline, chevronBack, chevronForward,
+  addOutline, arrowUndoOutline, barChartOutline, basketOutline, calendarOutline, checkmarkCircle, checkmarkDoneOutline, chevronBack, chevronForward,
   cloudOfflineOutline, copyOutline, ellipsisHorizontal, exitOutline, chevronDown, chevronUp, flashOutline, gameControllerOutline, gitMergeOutline,
   heartOutline, homeOutline, layersOutline, medkitOutline, moonOutline, peopleOutline, schoolOutline, searchOutline, shirtOutline,
   storefrontOutline, swapHorizontalOutline, trashOutline, busOutline,
@@ -345,6 +375,7 @@ import EventView from '../components/EventView.vue'
 import { chooseTransfer, isTransferable } from '../services/transfer'
 import { copyLines, eventStatus, eventTotals, removeEvent } from '../services/events'
 import { isSharedWithMe, leaveEvent, shareError, shareLabel } from '../services/sharing'
+import { chargesOf, payCharge, paymentDate, unpayCharge } from '../services/charges'
 import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
 import { entityByKey, fmt, fmtShort, MODES_PAIEMENT, type EntityKey, type Row } from '../services/entities'
@@ -361,19 +392,23 @@ const router = useRouter()
 
 const isDepense = computed(() => props.entity === 'depenses' || props.entity === 'depenses_personnelles')
 
+/** Générales, personnelles, événements et charges mensuelles : les parties de l'onglet Dépenses. */
+const inDepenses = computed(() => props.entity in SEGMENTS)
+
 /** Bascule entre les dépenses générales et personnelles (deux routes sœurs dans l'onglet Dépenses). */
 const SEGMENTS: Record<string, string> = {
   depenses: '/tabs/depenses',
   depenses_personnelles: '/tabs/depenses/perso',
   evenements: '/tabs/depenses/evenements',
+  charges: '/tabs/depenses/charges',
 }
 function onSegment(ev: CustomEvent) {
   const target = SEGMENTS[String(ev.detail.value)] ?? '/tabs/depenses'
   if (ev.detail.value !== props.entity) router.replace(target)
 }
 
-/** Les trois parties de l'onglet Dépenses partagent le titre « Dépenses ». */
-const pageTitle = computed(() => (isDepense.value || props.entity === 'evenements' ? 'Dépenses' : def.value.title))
+/** Les quatre parties de l'onglet Dépenses partagent le titre « Dépenses ». */
+const pageTitle = computed(() => (inDepenses.value ? 'Dépenses' : def.value.title))
 
 // --- Recherche (sans tenir compte des accents ni de la casse)
 const query = ref('')
@@ -397,6 +432,7 @@ const PLACEHOLDERS: Partial<Record<EntityKey, string>> = {
   marques: 'Rechercher une marque…',
   articles: 'Rechercher un article…',
   revenus: 'Rechercher un revenu…',
+  charges: 'Rechercher une charge…',
   emprunts: 'Rechercher un prêt ou une personne…',
 }
 const searchPlaceholder = computed(() => PLACEHOLDERS[props.entity] ?? 'Rechercher')
@@ -461,7 +497,17 @@ function filterPerson(uuid: string) {
   if (uuid) query.value = personName(uuid)
 }
 
+// --- Charges mensuelles du mois affiché
+const monthCharges = computed(() =>
+  props.entity === 'charges' ? chargesOf(depensesMonth.value) : { items: [], paye: 0, reste: 0, total: 0 },
+)
+const chargesPct = computed(() => (monthCharges.value.total ? Math.round((monthCharges.value.paye / monthCharges.value.total) * 100) : 0))
+const chargeStates = computed(() => new Map(monthCharges.value.items.map((i) => [i.charge.uuid, i])))
+/** État de la charge dans le mois affiché ; absent pendant une recherche, qui porte sur toutes les charges. */
+const chargeState = (row: Row) => (query.value.trim() ? undefined : chargeStates.value.get(row.uuid))
+
 const rows = computed(() => {
+  if (props.entity === 'charges' && !query.value.trim()) return monthCharges.value.items.map((i) => i.charge)
   const all =
     isDepense.value && !query.value.trim()
       ? ordered.value.filter((r) => String(r.date ?? '').slice(0, 7) === depensesMonth.value)
@@ -539,6 +585,7 @@ function rowSubtitle(row: Row) {
       .filter(Boolean)
       .join(' · ')
   }
+  if (props.entity === 'charges') return chargeSubtitle(row)
   if (props.entity === 'revenus') return row.date ? shortDate(String(row.date)) : ''
   return subtitle(row)
 }
@@ -617,6 +664,18 @@ function loanSubtitle(row: Row) {
   return [who, row.date, etat].filter(Boolean).join(' · ')
 }
 
+/** Charge : échéance du mois (ou jour habituel pendant une recherche), catégorie et note. */
+function chargeSubtitle(row: Row) {
+  const st = chargeState(row)
+  const jour = Number(String(row.date_debut ?? '').slice(8, 10))
+  const quand = !st
+    ? `Le ${jour} du mois`
+    : st.payee
+      ? `Payée le ${shortDate(String(st.paiements[0].row.date))}`
+      : `${st.enRetard ? 'En retard, prévue' : 'Pour'} le ${shortDate(st.due)}`
+  return [quand, def.value.subtitle?.(row, lookup)].filter(Boolean).join(' · ')
+}
+
 /** Événement : type, date, et où en sont les dépenses. */
 function eventSubtitle(row: Row) {
   const st = eventStatus(row)
@@ -639,7 +698,9 @@ const subtitle = (row: Row) => {
   return parts.filter(Boolean).join(' · ')
 }
 const amount = (row: Row) =>
-  props.entity === 'evenements'
+  chargeState(row)?.payee
+    ? chargeState(row)!.paye // montant réellement payé ce mois-ci
+    :   props.entity === 'evenements'
     ? eventStatus(row).paye
     : props.entity === 'emprunts'
       ? loanStatus(row).reste // ce qui reste à rembourser (ou à recevoir)
@@ -768,6 +829,51 @@ async function onLeave(row: Row, ev: Event) {
   await toast.present()
 }
 
+/** « Payer » : montant et date proposés, modifiables (une facture varie d'un mois à l'autre). Crée la dépense, annulable. */
+async function onPay(row: Row) {
+  const month = depensesMonth.value
+  const alert = await alertController.create({
+    header: `Payer « ${row.designation} »`,
+    message: `Enregistré dans vos dépenses ${row.destination === 'generale' && canCreate('depenses') ? 'générales' : 'personnelles'}.`,
+    inputs: [
+      { name: 'montant', type: 'number', min: 0, value: row.montant, attributes: { inputmode: 'decimal', 'aria-label': 'Montant' } },
+      { name: 'date', type: 'date', value: paymentDate(row, month), attributes: { 'aria-label': 'Date du paiement' } },
+    ],
+    buttons: [{ text: 'Annuler', role: 'cancel' }, { text: 'Payer', role: 'confirm' }],
+  })
+  await alert.present()
+  const { role, data } = await alert.onDidDismiss()
+  if (role !== 'confirm') return
+  const montant = Number(data?.values?.montant)
+  const date = String(data?.values?.date ?? '')
+  if (!(montant > 0) || !date.startsWith(month)) {
+    await notify(montant > 0 ? `Choisissez une date en ${monthLabel.value}.` : 'Indiquez un montant.')
+    return
+  }
+  try {
+    const undo = await payCharge(row, montant, date)
+    await notify(`« ${row.designation} » payée (${fmt(montant)})`, undo)
+  } catch (e: any) {
+    await notify(e?.message ?? 'Paiement impossible.')
+  }
+}
+
+async function onUnpay(row: Row, ev: Event) {
+  closeSliding(ev)
+  const undo = await unpayCharge(row, depensesMonth.value)
+  await notify(`« ${row.designation} » à payer, dépense supprimée`, undo)
+}
+
+async function notify(message: string, undo?: () => Promise<void>) {
+  const toast = await toastController.create({
+    message,
+    duration: 4000,
+    position: 'bottom',
+    buttons: undo ? [{ text: 'Annuler', role: 'cancel', handler: () => void undo() }] : [],
+  })
+  await toast.present()
+}
+
 /** Supprime tout de suite, avec un bouton pour annuler (plus rapide qu'une confirmation). */
 async function confirmRemove(row: Row, ev?: Event) {
   if (ev) closeSliding(ev)
@@ -811,6 +917,12 @@ async function onRefresh(ev: CustomEvent) {
   margin: 0 8px 4px;
 }
 .month-nav strong { text-transform: capitalize; font-size: 16px; }
+.charges-card { display: grid; gap: 10px; }
+.charges-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 16px; }
+.charges-line strong { font-size: 19px; white-space: nowrap; }
+.charges-card small { color: var(--ion-color-medium); font-size: 14px; }
+.pay { margin-inline-start: 10px; }
+.paid-check { margin-inline-start: 10px; font-size: 28px; color: var(--ion-color-success); }
 .total-row .label { font-size: 19px; }
 .card-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
 .card-title ion-icon { font-size: 24px; }

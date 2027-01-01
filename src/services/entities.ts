@@ -19,6 +19,7 @@ export type EntityKey =
   | 'participations_evenements'
   | 'taches_evenements'
   | 'achats'
+  | 'charges'
 
 export interface SelectOption {
   value: string
@@ -197,6 +198,12 @@ export const TYPES_EVENEMENT: SelectOption[] = [
   { value: 'autre', label: 'Autre' },
 ]
 export const typeEvenementLabel = (value: unknown) => TYPES_EVENEMENT.find((o) => o.value === value)?.label ?? ''
+
+/** Charges mensuelles : type de dépense créé au paiement (mêmes valeurs que sur le serveur). */
+export const DESTINATIONS_CHARGE: SelectOption[] = [
+  { value: 'personnelle', label: 'Personnelle' },
+  { value: 'generale', label: 'Générale' },
+]
 
 /** Listes d'un événement : tâches à faire, points à améliorer (mêmes valeurs que sur le serveur). */
 export const LISTES_TACHE: SelectOption[] = [
@@ -653,6 +660,33 @@ export const entities: EntityDef[] = [
     amount: (r) => Number(r.montant_estime) || 0,
     tone: 'medium',
     done: (r) => !!r.fait,
+  },
+  {
+    key: 'charges',
+    title: 'Charges mensuelles',
+    noun: { label: 'charge mensuelle', feminine: true },
+    searchable: true,
+    fields: [
+      // Un article du catalogue préremplit la désignation, la catégorie et le montant (prix × quantité).
+      { key: 'article_uuid', label: 'Article du catalogue (facultatif)', type: 'ref', ref: 'articles', quickAdd: true, section: 'Charge' },
+      { key: 'designation', label: 'Désignation', type: 'text', required: true, section: 'Charge', placeholder: 'Ex. Loyer, internet, électricité…' },
+      { key: 'categorie_uuid', label: 'Catégorie', type: 'ref', ref: 'categories', quickAdd: true, section: 'Charge' },
+      quantiteField,
+      montantField,
+      { key: 'date_debut', label: 'Première échéance', type: 'date', required: true, half: true, section: 'Chaque mois' },
+      { key: 'date_fin', label: "Jusqu'au", type: 'date', default: '', half: true, section: 'Chaque mois' },
+      {
+        key: 'destination', label: 'Type de dépense créé au paiement', type: 'select', options: DESTINATIONS_CHARGE, chips: true,
+        required: true, default: 'personnelle', section: 'Paiement',
+      },
+      modeField,
+      { key: 'note', label: 'Note', type: 'textarea', section: 'Note', placeholder: 'N° de contrat, à qui payer…' },
+    ],
+    label: (r) => r.designation,
+    // Le sous-titre (échéance, payée ou non) est calculé par la page (services/charges).
+    subtitle: (r, lookup) => join(lookup('categories', r.categorie_uuid)?.nom, r.note),
+    amount: (r) => Number(r.montant),
+    tone: 'medium',
   },
 ]
 
