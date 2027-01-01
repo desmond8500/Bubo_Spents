@@ -18,6 +18,10 @@
 - [x] Mot de passe oublié (code par e-mail), mot de passe temporaire par un admin, changement du mot de passe
 - [x] Verrouillage de l'application par empreinte ou visage (code du téléphone en secours)
 
+## Budget commun
+
+- [x] Remise à 0 chaque année ; reste de l'année passée à ajouter à la main à un emprunt
+
 ## Charges mensuelles
 
 - [x] Charges régulières avec note, à partir d'un article ou libres ; paiement du mois en dépense (annulable)

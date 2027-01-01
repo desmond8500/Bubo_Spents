@@ -50,6 +50,8 @@ L'onglet **Résumé** présente le mois choisi (flèches pour changer de mois) :
 
 - **Mes dépenses** (générales que vous avez saisies + personnelles), **revenus** et **solde** du mois ;
 - le **budget commun** : solde du mois = report du mois précédent + crédits − dépenses **générales** de tout le foyer.
+  Il **repart à 0 chaque 1er janvier**. En janvier, le Résumé rappelle le reste (ou le déficit) de l'année passée ;
+  « Ajouter à un emprunt » ouvre un emprunt prérempli, à compléter (sens, personne) et à enregistrer vous-même.
   Les dépenses personnelles et les événements n'y entrent pas. « Créditer » ajoute de l'argent au budget (Résumé > Budget) ;
 - ce qui reste **à rembourser** (emprunts) et **à recevoir** (prêts) ;
 - les **achats à faire** restants, s'il y en a.

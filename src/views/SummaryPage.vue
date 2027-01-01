@@ -78,6 +78,17 @@
           </button>
         </div>
 
+        <div v-if="soldeAnnuel" class="panel year-note">
+          <p>
+            <strong>{{ soldeAnnuel.montant > 0 ? 'Reste' : 'Déficit' }} de {{ soldeAnnuel.annee }} : {{ fmt(Math.abs(soldeAnnuel.montant)) }}</strong>
+            {{ soldeAnnuel.ajoute ? 'Ajouté à vos emprunts.' : 'Non reporté : le budget repart à 0 chaque année.' }}
+          </p>
+          <ion-button v-if="!soldeAnnuel.ajoute" size="small" fill="outline" @click="loanOpen = true">
+            <ion-icon slot="start" :icon="addOutline" />
+            Ajouter à un emprunt
+          </ion-button>
+        </div>
+
         <div class="desk-grid">
           <operations-table :operations="operations" :limit="6" @open="openOperation" />
 
@@ -144,7 +155,7 @@
                 <span :style="{ width: Math.min(100, budgetPct) + '%' }" />
               </div>
               <p class="hint">
-                {{ enDeficit ? `Déficit de ${fmt(Math.abs(budget.reste))}, retiré du mois suivant.` : `Restant ${fmt(budget.reste)}, reporté sur le mois suivant.` }}
+                {{ enDeficit ? `Déficit de ${fmt(Math.abs(budget.reste))}` : `Restant ${fmt(budget.reste)}` }}, {{ suiteBudget }}
               </p>
             </template>
             <p v-else-if="budget.start" class="hint">Le budget commence en {{ startLabel }}.</p>
@@ -152,6 +163,17 @@
             <ion-button v-if="canCreate('budgets')" size="small" fill="outline" class="credit" @click.stop="credit()">
               <ion-icon slot="start" :icon="addOutline" />
               {{ budget.start ? 'Créditer' : 'Définir le solde de départ' }}
+            </ion-button>
+          </div>
+
+          <div v-if="soldeAnnuel" class="bubo-card year-note">
+            <p>
+              <strong>{{ soldeAnnuel.montant > 0 ? 'Reste' : 'Déficit' }} de {{ soldeAnnuel.annee }} : {{ fmt(Math.abs(soldeAnnuel.montant)) }}</strong>
+              {{ soldeAnnuel.ajoute ? 'Ajouté à vos emprunts.' : 'Non reporté : le budget repart à 0 chaque année.' }}
+            </p>
+            <ion-button v-if="!soldeAnnuel.ajoute" size="small" fill="outline" @click="loanOpen = true">
+              <ion-icon slot="start" :icon="addOutline" />
+              Ajouter à un emprunt
             </ion-button>
           </div>
 
@@ -273,6 +295,7 @@
         :defaults="creditDefaults"
         @close="creditOpen = false"
       />
+      <entity-form entity="emprunts" :is-open="loanOpen" :defaults="loanDefaults" @close="loanOpen = false" />
     </ion-content>
   </ion-page>
 </template>
@@ -295,7 +318,7 @@ import ExpenseDonut, { type DonutPart } from '../components/ExpenseDonut.vue'
 import OperationsTable, { type Operation } from '../components/OperationsTable.vue'
 import AppHeader from '../components/AppHeader.vue'
 import { arrowDownRight, arrowUpRight } from '../services/icons'
-import { budgetFor } from '../services/budget'
+import { budgetFor, yearEndBalance, yearLoanLabel } from '../services/budget'
 import { canCreate, canEdit, isMine } from '../services/permissions'
 import { session } from '../services/session'
 import { lookup, state, sync, visible } from '../services/store'
@@ -368,11 +391,31 @@ const achatsRestants = computed(() => pending())
 const achatsUrgents = computed(() => achatsRestants.value.filter((a) => a.urgent).length)
 const achatsTotal = computed(() => achatsRestants.value.reduce((s, a) => s + (Number(a.montant_estime) || 0), 0))
 
-/** Budget commun du mois affiché (report des mois précédents + crédits − dépenses générales). */
+/** Budget commun du mois affiché (report des mois précédents de l'année + crédits − dépenses générales). */
 const budget = computed(() => budgetFor(month.value))
 const enDeficit = computed(() => budget.value.reste < 0)
 const budgetPct = computed(() =>
   budget.value.disponible > 0 ? Math.round((budget.value.depenses / budget.value.disponible) * 100) : 0,
+)
+
+/** Ce que devient le reste du mois : reporté, sauf en décembre (le budget est annuel). */
+const suiteBudget = computed(() => {
+  if (month.value.endsWith('-12')) return 'non reporté : le budget repart à 0 en janvier.'
+  return enDeficit.value ? 'retiré du mois suivant.' : 'reporté sur le mois suivant.'
+})
+
+/** En janvier : solde de l'année passée, que chacun peut ajouter à la main à ses emprunts. */
+const soldeAnnuel = computed(() => {
+  const montant = month.value.endsWith('-01') ? yearEndBalance(month.value) : 0
+  if (!montant) return null
+  const annee = Number(month.value.slice(0, 4)) - 1
+  return { montant, annee, ajoute: visible('emprunts').some((e) => String(e.description ?? '').trim() === yearLoanLabel(annee)) }
+})
+const loanOpen = ref(false)
+const loanDefaults = computed(() =>
+  soldeAnnuel.value
+    ? { description: yearLoanLabel(soldeAnnuel.value.annee), montant: Math.abs(soldeAnnuel.value.montant) }
+    : undefined,
 )
 
 const startLabel = computed(() => {
@@ -539,6 +582,10 @@ function openOperation(op: Operation) {
 .stat { display: flex; flex-direction: column; text-align: start; font: inherit; cursor: pointer; }
 .stat .stat-value { font-size: clamp(22px, 7.4vw, 32px); }
 
+.year-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.year-note p { flex: 1 1 220px; margin: 0; font-size: 14px; color: var(--ion-color-medium); }
+.year-note strong { display: block; font-size: 16px; color: var(--ion-text-color); }
+.desk .year-note { margin-bottom: 20px; }
 .budget { cursor: pointer; }
 .budget-head { display: flex; align-items: center; gap: 12px; font-size: 18px; }
 .budget-head ion-icon:first-child { font-size: 26px; }
