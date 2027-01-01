@@ -703,8 +703,11 @@ ion-label.done h3 { text-decoration: line-through; color: var(--ion-color-medium
   color: var(--ion-text-color);
 }
 /* Payé plus que prévu : un vrai dépassement. */
-.overrun {
+.note.overrun {
   color: var(--ion-color-danger);
+}
+.note.paid {
+  color: var(--ion-color-success);
 }
 .bar {
   height: 8px;
