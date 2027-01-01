@@ -154,7 +154,7 @@
       </div>
 
       <ion-fab v-if="writable" slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button aria-label="Nouvel achat" @click="create()">
+        <ion-fab-button v-add-menu aria-label="Nouvel achat" @click="create()">
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
       </ion-fab>
@@ -190,6 +190,7 @@ import { fmt, type Row } from '../services/entities'
 import { lookup, remove, restore, sync } from '../services/store'
 import { canCreate, canEdit } from '../services/permissions'
 import { bought, clearBought, fournisseurOf, groups, label, pending, quickAdd, toggle } from '../services/shopping'
+import { vAddMenu } from '../services/quickAdd'
 import { nb } from '../services/text'
 
 const MODE_KEY = 'bubo_spents_achats_mode'

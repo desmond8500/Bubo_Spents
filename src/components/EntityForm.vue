@@ -404,8 +404,9 @@ const sections = computed<Section[]>(() => {
 const title = computed(() => {
   const noun = def.value.noun
   if (!noun) return props.row ? 'Modifier' : 'Nouveau'
-  if (!props.row) return `${noun.feminine ? 'Nouvelle' : 'Nouveau'} ${noun.label}`
-  const article = /^[aeiouyéèh]/i.test(noun.label) ? "l'" : noun.feminine ? 'la ' : 'le '
+  const voyelle = /^[aeiouyéèh]/i.test(noun.label)
+  if (!props.row) return `${noun.feminine ? 'Nouvelle' : voyelle ? 'Nouvel' : 'Nouveau'} ${noun.label}`
+  const article = voyelle ? "l'" : noun.feminine ? 'la ' : 'le '
   return `Modifier ${article}${noun.label}`
 })
 

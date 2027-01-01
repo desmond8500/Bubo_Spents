@@ -18,6 +18,10 @@
 - [x] Mot de passe oublié (code par e-mail), mot de passe temporaire par un admin, changement du mot de passe
 - [x] Verrouillage de l'application par empreinte ou visage (code du téléphone en secours)
 
+## Navigation
+
+- [x] Menu d'ajout rapide : bouton + du Résumé, appui long sur les autres boutons +
+
 ## Clarté
 
 - [x] Messages de synchronisation compréhensibles, dates en français, pluriels accordés

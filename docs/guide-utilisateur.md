@@ -40,6 +40,9 @@ serveur à la synchronisation (tuile « Synchro » du Résumé, en tirant une li
   demander confirmation.
 - **Rechercher** : barre de recherche des listes (accents et majuscules ignorés). Dans les dépenses, la recherche porte
   sur tous les mois.
+- **Ajouter** : dans le Résumé, le bouton **+** (« Ajouter » sur ordinateur) propose dépense personnelle, dépense générale,
+  revenu, emprunt ou prêt, achat à faire. Ailleurs, il ajoute directement un élément de l'écran affiché ; un **appui long**
+  (ou un clic droit) ouvre le menu complet.
 - **Champs « Article », « Catégorie », « Fournisseur »…** : ils ouvrent une liste avec recherche ; le « + » à côté crée
   l'élément sans quitter le formulaire.
 - Le bouton « Enregistrer » reste visible en bas des formulaires.

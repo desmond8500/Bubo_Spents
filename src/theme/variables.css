@@ -248,6 +248,11 @@ ion-fab-button {
   height: 60px;
 }
 ion-fab-button ion-icon { font-size: 34px; }
+/* Menu d'ajout rapide : icônes alignées. */
+.add-menu .action-sheet-button-inner { justify-content: flex-start; padding-inline-start: 24px; }
+.add-menu .action-sheet-cancel .action-sheet-button-inner { justify-content: center; padding-inline-start: 0; }
+/* Appui long sur le + : pas de sélection ni de menu du navigateur. */
+ion-fab-button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
 ion-progress-bar {
   --background: var(--bubo-track);

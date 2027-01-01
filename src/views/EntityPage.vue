@@ -294,7 +294,7 @@
       </ion-note>
 
       <ion-fab v-if="canCreate(entity)" slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button :aria-label="`Ajouter : ${def.noun?.label ?? 'élément'}`" @click="openForm()">
+        <ion-fab-button v-add-menu :aria-label="`Ajouter : ${def.noun?.label ?? 'élément'}`" @click="openForm()">
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
       </ion-fab>
@@ -385,6 +385,7 @@ import { compareRecent, sortByLabel } from '../services/sorting'
 import { periodOf, shiftPeriod } from '../services/stats'
 import { depensesMonth } from '../services/viewState'
 import { canCreate, canEdit, isMine } from '../services/permissions'
+import { vAddMenu } from '../services/quickAdd'
 import { nb } from '../services/text'
 
 const props = defineProps<{ entity: EntityKey }>()

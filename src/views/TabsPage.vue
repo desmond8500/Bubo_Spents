@@ -30,6 +30,8 @@
         </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>
+    <!-- Formulaire du menu d'ajout rapide, disponible depuis tous les onglets. -->
+    <entity-form :entity="quickAdd.entity" :is-open="quickAdd.open" @close="quickAdd.open = false" />
   </ion-page>
 </template>
 
@@ -37,5 +39,7 @@
 import { IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/vue'
 import { homeOutline, cardOutline, trendingUpOutline, swapHorizontalOutline, cubeOutline } from 'ionicons/icons'
 import { chefHat } from '../services/icons'
+import EntityForm from '../components/EntityForm.vue'
+import { quickAdd } from '../services/quickAdd'
 import OwlMark from '../components/OwlMark.vue'
 </script>

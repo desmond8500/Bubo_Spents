@@ -84,7 +84,7 @@
       </div>
 
       <ion-fab v-if="canCreate('recettes')" slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button aria-label="Nouvelle recette" @click="addFor()">
+        <ion-fab-button v-add-menu aria-label="Nouvelle recette" @click="addFor()">
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
       </ion-fab>
@@ -102,6 +102,7 @@ import {
   addCircleOutline, addOutline, calendarOutline, chevronBack, chevronForward, moonOutline, restaurantOutline,
   shuffleOutline, sparklesOutline, sunnyOutline, partlySunnyOutline,
 } from 'ionicons/icons'
+import { vAddMenu } from '../services/quickAdd'
 import AppHeader from '../components/AppHeader.vue'
 import { chefHat } from '../services/icons'
 import EntityForm from '../components/EntityForm.vue'

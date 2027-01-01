@@ -35,8 +35,8 @@
           <button type="button" class="square" aria-label="Réglages" title="Réglages" @click="router.push('/settings')">
             <ion-icon :icon="settingsOutline" />
           </button>
-          <button v-if="canCreate('depenses')" type="button" class="cta" @click="expenseOpen = true">
-            <ion-icon :icon="addOutline" /> Nouvelle dépense
+          <button type="button" class="cta" aria-haspopup="menu" @click="openAddMenu">
+            <ion-icon :icon="addOutline" /> Ajouter
           </button>
         </header>
 
@@ -281,13 +281,12 @@
         </div>
       </div>
 
-      <ion-fab v-if="canCreate('depenses')" class="mobile-only" slot="fixed" vertical="bottom" horizontal="end">
-        <ion-fab-button aria-label="Nouvelle dépense" @click="expenseOpen = true">
+      <ion-fab class="mobile-only" slot="fixed" vertical="bottom" horizontal="end">
+        <ion-fab-button aria-label="Ajouter" aria-haspopup="menu" @click="openAddMenu">
           <ion-icon :icon="addOutline" />
         </ion-fab-button>
       </ion-fab>
 
-      <entity-form entity="depenses" :is-open="expenseOpen" @close="expenseOpen = false" />
       <entity-form
         v-if="editEntity"
         :entity="editEntity"
@@ -325,6 +324,7 @@ import ExpenseDonut, { type DonutPart } from '../components/ExpenseDonut.vue'
 import OperationsTable, { type Operation } from '../components/OperationsTable.vue'
 import AppHeader from '../components/AppHeader.vue'
 import { arrowDownRight, arrowUpRight } from '../services/icons'
+import { openAddMenu } from '../services/quickAdd'
 import { budgetFor, yearEndBalance, yearLoanLabel } from '../services/budget'
 import { canCreate, canEdit, isMine } from '../services/permissions'
 import { session } from '../services/session'
@@ -335,7 +335,6 @@ import { nb } from '../services/text'
 
 const router = useRouter()
 const fmtNum = (n: unknown) => new Intl.NumberFormat('fr-FR').format(Number(n) || 0)
-const expenseOpen = ref(false)
 
 function openBudget() {
   if (budget.value.start) router.push('/tabs/resume/budget')
