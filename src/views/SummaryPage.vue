@@ -100,6 +100,7 @@
 
           <div class="desk-side">
             <charges-card class="panel" :month="month" :solde="solde" />
+            <caps-card class="panel" :month="month" />
             <section class="panel">
               <h2>Répartition des dépenses</h2>
               <expense-donut v-if="repartition.length" :items="repartition" />
@@ -185,6 +186,8 @@
           </div>
 
           <charges-card class="bubo-card" :month="month" :solde="solde" />
+
+          <caps-card class="bubo-card" :month="month" />
 
           <div class="stat-grid">
             <button class="bubo-card stat" type="button" @click="router.push('/tabs/emprunts')">
@@ -307,6 +310,7 @@ import {
   briefcaseOutline,
 } from 'ionicons/icons'
 import { fmt, fmtShort, type EntityKey, type Row } from '../services/entities'
+import CapsCard from '../components/CapsCard.vue'
 import ChargesCard from '../components/ChargesCard.vue'
 import EntityForm from '../components/EntityForm.vue'
 import ExpenseDonut, { type DonutPart } from '../components/ExpenseDonut.vue'

@@ -43,6 +43,10 @@
 
 - [x] Notifications Android : charges, tâches d'événement, échéance des emprunts
 
+## Plafonds
+
+- [x] Plafond mensuel par catégorie (foyer) : carte du Résumé et alerte à 80 % puis au dépassement
+
 ## Charges mensuelles
 
 - [x] Charges régulières avec note, à partir d'un article ou libres ; paiement du mois en dépense (annulable)

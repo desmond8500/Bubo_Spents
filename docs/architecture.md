@@ -86,6 +86,8 @@ Les liens entre tables passent par les `uuid` (`article_uuid`, `evenement_uuid`�
 | `participations_evenements` | Suit l'événement | `evenement_uuid`, `personne_uuid`, `nature` (argent / nature), `montant`, `description`, `mode_paiement`, `date`, `note` |
 | `taches_evenements` | Suit l'événement | `evenement_uuid`, `liste`, `titre`, `faite`, `echeance`, `note` |
 
+**Plafonds** (`services/caps.ts`) : `categories.plafond` comparé aux dépenses générales du mois ; alerte à la saisie, rien n'est bloqué.
+
 **Rappels** (`services/reminders.ts`) : notifications locales recalculées à chaque changement des données ou des réglages ; aucun
 appel au serveur. L'échéance d'un emprunt est le champ `emprunts.echeance`.
 

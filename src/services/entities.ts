@@ -280,6 +280,8 @@ export const entities: EntityDef[] = [
     searchable: true,
     fields: [
       { key: 'nom', label: 'Nom', type: 'text', required: true, placeholder: 'Ex. Alimentation' },
+      // Commun au foyer : comparé aux dépenses générales du mois (services/caps).
+      { key: 'plafond', label: 'Plafond par mois (facultatif)', type: 'number', placeholder: 'Ex. 100000' },
       { key: 'description', label: 'Description', type: 'textarea' },
     ],
     label: (r) => r.nom,

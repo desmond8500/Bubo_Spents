@@ -6,6 +6,7 @@ import router from './router'
 import { init, startAutoSync, state } from './services/store'
 import { dailyBackup } from './services/backup'
 import { loadSettings } from './services/settings'
+import { startCapAlerts } from './services/caps'
 import { startReminders } from './services/reminders'
 import { startTheme } from './services/theme'
 import { startBiometricLock } from './services/biometric'
@@ -34,6 +35,7 @@ Promise.all([router.isReady(), loadSettings(), init()]).then(() => {
   startBiometricLock()
   app.mount('#app')
   startReminders()
+  startCapAlerts()
   // Copie quotidienne des données locales (avant la synchro automatique, qui fait aussi la sienne).
   void dailyBackup(state).finally(startAutoSync)
   if (isWebBuild) announceUpdate()

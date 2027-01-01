@@ -257,6 +257,8 @@ ion-fab-button {
   height: 60px;
 }
 ion-fab-button ion-icon { font-size: 34px; }
+/* Alerte de plafond : une ligne par catégorie. */
+.cap-toast::part(message) { white-space: pre-line; font-weight: 600; }
 /* Menu d'ajout rapide : icônes alignées. */
 .add-menu .action-sheet-button-inner { justify-content: flex-start; padding-inline-start: 24px; }
 .add-menu .action-sheet-cancel .action-sheet-button-inner { justify-content: center; padding-inline-start: 0; }

@@ -586,7 +586,8 @@ function rowSubtitle(row: Row) {
   }
   if (CATALOG_PARENTS[props.entity]) {
     const n = childCount(row)
-    return [row.description, `${n} article${n > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
+    const plafond = Number(row.plafond) > 0 && `plafond ${fmtShort(Number(row.plafond))}`
+    return [row.description, `${n} article${n > 1 ? 's' : ''}`, plafond].filter(Boolean).join(' · ')
   }
   // Dépenses (regroupées par jour) : quantité, catégorie et mode de paiement seulement ; revenus : date courte.
   if (isDepense.value) {

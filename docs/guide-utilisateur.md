@@ -6,6 +6,7 @@
 - [Gestes communs](#gestes-communs)
 - [Résumé et budget](#résumé-et-budget)
 - [Dépenses](#dépenses)
+- [Plafonds par catégorie](#plafonds-par-catégorie)
 - [Charges mensuelles](#charges-mensuelles)
 - [Événements](#événements)
 - [Revenus](#revenus)
@@ -95,6 +96,18 @@ Les générales et personnelles s'affichent **un mois à la fois**, avec le nomb
   - Vers un événement, la dépense arrive comme payée ; une quantité différente de 1 est notée dans le nom
     (« Tissu wax (x2) ») et retrouvée si elle en ressort.
   - Une dépense d'événement seulement prévue ne peut aller que vers un autre événement.
+
+## Plafonds par catégorie
+
+Dans **Catalogue > Catégories**, le champ **Plafond par mois** (facultatif) fixe un montant maximum pour une catégorie.
+
+- Il est **commun au foyer** et compte les **dépenses générales** de tout le monde, pas les dépenses personnelles. Une dépense
+  sans catégorie compte dans celle de son article.
+- Le **Résumé** montre les catégories plafonnées, les plus proches de la limite d'abord : vert, orange à partir de 80 %, rouge
+  au-delà du plafond.
+- Un message prévient la personne qui saisit la dépense à 80 %, puis au dépassement. La dépense est toujours enregistrée.
+- Le compteur repart à 0 chaque mois, sans report.
+- Seuls l'auteur de la catégorie et les administrateurs peuvent changer le plafond.
 
 ## Charges mensuelles
 
