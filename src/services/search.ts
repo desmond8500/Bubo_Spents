@@ -3,6 +3,7 @@ import {
   calendarNumberOutline, calendarOutline, cardOutline, cartOutline, checkboxOutline, giftOutline, peopleOutline, personOutline,
   pricetagOutline, receiptOutline, swapHorizontalOutline, trendingUpOutline,
 } from 'ionicons/icons'
+import { rowLook, type Look } from './categories'
 import { normalizeText } from './csv'
 import { entityByKey, periodeLabel, type EntityKey, type Row } from './entities'
 import { chefHat } from './icons'
@@ -71,6 +72,9 @@ export interface SearchHit {
   title: string
   subtitle: string
   amount: number | null
+  /** Photo de l'article, sinon icône de la catégorie (dépenses et charges). */
+  thumb: string | null
+  look: Look | null
 }
 export interface SearchGroup {
   key: EntityKey
@@ -86,7 +90,12 @@ const hitOf = (key: EntityKey, row: Row): SearchHit => {
   if (key === 'emprunts') subtitle = [row.sens === 'pret' ? 'Prêté' : 'Emprunté', personnesDe(row).join(', '), subtitle].filter(Boolean).join(' · ')
   if (key === 'charges') subtitle = [`Le ${Number(String(row.date_debut).slice(8, 10))} du mois`, subtitle].filter(Boolean).join(' · ')
   const title = key === 'participations_evenements' && row.personne_nom ? row.personne_nom : def.label(row, lookup)
-  return { row, title, subtitle, amount: def.amount ? def.amount(row) || null : null }
+  return {
+    row, title, subtitle,
+    amount: def.amount ? def.amount(row) || null : null,
+    thumb: key === 'depenses' ? lookup('articles', row.article_uuid)?.images?.[0] ?? null : null,
+    look: rowLook(key, row),
+  }
 }
 
 /** Résultats par rubrique, les plus récents d'abord (ordre alphabétique sans date). Tous les mots doivent être trouvés. */

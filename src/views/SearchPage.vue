@@ -20,6 +20,10 @@
         <h2 class="group-title"><ion-icon :icon="g.icon" /> {{ g.title }} <span>{{ g.hits.length }}</span></h2>
         <ion-list inset>
           <ion-item v-for="h in shown(g)" :key="h.row.uuid" button detail @click="openHit(g, h.row)">
+            <div v-if="h.thumb || h.look" slot="start" class="icon-tile" :class="h.thumb ? '' : h.look?.tone">
+              <img v-if="h.thumb" :src="h.thumb" alt="" />
+              <ion-icon v-else :icon="h.look?.icon" />
+            </div>
             <ion-label>
               <h3>{{ h.title }}</h3>
               <p v-if="h.subtitle">{{ h.subtitle }}</p>
@@ -128,5 +132,7 @@ function openHit(g: SearchGroup, row: Row) {
 .group-title ion-icon { font-size: 20px; color: var(--ion-color-primary); }
 .group-title span { font-weight: 500; color: var(--ion-color-medium); }
 ion-item h3 { font-size: 16px; font-weight: 600; }
+.icon-tile { width: 40px; height: 40px; margin-inline-end: 12px; border-radius: 11px; font-size: 22px; overflow: hidden; }
+.icon-tile img { width: 100%; height: 100%; object-fit: cover; }
 .amount { font-size: 16px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>

@@ -304,7 +304,7 @@ import {
 import {
   addOutline, barChartOutline, cartOutline, chevronBack, chevronForward, layersOutline, moonOutline, peopleOutline,
   personOutline, searchOutline, settingsOutline, syncOutline, walletOutline, downloadOutline, arrowUpOutline, cashOutline, swapHorizontalOutline,
-  carOutline, waterOutline, flashOutline, restaurantOutline, briefcaseOutline, medkitOutline, wifiOutline, homeOutline,
+  briefcaseOutline,
 } from 'ionicons/icons'
 import { fmt, fmtShort, type EntityKey, type Row } from '../services/entities'
 import ChargesCard from '../components/ChargesCard.vue'
@@ -313,6 +313,7 @@ import ExpenseDonut, { type DonutPart } from '../components/ExpenseDonut.vue'
 import OperationsTable, { type Operation } from '../components/OperationsTable.vue'
 import AppHeader from '../components/AppHeader.vue'
 import { arrowDownRight, arrowUpRight } from '../services/icons'
+import { rowLook } from '../services/categories'
 import { searchQuery } from '../services/search'
 import { openAddMenu } from '../services/quickAdd'
 import { budgetFor, yearEndBalance, yearLoanLabel } from '../services/budget'
@@ -481,21 +482,8 @@ const articleByName = computed(() => {
   return map
 })
 
-/** Icône d'une opération sans photo, devinée du libellé ou de la catégorie (sinon l'icône du type d'opération). */
-const ICONS: Array<[RegExp, string]> = [
-  [/transport|taxi|bus|car rapide|essence|carburant|voiture|yango|uber/, carOutline],
-  [/eau|sen.?eau|sde/, waterOutline],
-  [/electri|woyofal|senelec|courant/, flashOutline],
-  [/riz|aliment|nourriture|repas|cuisine|marche|legume|viande|poisson|huile|pain/, restaurantOutline],
-  [/salaire|prestation|prime|travail|honoraire|facturation/, briefcaseOutline],
-  [/sante|pharmacie|medic|hopital|clinique/, medkitOutline],
-  [/internet|credit|telephone|forfait|wifi/, wifiOutline],
-  [/loyer|maison|logement/, homeOutline],
-]
-function iconFor(label: unknown, category: unknown, fallback: string) {
-  const text = `${norm(label)} ${norm(category)}`
-  return ICONS.find(([re]) => re.test(text))?.[1] ?? fallback
-}
+/** Icône d'une opération sans photo : celle de sa catégorie, comme dans les listes. */
+const incomeIcon = (label: unknown) => (/salaire|prestation|prime|travail|honoraire|facturation/.test(norm(label)) ? briefcaseOutline : cashOutline)
 
 /** Vos opérations du mois (celles qui font votre solde) : dépenses générales saisies par vous, personnelles, revenus. */
 const operations = computed<Operation[]>(() => {
@@ -505,7 +493,7 @@ const operations = computed<Operation[]>(() => {
     ops.push({
       key: `d:${r.uuid}`, entity: 'depenses', row: r, date: String(r.date ?? ''),
       label: article?.nom ?? 'Article supprimé', thumb: article?.images?.[0] ?? null,
-      icon: iconFor(article?.nom, lookup('categories', r.categorie_uuid || article?.categorie_uuid)?.nom, cartOutline), tone: 'out',
+      icon: rowLook('depenses', r)?.icon ?? cartOutline, tone: 'out',
       mode: String(r.mode_paiement ?? ''), amount: -(Number(r.montant) || 0),
     })
   }
@@ -514,14 +502,14 @@ const operations = computed<Operation[]>(() => {
     ops.push({
       key: `p:${r.uuid}`, entity: 'depenses_personnelles', row: r, date: String(r.date ?? ''),
       label, thumb: articleByName.value.get(norm(label))?.images?.[0] ?? null,
-      icon: iconFor(label, lookup('categories', r.categorie_uuid)?.nom, personOutline), tone: 'perso',
+      icon: rowLook('depenses_personnelles', r)?.icon ?? personOutline, tone: 'perso',
       mode: String(r.mode_paiement ?? ''), amount: -(Number(r.montant) || 0),
     })
   }
   for (const r of inMonth('revenus')) {
     ops.push({
       key: `r:${r.uuid}`, entity: 'revenus', row: r, date: String(r.date ?? ''),
-      label: String(r.description ?? '') || 'Revenu', thumb: null, icon: iconFor(r.description, '', cashOutline), tone: 'in',
+      label: String(r.description ?? '') || 'Revenu', thumb: null, icon: incomeIcon(r.description), tone: 'in',
       mode: String(r.mode_paiement ?? ''), amount: Number(r.montant) || 0,
     })
   }

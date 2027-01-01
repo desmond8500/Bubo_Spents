@@ -26,6 +26,7 @@
 
 ## Design
 
+- [x] Icône et couleur par catégorie dans les dépenses, charges, recherche et catalogue
 - [x] En-têtes compacts : hibou ou retour, titre et actions sur une seule ligne
 
 ## Clarté

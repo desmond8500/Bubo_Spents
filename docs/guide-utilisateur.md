@@ -44,6 +44,8 @@ montre toutes les rubriques.
   ou supprimer selon l'écran.
 - **Annuler** : une suppression, un transfert ou une case cochée affichent « Annuler » quelques secondes au lieu de
   demander confirmation.
+- **Icônes** : dans les dépenses et les charges, l'icône et la couleur viennent de la catégorie (ou de la photo de l'article).
+  Elles sont choisies d'après le nom de la catégorie : « Transport », « Santé », « Maison »…
 - **Rechercher partout** : la loupe du **Résumé** cherche dans les dépenses, charges, revenus, emprunts, personnes, événements
   et leur contenu, achats, articles et recettes, tous mois confondus : par nom, note, catégorie, date ou montant (« 6500 »).
   Toucher un résultat ouvre sa fiche.

@@ -342,6 +342,22 @@ button.bubo-card, a.bubo-card { display: block; width: calc(100% - 32px); text-a
   color: var(--ion-color-primary);
   background: var(--bubo-lavender);
 }
+/* Teintes par catégorie (services/categories) ; classe répétée pour passer devant les styles des écrans. */
+.t-indigo { --tone: 67 62 166; }
+.t-blue { --tone: 47 111 214; }
+.t-green { --tone: 30 138 60; }
+.t-pink { --tone: 214 51 108; }
+.t-amber { --tone: 184 115 10; }
+.t-violet { --tone: 124 77 204; }
+@media (prefers-color-scheme: dark) {
+  .t-indigo { --tone: 165 161 250; }
+  .t-blue { --tone: 120 170 255; }
+  .t-green { --tone: 95 205 125; }
+  .t-pink { --tone: 255 130 170; }
+  .t-amber { --tone: 245 185 80; }
+  .t-violet { --tone: 190 155 255; }
+}
+:is(.avatar, .icon-tile)[class*=' t-'][class*=' t-'] { color: rgb(var(--tone)); background: rgb(var(--tone) / 0.14); }
 .role-badge {
   display: inline-block;
   padding: 3px 14px;

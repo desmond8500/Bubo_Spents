@@ -158,18 +158,18 @@
                   >{{ fmtShort(amount(row)) }}</span>
                   <span v-if="entity === 'emprunts'" class="pct">{{ loanPct(row) }} %</span>
                   <ion-icon v-else-if="!row.synced" class="sync" :icon="cloudOfflineOutline" aria-label="Pas encore synchronisé" />
+                  <!-- Sous le montant : à côté, il ne resterait pas de place pour le nom sur un téléphone. -->
+                  <ion-button
+                    v-if="chargeState(row) && !chargeState(row)!.payee"
+                    class="pay"
+                    size="small"
+                    fill="outline"
+                    @click.stop="askPayment(row, depensesMonth)"
+                  >
+                    Payer
+                  </ion-button>
                 </div>
-                <ion-button
-                  v-if="chargeState(row) && !chargeState(row)!.payee"
-                  slot="end"
-                  class="pay"
-                  size="small"
-                  fill="outline"
-                  @click.stop="askPayment(row, depensesMonth)"
-                >
-                  Payer
-                </ion-button>
-                <ion-icon v-else-if="chargeState(row)" slot="end" class="paid-check" :icon="checkmarkCircle" aria-label="Payée" />
+                <ion-icon v-if="chargeState(row)?.payee" slot="end" class="paid-check" :icon="checkmarkCircle" aria-label="Payée" />
                 <ion-button
                   v-if="quickChild(row)"
                   slot="end"
@@ -359,10 +359,10 @@ import {
 } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import {
-  addOutline, arrowUndoOutline, barChartOutline, basketOutline, calendarOutline, checkmarkCircle, checkmarkDoneOutline, chevronBack, chevronForward,
-  cloudOfflineOutline, copyOutline, ellipsisHorizontal, exitOutline, chevronDown, chevronUp, flashOutline, gameControllerOutline, gitMergeOutline,
-  heartOutline, homeOutline, layersOutline, medkitOutline, moonOutline, peopleOutline, schoolOutline, searchOutline, shirtOutline,
-  storefrontOutline, swapHorizontalOutline, trashOutline, busOutline,
+  addOutline, arrowUndoOutline, barChartOutline, calendarOutline, checkmarkCircle, checkmarkDoneOutline, chevronBack, chevronForward,
+  cloudOfflineOutline, copyOutline, ellipsisHorizontal, exitOutline, chevronDown, chevronUp, gitMergeOutline,
+  layersOutline, moonOutline, peopleOutline, searchOutline,
+  storefrontOutline, swapHorizontalOutline, trashOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
 import AppHeader from '../components/AppHeader.vue'
@@ -374,6 +374,7 @@ import LoanView from '../components/LoanView.vue'
 import EventView from '../components/EventView.vue'
 import { chooseTransfer, isTransferable } from '../services/transfer'
 import { copyLines, eventStatus, eventTotals, removeEvent } from '../services/events'
+import { categoryLook, categoryOf, rowLook, toneOf } from '../services/categories'
 import { isSharedWithMe, leaveEvent, shareError, shareLabel } from '../services/sharing'
 import { chargesOf, unpayCharge } from '../services/charges'
 import { askPayment, chargeToast } from '../services/chargePayment'
@@ -587,11 +588,11 @@ function rowSubtitle(row: Row) {
     const n = childCount(row)
     return [row.description, `${n} article${n > 1 ? 's' : ''}`].filter(Boolean).join(' · ')
   }
-  // Dépenses (regroupées par jour) : quantité et mode de paiement seulement ; revenus : date courte.
+  // Dépenses (regroupées par jour) : quantité, catégorie et mode de paiement seulement ; revenus : date courte.
   if (isDepense.value) {
     const mode = MODES_PAIEMENT.find((m) => m.value === row.mode_paiement)?.label
     const by = def.value.shared && !isMine(row) && row.auteur?.name ? `par ${row.auteur.name}` : ''
-    const cat = props.entity === 'depenses_personnelles' ? lookup('categories', row.categorie_uuid)?.nom : ''
+    const cat = categoryOf(row)?.nom
     return [Number(row.quantite) > 1 && `x${row.quantite}`, cat, mode, by]
       .filter(Boolean)
       .join(' · ')
@@ -632,32 +633,14 @@ function addChild(row: Row) {
   childOpen.value = true
 }
 
-/** Icône de catégorie devinée d'après son nom (à défaut d'image). */
-const CATEGORY_ICONS: Array<[RegExp, string]> = [
-  [/alim|nourr|course|march/i, basketOutline],
-  [/maison|logement|loyer/i, homeOutline],
-  [/transport|carbur|taxi|voiture/i, busOutline],
-  [/sant|pharma|m[ée]dic/i, heartOutline],
-  [/[ée]nergie|[ée]lectri|eau|gaz/i, flashOutline],
-  [/loisir|jeu|sortie/i, gameControllerOutline],
-  [/[ée]cole|scolar|[ée]tude/i, schoolOutline],
-  [/v[êe]tement|habit/i, shirtOutline],
-  [/hygi|soin/i, medkitOutline],
-]
-/** Teinte de la tuile d'icône, pour distinguer les catégories d'un coup d'œil. */
-const TONES = ['t-indigo', 't-blue', 't-green', 't-pink', 't-amber', 't-violet']
+/** Icône et couleur d'une ligne : sa catégorie (services/categories), ou celles du catalogue. */
+const look = (row: Row) => (props.entity === 'categories' ? categoryLook(row.nom) : rowLook(props.entity, row))
 function tileTone(row: Row) {
   if (thumb(row)) return ''
-  if (props.entity === 'categories' || props.entity === 'fournisseurs') {
-    const i = [...String(row.nom ?? '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
-    return TONES[i % TONES.length]
-  }
-  return ''
+  return props.entity === 'fournisseurs' ? toneOf(row.nom) : look(row)?.tone ?? ''
 }
 function tileIcon(row: Row) {
-  if (props.entity === 'categories') return CATEGORY_ICONS.find(([re]) => re.test(String(row.nom ?? '')))?.[1] ?? layersOutline
-  if (props.entity === 'fournisseurs') return storefrontOutline
-  return null
+  return props.entity === 'fournisseurs' ? storefrontOutline : look(row)?.icon ?? (props.entity === 'charges' ? calendarOutline : null)
 }
 
 // --- Affichage d'une ligne
@@ -893,7 +876,7 @@ async function onRefresh(ev: CustomEvent) {
 .charges-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; font-size: 16px; }
 .charges-line strong { font-size: 19px; white-space: nowrap; }
 .charges-card small { color: var(--ion-color-medium); font-size: 14px; }
-.pay { margin-inline-start: 10px; }
+.pay { margin: 0; }
 .paid-check { margin-inline-start: 10px; font-size: 28px; color: var(--ion-color-success); }
 .total-row .label { font-size: 19px; }
 .card-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
@@ -918,7 +901,16 @@ ion-list.cards ion-item-sliding {
 ion-list.cards ion-item { --border-width: 0; --inner-border-width: 0; --min-height: 72px; }
 
 .rows ion-item { --min-height: 68px; }
-.rows ion-item h2 { font-size: 18px; }
+/* Un mot n'est coupé que s'il ne tient vraiment pas sur la ligne, et alors avec un trait d'union. */
+.rows ion-item h2 { font-size: 18px; overflow-wrap: break-word; hyphens: auto; }
+/* Petits téléphones : icône et montant plus petits, pour laisser la place au nom. */
+@media (max-width: 380px) {
+  .rows ion-item .avatar { width: 40px; height: 40px; margin-inline-end: 10px; border-radius: 11px; }
+  .rows ion-item .avatar ion-icon { font-size: 22px; }
+  .rows ion-item .end { margin-inline-start: 8px; }
+  .rows ion-item .amount { font-size: 17px; }
+  .rows ion-item::part(detail-icon) { font-size: 16px; }
+}
 .sub { display: flex; align-items: center; gap: 6px; }
 .mode-badge {
   display: inline-grid;
@@ -958,11 +950,6 @@ ion-list.cards ion-item { --border-width: 0; --inner-border-width: 0; --min-heig
   background: var(--bubo-lavender);
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
-.avatar.t-blue { color: #2f6fd6; background: rgba(47, 111, 214, 0.14); }
-.avatar.t-green { color: #1e8a3c; background: rgba(30, 138, 60, 0.14); }
-.avatar.t-pink { color: #d6336c; background: rgba(214, 51, 108, 0.13); }
-.avatar.t-amber { color: #d89120; background: rgba(245, 165, 36, 0.18); }
-.avatar.t-violet { color: #7c4dcc; background: rgba(124, 77, 204, 0.14); }
 .avatar ion-icon { font-size: 28px; }
 .avatar.kind { width: 48px; height: 48px; font-size: 22px; }
 .avatar.kind.secondary { color: var(--ion-color-secondary-shade); background: rgba(var(--ion-color-secondary-rgb), 0.2); }
