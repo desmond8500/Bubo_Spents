@@ -100,7 +100,7 @@
           et payées ({{ pct(status.estime, status.budget) }} % engagé).
         </span>
       </div>
-      <p v-if="status.ecart" class="note ecart" :class="status.ecart > 0 ? 'due' : 'paid'">
+      <p v-if="status.ecart" class="note ecart" :class="status.ecart > 0 ? 'overrun' : 'paid'">
         Sur les dépenses payées : {{ status.ecart > 0 ? 'dépassement' : 'économie' }} de {{ fmt(Math.abs(status.ecart)) }}
         par rapport au prévu.
       </p>
@@ -700,6 +700,10 @@ ion-label.done h3 { text-decoration: line-through; color: var(--ion-color-medium
   color: var(--ion-color-success);
 }
 .due {
+  color: var(--ion-text-color);
+}
+/* Payé plus que prévu : un vrai dépassement. */
+.overrun {
   color: var(--ion-color-danger);
 }
 .bar {

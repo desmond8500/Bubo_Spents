@@ -1,7 +1,8 @@
 /*
  * Thème « Hibou » (maquettes Bubo Spents, déc. 2026) : indigo de nuit + ambre.
  * Clair : fond crème, cartes blanches bordées. Sombre : bleu nuit, cartes indigo foncé (suit le réglage du téléphone).
- * Revenus et « à recevoir » = vert (success), dépenses et « à rembourser » = rouge (danger),
+ * Revenus et « à recevoir » = vert (success). Rouge (danger) = ce qui demande attention : retard, budget dépassé,
+ * somme à rembourser, urgence, suppression. Une dépense ordinaire garde la couleur du texte.
  * jauges, bouton « + » et badge administrateur = ambre (secondary).
  */
 :root,

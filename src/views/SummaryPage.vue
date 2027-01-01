@@ -62,7 +62,7 @@
             <ion-icon class="kpi-icon out" :icon="arrowUpOutline" />
             <span class="kpi-text">
               <span class="kpi-label">Dépenses</span>
-              <span class="kpi-value out">{{ fmtShort(totals.mesDepenses) }}</span>
+              <span class="kpi-value">{{ fmtShort(totals.mesDepenses) }}</span>
             </span>
           </button>
           <div class="kpi kpi-budget" role="button" tabindex="0" @click="openBudget" @keydown.enter.self="openBudget">
@@ -142,7 +142,7 @@
             </button>
             <button class="bubo-card stat" type="button" @click="router.push('/tabs/depenses')">
               <span class="stat-label"><ion-icon class="out" :icon="arrowDownRight" /> Dépenses</span>
-              <span class="stat-value out">{{ fmtShort(totals.mesDepenses) }}</span>
+              <span class="stat-value">{{ fmtShort(totals.mesDepenses) }}</span>
             </button>
           </div>
 
@@ -688,7 +688,7 @@ function openOperation(op: Operation) {
 .kpi:hover { border-color: rgba(var(--ion-color-primary-rgb), 0.45); }
 .kpi-icon { flex: none; align-self: flex-start; margin-top: 2px; font-size: 26px; }
 .kpi-icon.in, .kpi-value.in { color: var(--ion-color-success); }
-.kpi-icon.out, .kpi-value.out { color: var(--ion-color-danger); }
+.kpi-icon.out { color: var(--ion-color-danger); }
 .kpi-text { align-self: flex-start; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .kpi-label { font-size: 16px; font-weight: 500; }
 .kpi-value { font-size: clamp(22px, 2vw, 30px); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }

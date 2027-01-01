@@ -69,6 +69,7 @@ export interface Row {
 
 export type Lookup = (key: EntityKey, uuid: string | null | undefined) => Row | undefined
 
+/** Couleur d'un montant ; sans teinte, une dépense garde la couleur du texte (le rouge signale un problème). */
 export type Tone = 'success' | 'danger' | 'secondary' | 'medium'
 
 export interface EntityDef {
@@ -306,7 +307,6 @@ export const entities: EntityDef[] = [
         modeLabel(r.mode_paiement),
       ),
     amount: (r) => Number(r.montant),
-    tone: 'danger',
   },
   {
     key: 'depenses_personnelles',
@@ -331,7 +331,6 @@ export const entities: EntityDef[] = [
         modeLabel(r.mode_paiement),
       ),
     amount: (r) => Number(r.montant),
-    tone: 'danger',
   },
   {
     key: 'revenus',
@@ -551,7 +550,6 @@ export const entities: EntityDef[] = [
     label: (r) => r.nom,
     // Le sous-titre et le montant (payé, prévu) sont calculés par la page (services/events).
     subtitle: (r) => join(typeEvenementLabel(r.type), periodeLabel(r.date, r.date_fin), r.lieu),
-    tone: 'danger',
   },
   {
     key: 'depenses_evenements',
@@ -573,7 +571,6 @@ export const entities: EntityDef[] = [
     subtitle: (r, lookup) =>
       join(lookup('evenements', r.evenement_uuid)?.nom, lookup('categories', r.categorie_uuid)?.nom, r.effectuee ? periodeLabel(r.date) : 'Prévue'),
     amount: (r) => Number(r.effectuee ? r.montant : r.montant_prevu) || 0,
-    tone: 'danger',
   },
   {
     key: 'participations_evenements',

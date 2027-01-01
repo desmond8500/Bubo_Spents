@@ -170,7 +170,7 @@ tbody tr:hover { background: rgba(var(--ion-color-primary-rgb), 0.05); }
 .c-amount { width: 120px; text-align: end; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 th.c-amount { text-align: end; }
 .c-more { width: 40px; text-align: end; }
-.c-amount.out { color: var(--ion-color-danger); }
+.c-amount.out { color: var(--ion-text-color); }
 .c-amount.in { color: var(--ion-color-success); }
 
 .sort { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }

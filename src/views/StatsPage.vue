@@ -227,7 +227,7 @@ const monthHeight = (t: number) => {
 .center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; line-height: 1.1; }
 .center ion-icon { font-size: 11px; }
 .center span { font-size: 7px; font-weight: 600; }
-.center strong { font-size: 9.5px; font-weight: 800; color: var(--ion-color-danger); white-space: nowrap; }
+.center strong { font-size: 9.5px; font-weight: 800; color: var(--ion-text-color); white-space: nowrap; }
 .legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: grid; gap: 10px; }
 .legend li { display: flex; gap: 10px; align-items: flex-start; }
 .swatch { width: 16px; height: 16px; border-radius: 50%; flex: none; margin-top: 2px; }
@@ -276,7 +276,7 @@ const monthHeight = (t: number) => {
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 ion-label { font-weight: 600; font-size: 16px; }
 .rank-end { display: flex; flex-direction: column; align-items: flex-end; }
-.rank-end strong { color: var(--ion-color-danger); font-weight: 800; font-variant-numeric: tabular-nums; }
+.rank-end strong { color: var(--ion-text-color); font-weight: 800; font-variant-numeric: tabular-nums; }
 .rank-end small { color: var(--ion-color-medium); }
 
 /* Ordinateur : anneau et classement côte à côte. */

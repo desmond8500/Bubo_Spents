@@ -50,7 +50,7 @@
         </div>
         <div v-if="isDepense" class="bubo-card total-row">
           <span class="label">Total des dépenses</span>
-          <span class="value out">{{ fmtShort(monthTotal) }}</span>
+          <span class="value">{{ fmtShort(monthTotal) }}</span>
         </div>
       </template>
 
@@ -102,7 +102,7 @@
       <div v-if="entity === 'evenements' && rows.length" class="stat-grid">
         <div class="bubo-card">
           <span class="stat-label">Payé</span>
-          <span class="stat-value out">{{ fmtShort(eventSums.paye) }}</span>
+          <span class="stat-value">{{ fmtShort(eventSums.paye) }}</span>
         </div>
         <div class="bubo-card">
           <span class="stat-label">Reste à payer</span>
@@ -142,7 +142,7 @@
                 </div>
                 <ion-label>
                   <h2>{{ rowTitle(row) }}</h2>
-                  <p v-if="rowSubtitle(row)" class="sub">
+                  <p v-if="rowSubtitle(row)" class="sub" :class="{ late: chargeState(row)?.enRetard }">
                     <span v-if="modeBadge(row)" class="mode-badge" :class="`m-${row.mode_paiement}`" aria-hidden="true">{{ modeBadge(row) }}</span>
                     {{ rowSubtitle(row) }}
                   </p>
@@ -911,6 +911,7 @@ ion-list.cards ion-item { --border-width: 0; --inner-border-width: 0; --min-heig
   .rows ion-item .amount { font-size: 17px; }
   .rows ion-item::part(detail-icon) { font-size: 16px; }
 }
+.rows ion-item .sub.late { color: var(--ion-color-danger) !important; font-weight: 600; }
 .sub { display: flex; align-items: center; gap: 6px; }
 .mode-badge {
   display: inline-grid;
