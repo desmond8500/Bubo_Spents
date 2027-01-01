@@ -5,7 +5,7 @@ import { forget, lookup, patchLocal, state, sync } from './store'
 import { session } from './session'
 
 /**
- * Partage d'un événement avec un autre utilisateur, désigné par son e-mail.
+ * Partage d'un événement avec un autre utilisateur, choisi dans la liste des comptes de l'application.
  * Le serveur ajoute à chaque événement : `droit` (proprietaire, modification, lecture), `proprietaire` (id, nom)
  * et, pour le propriétaire seulement, `partages` (les personnes qui y ont accès).
  * Le partage porte aussi sur les dépenses, les participations et les listes. Il demande une connexion ; les
@@ -21,9 +21,18 @@ export const DROITS: Array<{ value: Droit; label: string; hint: string }> = [
 export interface Partage {
   id: number
   name: string
-  email: string
   droit: Droit
 }
+
+/** Compte de l'application proposé pour un partage ; `indice` (e-mail masqué) distingue les homonymes. */
+export interface Compte {
+  id: number
+  name: string
+  indice: string | null
+}
+
+/** Les autres comptes de l'application (connexion nécessaire). */
+export const fetchComptes = async () => (await api.get<Compte[]>('/utilisateurs')).data
 
 /** Événement d'un autre utilisateur, partagé avec moi. */
 export const isSharedWithMe = (e: Row) => !!e.droit && e.droit !== 'proprietaire'
@@ -46,14 +55,14 @@ export function shareError(e: any): string {
 }
 
 /** Partage l'événement ou change le droit d'une personne. Un événement encore inconnu du serveur est d'abord envoyé. */
-export async function shareEvent(uuid: string, email: string, droit: Droit) {
+export async function shareEvent(uuid: string, userId: number, droit: Droit) {
   if (!lookup('evenements', uuid)?.server) {
     await sync()
     if (!lookup('evenements', uuid)?.server) {
       throw new Error(state.error ?? "L'événement n'a pas pu être envoyé au serveur. Synchronisez puis réessayez.")
     }
   }
-  const { data } = await api.post<{ partages: Partage[] }>(`/evenements/${uuid}/partages`, { email: email.trim(), droit })
+  const { data } = await api.post<{ partages: Partage[] }>(`/evenements/${uuid}/partages`, { user_id: userId, droit })
   await patchLocal('evenements', uuid, { partages: data.partages })
 }
 

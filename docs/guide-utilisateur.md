@@ -125,8 +125,8 @@ Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniv
 
 ### Partager un événement
 
-Dans la fiche de l'événement, le bouton **Partager** (en haut à droite) demande l'e-mail du compte Bubo Spents de la personne
-et ce qu'elle peut faire :
+Dans la fiche de l'événement, le bouton **Partager** (en haut à droite) liste les personnes qui ont un compte dans
+l'application. Choisir le droit accordé, puis toucher **Partager** à côté du nom :
 
 | Droit | Ce que la personne peut faire |
 | --- | --- |

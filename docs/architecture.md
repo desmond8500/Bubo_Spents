@@ -140,7 +140,8 @@ Résumé ; le détail est dans le [README de Bubo_Server](https://github.com/des
 | `POST /api/forgot-password`, `POST /api/reset-password` | Public | Code par e-mail, puis nouveau mot de passe |
 | `GET /api/me`, `POST /api/logout`, `POST /api/password` | Connecté | Profil, déconnexion, changer le mot de passe |
 | `POST /api/sync` | Connecté | Synchronisation (voir plus haut) |
-| `POST /api/evenements/{uuid}/partages` | Propriétaire | Partager un événement (`email`, `droit`) ou changer un droit |
+| `GET /api/utilisateurs` | Connecté | Comptes avec qui partager (nom seulement, sans e-mail) |
+| `POST /api/evenements/{uuid}/partages` | Propriétaire | Partager un événement (`user_id` ou `email`, `droit`) ou changer un droit |
 | `DELETE /api/evenements/{uuid}/partages/{id}` | Propriétaire, ou soi-même | Retirer un accès, quitter un événement |
 | `GET /api/{entité}` | Connecté | Lecture d'une table |
 | `GET /api/export/{marques\|fournisseurs\|articles}?format=csv\|json` | Connecté | Export du catalogue |

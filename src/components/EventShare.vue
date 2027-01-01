@@ -9,46 +9,13 @@
     </app-header>
 
     <ion-content v-if="evenement">
-      <form class="bubo-card invite" @submit.prevent="invite">
-        <label for="share-email">E-mail du compte Bubo Spents</label>
-        <input
-          id="share-email"
-          v-model="email"
-          type="email"
-          inputmode="email"
-          autocomplete="off"
-          autocapitalize="none"
-          placeholder="prenom@exemple.com"
-          enterkeyhint="send"
-        />
-        <div class="droits" role="radiogroup" aria-label="Droit accordé">
-          <button
-            v-for="d in DROITS"
-            :key="d.value"
-            type="button"
-            role="radio"
-            :aria-checked="droit === d.value"
-            :class="{ on: droit === d.value }"
-            @click="droit = d.value"
-          >
-            <strong>{{ d.label }}</strong>
-            <small>{{ d.hint }}</small>
-          </button>
-        </div>
-        <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <ion-button type="submit" expand="block" shape="round" :disabled="busy || !email.trim()">
-          <ion-spinner v-if="busy" slot="start" name="crescent" />
-          <ion-icon v-else slot="start" :icon="personAddOutline" />
-          Partager
-        </ion-button>
-      </form>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
 
       <p class="section-title">Personnes qui ont accès · {{ shares.length }}</p>
       <ion-list v-if="shares.length" inset>
         <ion-item v-for="p in shares" :key="p.id" lines="full">
           <ion-label>
             <h3>{{ p.name }}</h3>
-            <p>{{ p.email }}</p>
           </ion-label>
           <ion-select
             slot="end"
@@ -74,6 +41,49 @@
       </ion-list>
       <p v-else class="note">Vous êtes la seule personne à voir cet événement.</p>
 
+      <p class="section-title">Partager avec</p>
+      <div class="droits" role="radiogroup" aria-label="Droit accordé">
+        <button
+          v-for="d in DROITS"
+          :key="d.value"
+          type="button"
+          role="radio"
+          :aria-checked="droit === d.value"
+          :class="{ on: droit === d.value }"
+          @click="droit = d.value"
+        >
+          <strong>{{ d.label }}</strong>
+          <small>{{ d.hint }}</small>
+        </button>
+      </div>
+      <ion-searchbar
+        v-if="others.length > 8"
+        :value="query"
+        placeholder="Rechercher une personne…"
+        @ion-input="query = $event.detail.value ?? ''"
+      />
+      <div v-if="loading" class="loading"><ion-spinner name="crescent" aria-label="Chargement des personnes" /></div>
+      <div v-else-if="loadError" class="note">
+        <p>{{ loadError }}</p>
+        <ion-button size="small" fill="outline" @click="load">Réessayer</ion-button>
+      </div>
+      <ion-list v-else-if="shown.length" inset>
+        <ion-item v-for="u in shown" :key="u.id" lines="full">
+          <div slot="start" class="avatar-initials">{{ initials(u.name) }}</div>
+          <ion-label>
+            <h3>{{ u.name }}</h3>
+            <p v-if="u.indice">{{ u.indice }}</p>
+          </ion-label>
+          <ion-button slot="end" size="small" :disabled="busy" :aria-label="`Partager avec ${u.name}`" @click="invite(u)">
+            <ion-icon slot="start" :icon="personAddOutline" />
+            Partager
+          </ion-button>
+        </ion-item>
+      </ion-list>
+      <p v-else class="note">
+        {{ query.trim() ? `Aucun résultat pour « ${query.trim()} ».` : comptes.length ? 'Tout le monde a déjà accès.' : "Personne d'autre n'a encore de compte dans l'application." }}
+      </p>
+
       <p class="note">
         Le partage comprend les dépenses, les participations (avec le nom des donateurs) et les listes. Les changements de
         chacun apparaissent chez l'autre après une synchronisation.
@@ -85,30 +95,58 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-  IonModal, IonButton, IonContent, IonIcon, IonItem, IonLabel, IonList, IonSelect, IonSelectOption, IonSpinner,
+  IonModal, IonButton, IonContent, IonIcon, IonItem, IonLabel, IonList, IonSearchbar, IonSelect, IonSelectOption, IonSpinner,
   toastController,
 } from '@ionic/vue'
 import { chevronBack, personAddOutline, personRemoveOutline } from 'ionicons/icons'
 import AppHeader from './AppHeader.vue'
+import { normalizeText } from '../services/csv'
 import type { Row } from '../services/entities'
-import { DROITS, shareError, shareEvent, sharesOf, unshareEvent, type Droit, type Partage } from '../services/sharing'
+import { DROITS, fetchComptes, shareError, shareEvent, sharesOf, unshareEvent, type Compte, type Droit, type Partage } from '../services/sharing'
 
 const props = defineProps<{ evenement: Row | null; isOpen: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const shares = computed(() => (props.evenement ? sharesOf(props.evenement) : []))
-const email = ref('')
 const droit = ref<Droit>('lecture')
 const busy = ref(false)
 const error = ref('')
+
+// --- Comptes de l'application, sauf ceux qui ont déjà accès
+const comptes = ref<Compte[]>([])
+const loading = ref(false)
+const loadError = ref('')
+const query = ref('')
+const others = computed(() => comptes.value.filter((u) => !shares.value.some((p) => p.id === u.id)))
+const shown = computed(() => {
+  const q = normalizeText(query.value)
+  return q ? others.value.filter((u) => normalizeText(u.name).includes(q)) : others.value
+})
+const initials = (name: string) => {
+  const words = name.split(/\s+/).filter(Boolean)
+  return ((words[0]?.[0] ?? '?') + (words.length > 1 ? words[words.length - 1][0] : words[0]?.[1] ?? '')).toUpperCase()
+}
+
+async function load() {
+  loading.value = !comptes.value.length
+  loadError.value = ''
+  try {
+    comptes.value = await fetchComptes()
+  } catch (e) {
+    loadError.value = shareError(e)
+  } finally {
+    loading.value = false
+  }
+}
 
 watch(
   () => props.isOpen,
   (open) => {
     if (!open) return
-    email.value = ''
+    query.value = ''
     droit.value = 'lecture'
     error.value = ''
+    void load()
   },
 )
 
@@ -127,35 +165,18 @@ async function run(action: () => Promise<void>, message: string) {
   }
 }
 
-const invite = () =>
-  run(async () => {
-    await shareEvent(props.evenement!.uuid, email.value, droit.value)
-    email.value = ''
-  }, 'Événement partagé')
+const invite = (u: Compte) =>
+  run(() => shareEvent(props.evenement!.uuid, u.id, droit.value), `Événement partagé avec ${u.name}`)
 
 function changeDroit(p: Partage, value: Droit) {
-  if (value !== p.droit) void run(() => shareEvent(props.evenement!.uuid, p.email, value), `Droit de ${p.name} modifié`)
+  if (value !== p.droit) void run(() => shareEvent(props.evenement!.uuid, p.id, value), `Droit de ${p.name} modifié`)
 }
 
 const withdraw = (p: Partage) => run(() => unshareEvent(props.evenement!.uuid, p.id), `${p.name} n'a plus accès`)
 </script>
 
 <style scoped>
-.invite { display: grid; gap: 12px; }
-.invite label { font-weight: 700; }
-.invite input {
-  width: 100%;
-  height: 48px;
-  padding: 0 14px;
-  border: 1px solid var(--ion-border-color);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--ion-text-color);
-  font: inherit;
-  font-size: 16px;
-}
-.invite input:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 1px; }
-.droits { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.droits { display: grid; margin: 0 16px 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
 .droits button {
   display: grid;
   align-content: start;
@@ -171,7 +192,9 @@ const withdraw = (p: Partage) => run(() => unshareEvent(props.evenement!.uuid, p
 }
 .droits button.on { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), 0.1); }
 .droits small { color: var(--ion-color-medium); font-size: 13px; }
-.error { margin: 0; color: var(--ion-color-danger); font-size: 14px; }
+.loading { display: grid; place-items: center; padding: 24px; }
+.avatar-initials { margin-inline-end: 14px; }
+.error { margin: 12px 32px 0; color: var(--ion-color-danger); font-size: 14px; }
 .section-title {
   margin: 20px 32px 6px;
   font-size: 12px;
@@ -181,6 +204,5 @@ const withdraw = (p: Partage) => run(() => unshareEvent(props.evenement!.uuid, p
   color: var(--ion-color-medium);
 }
 .note { margin: 4px 32px 16px; font-size: 13px; color: var(--ion-color-medium); }
-ion-label p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 ion-select { max-width: 130px; font-size: 14px; }
 </style>

@@ -27,7 +27,7 @@
 - [x] Déplacer une dépense entre générales, perso et événements (annulable)
 - [x] Dépenses prévisionnelles et effectuées par événement (budget, payé, reste à payer)
 - [x] Participations : dons reçus en argent ou en nature, reste à charge
-- [x] Partager un événement avec un autre utilisateur (consulter ou modifier), quitter un événement reçu
+- [x] Partager un événement avec un autre utilisateur (consulter ou modifier), choisi dans la liste des comptes, quitter un événement reçu
 - [x] Bilan en anneau : financement (dons, payé par moi, reste) et répartition par catégorie
 
 ## Dépenses personnelles
