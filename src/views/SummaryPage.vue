@@ -62,7 +62,7 @@
               <span class="kpi-value out">{{ fmtShort(totals.mesDepenses) }}</span>
             </span>
           </button>
-          <button type="button" class="kpi kpi-budget" @click="openBudget">
+          <div class="kpi kpi-budget" role="button" tabindex="0" @click="openBudget" @keydown.enter.self="openBudget">
             <span class="kb-top">
               <ion-icon class="kpi-icon" :icon="peopleOutline" />
               <span class="kpi-text">
@@ -75,7 +75,10 @@
             <span v-if="budget.active" class="amber-bar" :class="{ over: enDeficit }">
               <span :style="{ width: Math.min(100, Math.max(0, budgetPct)) + '%' }" />
             </span>
-          </button>
+            <button v-if="canCreate('budgets')" type="button" class="kb-credit" @click.stop="credit()">
+              <ion-icon :icon="addOutline" /> {{ budget.start ? 'Créditer' : 'Définir le solde de départ' }}
+            </button>
+          </div>
         </div>
 
         <div v-if="soldeAnnuel" class="panel year-note">
@@ -159,7 +162,7 @@
               </p>
             </template>
             <p v-else-if="budget.start" class="hint">Le budget commence en {{ startLabel }}.</p>
-            <p v-else class="hint">Définissez le solde de départ : il servira de budget mensuel pour tous.</p>
+            <p v-else class="hint">Définissez le solde de départ du budget du foyer, puis créditez-le quand vous l'alimentez.</p>
             <ion-button v-if="canCreate('budgets')" size="small" fill="outline" class="credit" @click.stop="credit()">
               <ion-icon slot="start" :icon="addOutline" />
               {{ budget.start ? 'Créditer' : 'Définir le solde de départ' }}
@@ -698,7 +701,7 @@ function openOperation(op: Operation) {
 .kpi-icon { flex: none; align-self: flex-start; margin-top: 2px; font-size: 26px; }
 .kpi-icon.in, .kpi-value.in { color: var(--ion-color-success); }
 .kpi-icon.out, .kpi-value.out { color: var(--ion-color-danger); }
-.kpi-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.kpi-text { align-self: flex-start; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .kpi-label { font-size: 16px; font-weight: 500; }
 .kpi-value { font-size: clamp(22px, 2vw, 30px); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hero-kpi { color: #fff; background: var(--bubo-hero); border-color: var(--bubo-hero-border); box-shadow: 0 6px 16px rgba(67, 64, 166, 0.22); }
@@ -709,6 +712,22 @@ function openOperation(op: Operation) {
 .kb-amount { font-size: clamp(18px, 1.5vw, 21px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .kb-hint { font-size: 14px; color: var(--ion-color-medium); }
 .kpi-budget .amber-bar { height: 10px; }
+.kb-credit {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid var(--ion-color-primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ion-color-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kb-credit:hover { background: rgba(var(--ion-color-primary-rgb), 0.08); }
 .pill {
   padding: 4px 12px;
   border-radius: 9px;
