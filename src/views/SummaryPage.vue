@@ -1,6 +1,6 @@
 <template>
   <ion-page>
-    <app-header class="mobile-only" title="Résumé" search @search="router.push('/tabs/depenses')">
+    <app-header class="mobile-only" title="Résumé" search @search="openSearch">
       <ion-toolbar>
         <div class="month-nav">
           <ion-button fill="clear" aria-label="Mois précédent" @click="shift(-1)">
@@ -29,6 +29,9 @@
             <button type="button" aria-label="Mois suivant" :disabled="isCurrent" @click="shift(1)"><ion-icon :icon="chevronForward" /></button>
           </div>
           <span class="spacer" />
+          <button type="button" class="square" aria-label="Rechercher" title="Rechercher partout" @click="openSearch">
+            <ion-icon :icon="searchOutline" />
+          </button>
           <button type="button" class="square" aria-label="Synchroniser" title="Synchroniser" :disabled="state.syncing" @click="sync">
             <ion-icon :class="{ spin: state.syncing }" :icon="syncOutline" />
           </button>
@@ -300,7 +303,7 @@ import {
 } from '@ionic/vue'
 import {
   addOutline, barChartOutline, cartOutline, chevronBack, chevronForward, layersOutline, moonOutline, peopleOutline,
-  personOutline, settingsOutline, syncOutline, walletOutline, downloadOutline, arrowUpOutline, cashOutline, swapHorizontalOutline,
+  personOutline, searchOutline, settingsOutline, syncOutline, walletOutline, downloadOutline, arrowUpOutline, cashOutline, swapHorizontalOutline,
   carOutline, waterOutline, flashOutline, restaurantOutline, briefcaseOutline, medkitOutline, wifiOutline, homeOutline,
 } from 'ionicons/icons'
 import { fmt, fmtShort, type EntityKey, type Row } from '../services/entities'
@@ -310,6 +313,7 @@ import ExpenseDonut, { type DonutPart } from '../components/ExpenseDonut.vue'
 import OperationsTable, { type Operation } from '../components/OperationsTable.vue'
 import AppHeader from '../components/AppHeader.vue'
 import { arrowDownRight, arrowUpRight } from '../services/icons'
+import { searchQuery } from '../services/search'
 import { openAddMenu } from '../services/quickAdd'
 import { budgetFor, yearEndBalance, yearLoanLabel } from '../services/budget'
 import { canCreate, canEdit, isMine } from '../services/permissions'
@@ -321,6 +325,12 @@ import { nb } from '../services/text'
 
 const router = useRouter()
 const fmtNum = (n: unknown) => new Intl.NumberFormat('fr-FR').format(Number(n) || 0)
+
+/** Recherche dans toutes les données, vide à l'ouverture. */
+function openSearch() {
+  searchQuery.value = ''
+  router.push('/recherche')
+}
 
 function openBudget() {
   if (budget.value.start) router.push('/tabs/resume/budget')

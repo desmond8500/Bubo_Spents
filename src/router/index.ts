@@ -14,6 +14,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/', redirect: '/tabs/resume' },
   { path: '/login', component: () => import('../views/LoginPage.vue'), meta: { public: true } },
   { path: '/forgot-password', component: () => import('../views/ForgotPasswordPage.vue'), meta: { public: true } },
+  { path: '/recherche', component: () => import('../views/SearchPage.vue') },
   { path: '/settings', component: () => import('../views/SettingsPage.vue') },
   { path: '/settings/backups', component: () => import('../views/BackupPage.vue') },
   { path: '/settings/import', component: () => import('../views/ImportPage.vue') },
