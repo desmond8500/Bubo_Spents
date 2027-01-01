@@ -1,6 +1,6 @@
 // Build Android en une commande :  npm run apk      -> APK de debug
 //                                  npm run android  -> prépare le projet et ouvre Android Studio
-import { existsSync } from 'node:fs'
+import { cpSync, existsSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 
 const openStudio = process.argv.includes('--open')
@@ -47,6 +47,8 @@ if (!existsSync('android')) step('npx cap add android')
 // Icône et splash screen générés depuis assets/ (logo hibou) dans le projet Android.
 if (existsSync('assets/icon-only.png')) step('npx capacitor-assets generate --android')
 step('npx cap sync android')
+// Icône des notifications.
+cpSync('assets/android-res', 'android/app/src/main/res', { recursive: true })
 
 if (openStudio) {
   step('npx cap open android')

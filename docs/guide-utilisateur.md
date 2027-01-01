@@ -212,6 +212,12 @@ quantités selon le nombre de personnes.
 
 **Plus > Paramètres** sur téléphone, roue dentée du Résumé sur ordinateur.
 
+**Rappels** (application Android seulement, désactivés au départ) : charges mensuelles non payées et emprunts ou prêts non
+soldés, la veille et le jour même ; tâches « À faire » des événements, la veille. L'heure se règle, et **Essayer** envoie une
+notification de test. Ils fonctionnent sans connexion ; toucher un rappel ouvre l'écran concerné. Un paiement fait sur un autre
+appareil n'est pris en compte qu'après une synchronisation, et certains téléphones retardent les notifications pour économiser
+la batterie. Les rappels couvrent trois mois : ouvrir l'application de temps en temps les prolonge.
+
 **Apparence** : Système (suit l'appareil), Clair ou Sombre. Le choix ne vaut que pour cet appareil ; l'écran de démarrage suit
 toujours le réglage du téléphone.
 

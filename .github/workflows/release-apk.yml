@@ -45,6 +45,7 @@ jobs:
           npx cap add android
           if [ -f assets/icon-only.png ]; then npx capacitor-assets generate --android; fi
           npx cap sync android
+          cp -r assets/android-res/. android/app/src/main/res/
 
       - name: Numéro de version
         run: |

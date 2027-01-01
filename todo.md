@@ -39,6 +39,10 @@
 
 - [x] Remise à 0 chaque année ; reste de l'année passée à ajouter à la main à un emprunt
 
+## Rappels
+
+- [x] Notifications Android : charges, tâches d'événement, échéance des emprunts
+
 ## Charges mensuelles
 
 - [x] Charges régulières avec note, à partir d'un article ou libres ; paiement du mois en dépense (annulable)

@@ -47,6 +47,8 @@ export interface Field {
   section?: string
   /** Champ court : deux champs « half » consécutifs partagent une ligne. */
   half?: boolean
+  /** Date à venir (échéance) : pas de raccourcis « Aujourd'hui » et « Hier ». */
+  future?: boolean
   /** Montant mis en avant : grand chiffre, devise affichée. */
   emphasis?: boolean
   /** Liste courte affichée en pastilles plutôt qu'en menu déroulant. */
@@ -377,9 +379,10 @@ export const entities: EntityDef[] = [
       },
       modeField,
       dateField,
+      { key: 'echeance', label: 'À rembourser le (facultatif)', type: 'date', default: '', future: true, section: 'Paiement' },
     ],
     label: (r) => r.description,
-    // Le sous-titre (personnes, reste dû) est calculé par la page des emprunts (services/loans).
+    // Le sous-titre (personnes, reste dû, échéance) est calculé par la page des emprunts (services/loans).
     subtitle: (r) => join(periodeLabel(r.date), modeLabel(r.mode_paiement)),
     amount: (r) => Number(r.montant),
     tone: 'secondary',
@@ -627,7 +630,7 @@ export const entities: EntityDef[] = [
         type: 'toggle',
         section: 'Suivi',
       },
-      { key: 'echeance', label: 'Pour le', type: 'date', default: '', section: 'Suivi', showIf: (f) => f.liste !== 'a_ameliorer' },
+      { key: 'echeance', label: 'Pour le', type: 'date', future: true, default: '', section: 'Suivi', showIf: (f) => f.liste !== 'a_ameliorer' },
       { key: 'note', label: 'Note', type: 'textarea', section: 'Détails', placeholder: 'Détails, idées, qui s’en charge…' },
     ],
     label: (r) => r.titre,

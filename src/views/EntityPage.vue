@@ -142,7 +142,7 @@
                 </div>
                 <ion-label>
                   <h2>{{ rowTitle(row) }}</h2>
-                  <p v-if="rowSubtitle(row)" class="sub" :class="{ late: chargeState(row)?.enRetard }">
+                  <p v-if="rowSubtitle(row)" class="sub" :class="{ late: chargeState(row)?.enRetard || (entity === 'emprunts' && dueLabel(row).late) }">
                     <span v-if="modeBadge(row)" class="mode-badge" :class="`m-${row.mode_paiement}`" aria-hidden="true">{{ modeBadge(row) }}</span>
                     {{ rowSubtitle(row) }}
                   </p>
@@ -378,7 +378,7 @@ import { categoryLook, categoryOf, rowLook, toneOf } from '../services/categorie
 import { isSharedWithMe, leaveEvent, shareError, shareLabel } from '../services/sharing'
 import { chargesOf, unpayCharge } from '../services/charges'
 import { askPayment, chargeToast } from '../services/chargePayment'
-import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
+import { balancesByPerson, dueLabel, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
 import { entityByKey, fmt, fmtShort, periodeLabel, MODES_PAIEMENT, type EntityKey, type Row } from '../services/entities'
 import { state, lookup, duplicate, remove, restore, update, visible, sync, pendingCount } from '../services/store'
@@ -582,7 +582,7 @@ function rowSubtitle(row: Row) {
   if (props.entity === 'emprunts') {
     const sens = sensOf(row) === 'pret' ? 'On me doit' : 'Je dois'
     const st = loanStatus(row)
-    return [sens, st.settled && 'Soldé'].filter(Boolean).join(' · ')
+    return [sens, st.settled ? 'Soldé' : dueLabel(row).text].filter(Boolean).join(' · ')
   }
   if (CATALOG_PARENTS[props.entity]) {
     const n = childCount(row)

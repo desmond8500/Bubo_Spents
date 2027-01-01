@@ -52,7 +52,8 @@
         <div class="amber-bar" role="progressbar" :aria-valuenow="pct(status.rembourse, status.total)" aria-valuemin="0" aria-valuemax="100">
           <span :style="{ width: `${pct(status.rembourse, status.total)}%` }" />
         </div>
-        <p class="meta">{{ [emprunt.date, modeLabel(emprunt.mode_paiement)].filter(Boolean).join(' · ') }}</p>
+        <p class="meta">{{ [emprunt.date ? longDate(String(emprunt.date)) : '', modeLabel(emprunt.mode_paiement)].filter(Boolean).join(' · ') }}</p>
+        <p v-if="due.text" class="meta" :class="{ late: due.late }">{{ due.text }}</p>
       </div>
 
       <p class="section-title">{{ isPret ? 'Personnes qui me doivent' : 'Personnes à rembourser' }}</p>
@@ -148,13 +149,14 @@ import { arrowDownRight } from '../services/icons'
 import { fmt, fmtShort, modeLabel, type Row } from '../services/entities'
 import { lookup, remove, restore } from '../services/store'
 import { canCreate, canEdit } from '../services/permissions'
-import { loanStatus, repaymentsOf, sensOf, settleAll } from '../services/loans'
+import { dueLabel, loanStatus, repaymentsOf, sensOf, settleAll } from '../services/loans'
 
 const props = defineProps<{ emprunt: Row | null; isOpen: boolean }>()
 const emit = defineEmits<{ close: []; edit: [row: Row] }>()
 
 const isPret = computed(() => !!props.emprunt && sensOf(props.emprunt) === 'pret')
 const editable = computed(() => !!props.emprunt && canEdit('emprunts', props.emprunt) && canCreate('remboursements'))
+const due = computed(() => (props.emprunt ? dueLabel(props.emprunt) : { text: '', late: false }))
 const status = computed(() => (props.emprunt ? loanStatus(props.emprunt) : null))
 const repayments = computed(() => (props.emprunt ? repaymentsOf(props.emprunt.uuid) : []))
 
@@ -246,6 +248,7 @@ async function onSettleAll() {
 .progress-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 16px; }
 .progress-head strong { font-size: 22px; font-weight: 800; }
 .progress .meta { margin-top: 8px; font-size: 13px; }
+.progress .meta.late { color: var(--ion-color-danger); font-weight: 600; }
 .section-title.big { margin: 20px 16px 10px; font-size: 21px; font-weight: 800; letter-spacing: -0.01em; text-transform: none; color: var(--ion-text-color); }
 .icon-tile.green { width: 40px; height: 40px; font-size: 22px; margin-inline-end: 14px; color: var(--ion-color-success); background: rgba(var(--ion-color-success-rgb), 0.14); }
 .head {

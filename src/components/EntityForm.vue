@@ -203,8 +203,8 @@
 
               <ion-item v-else-if="f.type === 'date'">
                 <ion-input v-model="form[f.key]" :label="fieldLabel(f)" label-placement="stacked" type="date" />
-                <!-- Deux dates sur une ligne : pas de place pour les raccourcis, qui masqueraient la date. -->
-                <div v-if="!f.half" slot="end" class="quick-dates">
+                <!-- Ni pour une échéance, ni pour deux dates sur une ligne (les raccourcis masqueraient la date). -->
+                <div v-if="!f.half && !f.future" slot="end" class="quick-dates">
                   <button type="button" class="chip small" :class="{ on: form[f.key] === today() }" @click="form[f.key] = today()">
                     Aujourd'hui
                   </button>

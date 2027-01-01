@@ -64,6 +64,47 @@
         </ion-item>
       </ion-list>
 
+      <h2 class="section-title">Rappels</h2>
+      <ion-list inset>
+        <template v-if="reminders.supported">
+          <ion-item v-for="t in RAPPELS" :key="t.key">
+            <ion-icon slot="start" :icon="t.icon" />
+            <ion-toggle :checked="settings[t.key]" @ion-change="onReminderToggle(t.key, $event)">
+              <ion-label class="ion-text-wrap">
+                {{ t.label }}
+                <p>{{ t.hint }}</p>
+              </ion-label>
+            </ion-toggle>
+          </ion-item>
+          <template v-if="remindersOn">
+            <ion-item>
+              <ion-icon slot="start" :icon="alarmOutline" />
+              <ion-input
+                class="currency"
+                type="time"
+                label="Heure des rappels"
+                :value="settings.rappelsHeure"
+                @ion-change="settings.rappelsHeure = String($event.detail.value || '09:00')"
+              />
+            </ion-item>
+            <ion-item v-if="reminders.denied">
+              <ion-label color="danger" class="ion-text-wrap">{{ REFUS }}</ion-label>
+            </ion-item>
+            <ion-item v-else button :detail="false" @click="onTestReminder">
+              <ion-icon slot="start" :icon="notificationsOutline" />
+              <ion-label>
+                <h3>Essayer</h3>
+                <p>{{ reminders.scheduled ? nb(reminders.scheduled, 'rappel programmé', 'rappels programmés') : 'Aucun rappel à venir' }}</p>
+              </ion-label>
+            </ion-item>
+          </template>
+        </template>
+        <ion-item v-else>
+          <ion-icon slot="start" :icon="notificationsOutline" />
+          <ion-label color="medium" class="ion-text-wrap">Disponibles dans l'application Android : un navigateur fermé ne peut pas envoyer de rappel.</ion-label>
+        </ion-item>
+      </ion-list>
+
       <ion-list inset>
         <ion-item button :detail="false" :disabled="state.syncing" @click="sync">
           <ion-icon slot="start" :icon="syncOutline" />
@@ -148,7 +189,7 @@ import {
   IonPage, IonContent, IonList, IonItem, IonLabel, IonInput, IonIcon, IonNote, IonSelect, IonSelectOption, IonToggle, alertController, toastController,
 } from '@ionic/vue'
 import {
-  brushOutline, cashOutline, chevronForward, documentTextOutline, fingerPrint, globeOutline, keyOutline, logOutOutline,
+  alarmOutline, brushOutline, calendarOutline, cashOutline, checkboxOutline, chevronForward, notificationsOutline, swapHorizontalOutline, documentTextOutline, fingerPrint, globeOutline, keyOutline, logOutOutline,
   peopleOutline, readerOutline, serverOutline, syncOutline, timerOutline, trashOutline, wifiOutline,
 } from 'ionicons/icons'
 import AppHeader from '../components/AppHeader.vue'
@@ -162,6 +203,7 @@ import { clearLocal, pendingCount, state, sync } from '../services/store'
 import { appBuildDate, appVersion } from '../services/updates'
 import { authenticate, biometric, canLock, disableLock, enableLock, refreshBiometry } from '../services/biometric'
 import { nb } from '../services/text'
+import { allowReminders, reminders, testReminder } from '../services/reminders'
 import { THEMES } from '../services/theme'
 
 const router = useRouter()
@@ -190,6 +232,34 @@ async function onLockToggle(ev: CustomEvent) {
   else {
     toggle.checked = false
     if (biometric.error) await toast(biometric.error, 'danger')
+  }
+}
+
+// --- Rappels sur le téléphone
+const RAPPELS = [
+  { key: 'rappelsCharges', label: 'Charges mensuelles', hint: 'La veille et le jour même, si elles ne sont pas payées', icon: calendarOutline },
+  { key: 'rappelsTaches', label: "Tâches d'événement", hint: 'La veille de leur date', icon: checkboxOutline },
+  { key: 'rappelsEmprunts', label: 'Emprunts et prêts', hint: 'La veille et le jour du remboursement prévu', icon: swapHorizontalOutline },
+] as const
+const REFUS = 'Les notifications sont bloquées : autorisez-les dans les réglages du téléphone (Applications > Bubo Spents > Notifications).'
+const remindersOn = computed(() => RAPPELS.some((t) => settings[t.key]))
+
+async function onReminderToggle(key: (typeof RAPPELS)[number]['key'], ev: CustomEvent) {
+  const on = !!ev.detail.checked
+  if (on === settings[key]) return
+  if (on && !(await allowReminders().catch(() => false))) {
+    ;(ev.target as HTMLIonToggleElement).checked = false
+    await toast(REFUS, 'danger')
+    return
+  }
+  settings[key] = on
+}
+async function onTestReminder() {
+  try {
+    await testReminder()
+    await toast('Un rappel arrive dans quelques secondes', 'success')
+  } catch {
+    await toast("Le rappel d'essai n'a pas pu être envoyé", 'danger')
   }
 }
 
@@ -297,6 +367,9 @@ ion-item ion-icon[slot='start'] { font-size: 24px; margin-inline-end: 16px; colo
 ion-item ion-icon[slot='start'][color='danger'] { color: var(--ion-color-danger); }
 ion-item { font-size: 17px; --min-height: 58px; }
 ion-note[slot='end'] { font-size: 16px; }
+/* Les explications sous un interrupteur vont à la ligne au lieu d'être coupées. */
+ion-toggle::part(label) { white-space: normal; margin-block: 10px; }
+ion-toggle ion-label, ion-toggle ion-label p { white-space: normal; overflow: visible; }
 .currency { text-align: end; --placeholder-color: var(--ion-color-medium); }
 .logout { font-weight: 700; }
 .server-note { display: block; margin: -4px 32px 14px; font-size: 12px; }

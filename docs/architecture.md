@@ -86,6 +86,9 @@ Les liens entre tables passent par les `uuid` (`article_uuid`, `evenement_uuid`�
 | `participations_evenements` | Suit l'événement | `evenement_uuid`, `personne_uuid`, `nature` (argent / nature), `montant`, `description`, `mode_paiement`, `date`, `note` |
 | `taches_evenements` | Suit l'événement | `evenement_uuid`, `liste`, `titre`, `faite`, `echeance`, `note` |
 
+**Rappels** (`services/reminders.ts`) : notifications locales recalculées à chaque changement des données ou des réglages ; aucun
+appel au serveur. L'échéance d'un emprunt est le champ `emprunts.echeance`.
+
 Payer une charge crée une dépense (`depenses` ou `depenses_personnelles`) qui porte `charge_uuid` : la charge est payée pour un
 mois quand une dépense de ce mois y est liée (`charges.ts`).
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône des notifications : tête de hibou en une seule couleur (Android ne garde que la transparence). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="600"
+    android:viewportHeight="600">
+    <group android:translateX="-212" android:translateY="-96">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M300,360 L322,196 L452,300 Z M724,360 L702,196 L572,300 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M512,262 C706,262 784,360 784,440 C784,560 662,604 512,604 C362,604 240,560 240,440 C240,360 318,262 512,262 Z M294,448 a104,104 0 1,0 208,0 a104,104 0 1,0 -208,0 Z M522,448 a104,104 0 1,0 208,0 a104,104 0 1,0 -208,0 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M344,448 a54,54 0 1,0 108,0 a54,54 0 1,0 -108,0 Z M572,448 a54,54 0 1,0 108,0 a54,54 0 1,0 -108,0 Z" />
+    </group>
+</vector>

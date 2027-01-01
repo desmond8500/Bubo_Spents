@@ -1,4 +1,4 @@
-import type { Row } from './entities'
+import { periodeLabel, type Row } from './entities'
 import { addMany, onChange, state, update, visible } from './store'
 
 /**
@@ -62,6 +62,15 @@ export function loanStatus(e: Row) {
   const rembourse = round(parts.reduce((s, p) => s + Math.min(p.rembourse, p.montant), 0))
   const reste = round(parts.reduce((s, p) => s + p.reste, 0))
   return { total, rembourse, reste, settled: reste <= 0, parts }
+}
+
+/** « À rembourser le 15 févr. 2027 » tant que l'emprunt n'est pas soldé ; `late` : la date est passée. */
+export function dueLabel(e: Row): { text: string; late: boolean } {
+  if (!e.echeance || loanStatus(e).settled) return { text: '', late: false }
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const late = String(e.echeance).slice(0, 10) < today
+  return { text: `${late ? 'En retard, prévu' : 'Pour'} le ${periodeLabel(e.echeance)}`, late }
 }
 
 /** Totaux par sens, sur une liste d'emprunts. */

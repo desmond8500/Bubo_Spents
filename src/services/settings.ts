@@ -11,6 +11,11 @@ export const settings = reactive({
   currency: 'FCFA',
   /** Apparence de cet appareil : systeme, clair ou sombre (voir services/theme). */
   theme: 'systeme' as 'systeme' | 'clair' | 'sombre',
+  /** Rappels sur le téléphone (services/reminders), désactivés au départ ; heure d'envoi « HH:MM ». */
+  rappelsCharges: false,
+  rappelsTaches: false,
+  rappelsEmprunts: false,
+  rappelsHeure: '09:00',
   /** Synchronisation automatique toutes les 8 heures. */
   autoSync: true,
   /** Verrouillage par empreinte ou visage (application installée, ou Windows Hello / Touch ID sur le web). */
