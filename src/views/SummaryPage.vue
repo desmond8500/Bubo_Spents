@@ -96,6 +96,7 @@
           <operations-table :operations="operations" :limit="6" @open="openOperation" />
 
           <div class="desk-side">
+            <charges-card class="panel" :month="month" :solde="solde" />
             <section class="panel">
               <h2>Répartition des dépenses</h2>
               <expense-donut v-if="repartition.length" :items="repartition" />
@@ -179,6 +180,8 @@
               Ajouter à un emprunt
             </ion-button>
           </div>
+
+          <charges-card class="bubo-card" :month="month" :solde="solde" />
 
           <div class="stat-grid">
             <button class="bubo-card stat" type="button" @click="router.push('/tabs/emprunts')">
@@ -316,6 +319,7 @@ import {
   carOutline, waterOutline, flashOutline, restaurantOutline, briefcaseOutline, medkitOutline, wifiOutline, homeOutline,
 } from 'ionicons/icons'
 import { fmt, fmtShort, type EntityKey, type Row } from '../services/entities'
+import ChargesCard from '../components/ChargesCard.vue'
 import EntityForm from '../components/EntityForm.vue'
 import ExpenseDonut, { type DonutPart } from '../components/ExpenseDonut.vue'
 import OperationsTable, { type Operation } from '../components/OperationsTable.vue'

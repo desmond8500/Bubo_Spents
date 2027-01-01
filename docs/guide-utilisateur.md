@@ -95,6 +95,8 @@ Dépenses > **Charges** sert à noter ce qui revient chaque mois : loyer, intern
 - **Payer** propose le montant et la date, modifiables si la facture varie, puis crée une dépense **personnelle** ou
   **générale**, selon le choix fait sur la charge. Une dépense générale demande un article : celui de la charge, sinon celui
   du même nom, créé au besoin.
+- **Dans le Résumé**, une carte rappelle ce qui reste à payer, la prochaine charge (avec « Payer ») et le **solde prévu**
+  une fois toutes les charges du mois réglées.
 - **Revenir en arrière** : glisser la charge payée (ou « … ») > « Pas payée », ou supprimer la dépense.
 - Supprimer une charge ne supprime pas les dépenses déjà payées. Pour l'arrêter en gardant l'historique des mois passés,
   indiquer une date de fin.

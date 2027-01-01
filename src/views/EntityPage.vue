@@ -165,7 +165,7 @@
                   class="pay"
                   size="small"
                   fill="outline"
-                  @click.stop="onPay(row)"
+                  @click.stop="askPayment(row, depensesMonth)"
                 >
                   Payer
                 </ion-button>
@@ -375,7 +375,8 @@ import EventView from '../components/EventView.vue'
 import { chooseTransfer, isTransferable } from '../services/transfer'
 import { copyLines, eventStatus, eventTotals, removeEvent } from '../services/events'
 import { isSharedWithMe, leaveEvent, shareError, shareLabel } from '../services/sharing'
-import { chargesOf, payCharge, paymentDate, unpayCharge } from '../services/charges'
+import { chargesOf, unpayCharge } from '../services/charges'
+import { askPayment, chargeToast } from '../services/chargePayment'
 import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
 import { entityByKey, fmt, fmtShort, periodeLabel, MODES_PAIEMENT, type EntityKey, type Row } from '../services/entities'
@@ -838,49 +839,10 @@ async function onLeave(row: Row, ev: Event) {
   await toast.present()
 }
 
-/** « Payer » : montant et date proposés, modifiables (une facture varie d'un mois à l'autre). Crée la dépense, annulable. */
-async function onPay(row: Row) {
-  const month = depensesMonth.value
-  const alert = await alertController.create({
-    header: `Payer « ${row.designation} »`,
-    message: `Enregistré dans vos dépenses ${row.destination === 'generale' && canCreate('depenses') ? 'générales' : 'personnelles'}.`,
-    inputs: [
-      { name: 'montant', type: 'number', min: 0, value: row.montant, attributes: { inputmode: 'decimal', 'aria-label': 'Montant' } },
-      { name: 'date', type: 'date', value: paymentDate(row, month), attributes: { 'aria-label': 'Date du paiement' } },
-    ],
-    buttons: [{ text: 'Annuler', role: 'cancel' }, { text: 'Payer', role: 'confirm' }],
-  })
-  await alert.present()
-  const { role, data } = await alert.onDidDismiss()
-  if (role !== 'confirm') return
-  const montant = Number(data?.values?.montant)
-  const date = String(data?.values?.date ?? '')
-  if (!(montant > 0) || !date.startsWith(month)) {
-    await notify(montant > 0 ? `Choisissez une date en ${monthLabel.value}.` : 'Indiquez un montant.')
-    return
-  }
-  try {
-    const undo = await payCharge(row, montant, date)
-    await notify(`« ${row.designation} » payée (${fmt(montant)})`, undo)
-  } catch (e: any) {
-    await notify(e?.message ?? 'Paiement impossible.')
-  }
-}
-
 async function onUnpay(row: Row, ev: Event) {
   closeSliding(ev)
   const undo = await unpayCharge(row, depensesMonth.value)
-  await notify(`« ${row.designation} » à payer, dépense supprimée`, undo)
-}
-
-async function notify(message: string, undo?: () => Promise<void>) {
-  const toast = await toastController.create({
-    message,
-    duration: 4000,
-    position: 'bottom',
-    buttons: undo ? [{ text: 'Annuler', role: 'cancel', handler: () => void undo() }] : [],
-  })
-  await toast.present()
+  await chargeToast(`« ${row.designation} » à payer, dépense supprimée`, undo)
 }
 
 /** Supprime tout de suite, avec un bouton pour annuler (plus rapide qu'une confirmation). */

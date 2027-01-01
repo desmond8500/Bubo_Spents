@@ -29,6 +29,7 @@
 ## Charges mensuelles
 
 - [x] Charges régulières avec note, à partir d'un article ou libres ; paiement du mois en dépense (annulable)
+- [x] Carte dans le Résumé : reste à payer, prochaine charge, solde prévu
 
 ## Événements
 
