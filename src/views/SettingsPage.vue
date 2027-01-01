@@ -73,7 +73,7 @@
           <ion-icon slot="end" :icon="chevronForward" class="chev" />
         </ion-item>
         <ion-item v-if="state.error">
-          <ion-label color="danger" class="ion-text-wrap">{{ state.error }}</ion-label>
+          <ion-label :color="state.offline ? 'medium' : 'danger'" class="ion-text-wrap">{{ state.error }}</ion-label>
         </ion-item>
         <ion-item>
           <ion-icon slot="start" :icon="timerOutline" />
@@ -160,6 +160,7 @@ import { DEFAULT_API_URL, settings } from '../services/settings'
 import { clearLocal, pendingCount, state, sync } from '../services/store'
 import { appBuildDate, appVersion } from '../services/updates'
 import { authenticate, biometric, canLock, disableLock, enableLock, refreshBiometry } from '../services/biometric'
+import { nb } from '../services/text'
 
 const router = useRouter()
 const initials = computed(() => {
@@ -196,7 +197,7 @@ async function confirmLogout() {
     header: 'Se déconnecter ?',
     message:
       pending > 0
-        ? `${pending} élément(s) ne sont pas encore synchronisés. Ils restent sur cet appareil et seront envoyés à la prochaine connexion avec le même compte.`
+        ? `${nb(pending, "élément n'est pas encore synchronisé", 'éléments ne sont pas encore synchronisés')}. Tout reste sur cet appareil et sera envoyé à la prochaine connexion avec le même compte.`
         : 'Vos données restent disponibles sur le serveur.',
     buttons: [
       { text: 'Annuler', role: 'cancel' },
@@ -274,7 +275,7 @@ async function confirmClear() {
   const alert = await alertController.create({
     header: 'Effacer les données locales ?',
     message:
-      (pending > 0 ? `${pending} élément(s) non synchronisé(s) seront perdus. ` : '') +
+      (pending > 0 ? `${nb(pending, 'élément non synchronisé sera perdu', 'éléments non synchronisés seront perdus')}. ` : '') +
       'Les données déjà synchronisées pourront être récupérées depuis le serveur. Une copie est gardée dans les sauvegardes.',
     buttons: [
       { text: 'Annuler', role: 'cancel' },

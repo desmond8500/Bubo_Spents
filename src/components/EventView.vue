@@ -209,7 +209,7 @@
             <ion-icon slot="start" :icon="checkmarkCircle" color="success" />
             <ion-label>
               <h3>{{ l.designation }}</h3>
-              <p>{{ [l.date, modeLabel(l.mode_paiement), categorie(l), ecartLabel(l)].filter(Boolean).join(' · ') }}</p>
+              <p>{{ [periodeLabel(l.date), modeLabel(l.mode_paiement), categorie(l), ecartLabel(l)].filter(Boolean).join(' · ') }}</p>
             </ion-label>
             <strong slot="end" class="due">{{ fmt(Number(l.montant)) }}</strong>
           </ion-item>
@@ -242,7 +242,7 @@
               <ion-label>
                 <h3>{{ giftName(p) }}</h3>
                 <p>
-                  {{ [p.nature === 'nature' ? p.description || 'En nature' : modeLabel(p.mode_paiement), p.date, p.note]
+                  {{ [p.nature === 'nature' ? p.description || 'En nature' : modeLabel(p.mode_paiement), periodeLabel(p.date), p.note]
                     .filter(Boolean).join(' · ') }}
                 </p>
               </ion-label>

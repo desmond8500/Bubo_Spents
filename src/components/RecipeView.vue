@@ -55,7 +55,7 @@
           </ion-item>
         </ion-list>
         <p v-if="base && personnes !== base" class="note">
-          Quantités recalculées pour {{ personnes }} personne(s) (recette prévue pour {{ base }}).
+          Quantités recalculées pour {{ nb(personnes, 'personne') }} (recette prévue pour {{ base }}).
         </p>
       </template>
 
@@ -87,6 +87,7 @@ import { chevronBack, createOutline,
 import AppHeader from './AppHeader.vue'
 import { difficulteLabel, dureeLabel, momentLabel, typePlatLabel, type Row } from '../services/entities'
 import { canEdit } from '../services/permissions'
+import { nb } from '../services/text'
 
 const props = defineProps<{ recette: Row | null; isOpen: boolean }>()
 const emit = defineEmits<{ close: []; edit: [row: Row] }>()

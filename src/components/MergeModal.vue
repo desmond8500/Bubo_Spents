@@ -70,11 +70,11 @@
           <p class="note">
             <template v-if="selected.length < 2">Choisissez au moins un autre élément (recherche ci-dessus).</template>
             <template v-else-if="plan.blocked">
-              Fusion impossible : {{ plan.blocked }} ligne(s) concernée(s) appartiennent à d'autres utilisateurs.
+              Fusion impossible : {{ nb(plan.blocked, 'ligne concernée appartient', 'lignes concernées appartiennent') }} à d'autres utilisateurs.
               Un administrateur peut la faire.
             </template>
             <template v-else>
-              {{ selected.length - 1 }} doublon(s) supprimé(s){{ plan.impacts.length ? `, ${plan.impacts.join(' et ')} rattaché(s) à l'élément conservé` : '' }}.
+              {{ nb(selected.length - 1, 'doublon supprimé', 'doublons supprimés') }}{{ plan.impacts.length ? `, et l'élément conservé reprend ${plan.impacts.join(' et ')}` : '' }}.
               Ses champs vides sont complétés avec ceux des doublons.
             </template>
           </p>
@@ -116,6 +116,7 @@ import { entityByKey, type Row } from '../services/entities'
 import { lookup, visible } from '../services/store'
 import { duplicateGroups, mergeInto, nameKey, planMerge, usageCount, type MergeableKey } from '../services/merge'
 import { sortByLabel } from '../services/sorting'
+import { nb } from '../services/text'
 
 const props = defineProps<{ entity: MergeableKey; isOpen: boolean; start?: Row | null }>()
 const emit = defineEmits<{ close: [] }>()
@@ -124,7 +125,7 @@ const def = computed(() => entityByKey(props.entity))
 const label = (r: Row) => def.value.label(r, lookup)
 const sub = (r: Row) => {
   const n = usageCount(props.entity, r.uuid)
-  const usage = props.entity === 'articles' ? `${n} dépense(s)` : `${n} article(s)`
+  const usage = props.entity === 'articles' ? nb(n, 'dépense') : nb(n, 'article')
   return [def.value.subtitle?.(r, lookup), usage].filter(Boolean).join(' · ')
 }
 
@@ -185,7 +186,7 @@ const canMerge = computed(() => selected.value.length >= 2 && !!keepUuid.value &
 async function confirmMerge() {
   const alert = await alertController.create({
     header: 'Fusionner ?',
-    message: `Tout sera rattaché à « ${nom.value.trim()} » et ${others.value.length} doublon(s) seront supprimés.`,
+    message: `Tout sera rattaché à « ${nom.value.trim()} » et ${nb(others.value.length, 'doublon sera supprimé', 'doublons seront supprimés')}.`,
     buttons: [
       { text: 'Annuler', role: 'cancel' },
       { text: 'Fusionner', role: 'confirm' },
@@ -198,7 +199,7 @@ async function confirmMerge() {
   const count = others.value.length
   await mergeInto(props.entity, keepUuid.value, others.value, { nom: nom.value.trim() })
   const toast = await toastController.create({
-    message: `${count} doublon(s) fusionné(s) dans « ${nom.value.trim()} »`,
+    message: `${nb(count, 'doublon fusionné', 'doublons fusionnés')} dans « ${nom.value.trim()} »`,
     duration: 3000,
     position: 'bottom',
   })

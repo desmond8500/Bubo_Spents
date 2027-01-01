@@ -64,5 +64,5 @@ export function errorMessage(e: any): string {
   const errors = e?.response?.data?.errors
   if (errors) return String(Object.values(errors).flat()[0])
   if (e?.response) return e.response.data?.message ?? `Erreur ${e.response.status}`
-  return "Serveur injoignable. Vérifiez l'adresse du serveur."
+  return 'Serveur injoignable. Vérifiez votre connexion internet.'
 }

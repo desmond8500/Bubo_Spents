@@ -17,7 +17,7 @@
         <div class="icon-tile"><ion-icon :icon="documentTextOutline" /><small>CSV</small></div>
         <span class="file-text">
           <strong>{{ fileName || 'Choisir un fichier CSV' }}</strong>
-          <small>{{ fileName && rowCount !== null ? `${rowCount} ligne(s) détectée(s)` : 'Séparateur « ; » ou « , », avec en-tête' }}</small>
+          <small>{{ fileName && rowCount !== null ? nb(rowCount, 'ligne détectée', 'lignes détectées') : 'Séparateur « ; » ou « , », avec en-tête' }}</small>
         </span>
         <ion-icon class="chev" :icon="chevronForward" />
       </button>
@@ -26,7 +26,7 @@
       <div class="bubo-card">
         <strong class="card-title">Colonnes attendues</strong>
         <code class="cols">{{ IMPORT_COLUMNS[type] }}</code>
-        <p v-if="rowCount" class="ok"><ion-icon :icon="checkmarkCircle" /> {{ rowCount }} ligne(s) prête(s) à importer</p>
+        <p v-if="rowCount" class="ok"><ion-icon :icon="checkmarkCircle" /> {{ nb(rowCount, 'ligne prête', 'lignes prêtes') }} à importer</p>
       </div>
 
       <ion-note class="columns">
@@ -49,22 +49,22 @@
 
       <ion-card v-if="result">
         <ion-card-header>
-          <ion-card-title>{{ result.created }} ajouté(s)</ion-card-title>
+          <ion-card-title>{{ nb(result.created, 'ajout') }}</ion-card-title>
           <ion-card-subtitle>
-            {{ result.skipped }} déjà présent(s) ignoré(s) · {{ result.errors.length }} ligne(s) refusée(s)
+            {{ nb(result.skipped, 'doublon ignoré', 'doublons ignorés') }} · {{ nb(result.errors.length, 'ligne refusée', 'lignes refusées') }}
           </ion-card-subtitle>
         </ion-card-header>
         <ion-card-content>
           <p v-if="result.createdMarques || result.createdFournisseurs || result.createdCategories || result.createdArticles">
-            Créés au passage : {{ result.createdArticles }} article(s), {{ result.createdMarques }} marque(s), {{ result.createdFournisseurs }} fournisseur(s), {{ result.createdCategories }} catégorie(s).
+            Créés au passage : {{ nb(result.createdArticles, 'article') }}, {{ nb(result.createdMarques, 'marque') }}, {{ nb(result.createdFournisseurs, 'fournisseur') }}, {{ nb(result.createdCategories, 'catégorie') }}.
           </p>
           <ul v-if="result.errors.length" class="problems">
             <li v-for="e in result.errors.slice(0, 10)" :key="e">{{ e }}</li>
-            <li v-if="result.errors.length > 10">… et {{ result.errors.length - 10 }} autre(s)</li>
+            <li v-if="result.errors.length > 10">… et {{ nb(result.errors.length - 10, 'autre') }}</li>
           </ul>
           <ul v-if="result.warnings.length" class="problems warn">
             <li v-for="w in result.warnings.slice(0, 5)" :key="w">{{ w }}</li>
-            <li v-if="result.warnings.length > 5">… et {{ result.warnings.length - 5 }} autre(s)</li>
+            <li v-if="result.warnings.length > 5">… et {{ nb(result.warnings.length - 5, 'autre') }}</li>
           </ul>
           <ion-button v-if="result.created" size="small" :disabled="state.syncing" @click="sync">
             <ion-icon slot="start" :icon="syncOutline" />
@@ -89,6 +89,7 @@ import {
   countRecords, IMPORT_COLUMNS, importCsv, MAX_FILE_BYTES, type ImportSummary, type ImportType,
 } from '../services/importer'
 import { state, sync } from '../services/store'
+import { nb } from '../services/text'
 
 const type = ref<ImportType>('depenses')
 const input = ref<HTMLInputElement | null>(null)

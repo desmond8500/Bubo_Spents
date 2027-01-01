@@ -220,7 +220,7 @@ export const NATURES_DON: SelectOption[] = [
 /** « 12 déc. 2026 » ou « 12 → 14 déc. 2026 » (dates AAAA-MM-JJ). */
 export function periodeLabel(debut: unknown, fin?: unknown) {
   const d = (v: unknown) => {
-    const [y, m, j] = String(v ?? '').split('-').map(Number)
+    const [y, m, j] = String(v ?? '').slice(0, 10).split('-').map(Number)
     return y && m && j ? new Date(y, m - 1, j) : null
   }
   const a = d(debut)
@@ -264,7 +264,7 @@ export const entities: EntityDef[] = [
       { key: 'date', label: 'Date', type: 'date', required: true },
     ],
     label: (r) => r.description || 'Crédit du budget',
-    subtitle: (r) => r.date ?? '',
+    subtitle: (r) => periodeLabel(r.date),
     amount: (r) => Number(r.montant),
     tone: 'success',
   },
@@ -300,7 +300,7 @@ export const entities: EntityDef[] = [
     label: (r, lookup) => lookup('articles', r.article_uuid)?.nom ?? 'Article supprimé',
     subtitle: (r, lookup) =>
       join(
-        r.date,
+        periodeLabel(r.date),
         Number(r.quantite) !== 1 && `x${r.quantite}`,
         lookup('categories', r.categorie_uuid)?.nom,
         modeLabel(r.mode_paiement),
@@ -325,7 +325,7 @@ export const entities: EntityDef[] = [
     label: (r) => r.designation,
     subtitle: (r, lookup) =>
       join(
-        r.date,
+        periodeLabel(r.date),
         Number(r.quantite) !== 1 && `x${r.quantite}`,
         lookup('categories', r.categorie_uuid)?.nom,
         modeLabel(r.mode_paiement),
@@ -344,7 +344,7 @@ export const entities: EntityDef[] = [
       dateField,
     ],
     label: (r) => r.description,
-    subtitle: (r) => join(r.date, modeLabel(r.mode_paiement)),
+    subtitle: (r) => join(periodeLabel(r.date), modeLabel(r.mode_paiement)),
     amount: (r) => Number(r.montant),
     tone: 'success',
   },
@@ -381,7 +381,7 @@ export const entities: EntityDef[] = [
     ],
     label: (r) => r.description,
     // Le sous-titre (personnes, reste dû) est calculé par la page des emprunts (services/loans).
-    subtitle: (r) => join(r.date, modeLabel(r.mode_paiement)),
+    subtitle: (r) => join(periodeLabel(r.date), modeLabel(r.mode_paiement)),
     amount: (r) => Number(r.montant),
     tone: 'secondary',
     done: (r) => !!r.rembourse,
@@ -522,7 +522,7 @@ export const entities: EntityDef[] = [
       { key: 'note', label: 'Note', type: 'textarea', advanced: true, section: 'Détails' },
     ],
     label: (r, lookup) => lookup('emprunts', r.emprunt_uuid)?.description ?? 'Emprunt supprimé',
-    subtitle: (r, lookup) => join(lookup('personnes', r.personne_uuid)?.nom, r.date, modeLabel(r.mode_paiement)),
+    subtitle: (r, lookup) => join(lookup('personnes', r.personne_uuid)?.nom, periodeLabel(r.date), modeLabel(r.mode_paiement)),
     amount: (r) => Number(r.montant),
     tone: 'success',
   },
@@ -571,7 +571,7 @@ export const entities: EntityDef[] = [
     ],
     label: (r) => r.designation,
     subtitle: (r, lookup) =>
-      join(lookup('evenements', r.evenement_uuid)?.nom, lookup('categories', r.categorie_uuid)?.nom, r.effectuee ? r.date : 'Prévue'),
+      join(lookup('evenements', r.evenement_uuid)?.nom, lookup('categories', r.categorie_uuid)?.nom, r.effectuee ? periodeLabel(r.date) : 'Prévue'),
     amount: (r) => Number(r.effectuee ? r.montant : r.montant_prevu) || 0,
     tone: 'danger',
   },
@@ -602,7 +602,7 @@ export const entities: EntityDef[] = [
       { key: 'note', label: 'Note', type: 'textarea', advanced: true, section: 'Détails' },
     ],
     label: (r, lookup) => lookup('personnes', r.personne_uuid)?.nom ?? (r.description || 'Participation'),
-    subtitle: (r) => join(r.nature === 'nature' ? r.description || 'En nature' : modeLabel(r.mode_paiement), r.date),
+    subtitle: (r) => join(r.nature === 'nature' ? r.description || 'En nature' : modeLabel(r.mode_paiement), periodeLabel(r.date)),
     amount: (r) => Number(r.montant) || 0,
     tone: 'success',
   },

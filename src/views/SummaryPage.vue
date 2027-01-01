@@ -194,7 +194,7 @@
           <button class="bubo-card row-card" type="button" @click="router.push('/tabs/catalogue')">
             <ion-icon class="row-icon" :icon="cartOutline" />
             <strong>Achats à faire</strong>
-            <span v-if="achatsUrgents" class="urgent-dot" :aria-label="`${achatsUrgents} urgent(s)`" />
+            <span v-if="achatsUrgents" class="urgent-dot" :aria-label="nb(achatsUrgents, 'urgent')" />
             <span class="row-note">
               {{ achatsRestants.length }} article{{ achatsRestants.length > 1 ? 's' : '' }}
             </span>
@@ -246,7 +246,7 @@
             <ion-item>
               <ion-label>
                 <h3>Total du mois</h3>
-                <p>{{ generales.length }} dépense(s)</p>
+                <p>{{ nb(generales.length, 'dépense') }}</p>
               </ion-label>
               <ion-note slot="end" class="total">{{ fmt(totals.generalesTous) }}</ion-note>
             </ion-item>
@@ -327,6 +327,7 @@ import { session } from '../services/session'
 import { lookup, state, sync, visible } from '../services/store'
 import { sensOf, totalsBySens } from '../services/loans'
 import { pending } from '../services/shopping'
+import { nb } from '../services/text'
 
 const router = useRouter()
 const fmtNum = (n: unknown) => new Intl.NumberFormat('fr-FR').format(Number(n) || 0)

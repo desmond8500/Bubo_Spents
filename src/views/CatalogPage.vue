@@ -20,7 +20,7 @@
           <div slot="start" class="icon-tile"><ion-icon :icon="link.icon" /></div>
           <ion-label>
             <h2>{{ link.label }}</h2>
-            <p>{{ visible(link.key).length }} élément(s)</p>
+            <p>{{ nb(visible(link.key).length, 'élément') }}</p>
           </ion-label>
         </ion-item>
       </ion-list>
@@ -36,6 +36,7 @@ import { cartOutline, layersOutline } from 'ionicons/icons'
 import AppHeader from '../components/AppHeader.vue'
 import { CATALOG_LINKS } from '../services/catalogLinks'
 import { visible } from '../services/store'
+import { nb } from '../services/text'
 
 const router = useRouter()
 function onSection(ev: CustomEvent) {

@@ -1,6 +1,7 @@
 import { entityByKey, type EntityKey, type Row } from './entities'
 import { persist, state, visible } from './store'
 import { canEdit } from './permissions'
+import { nb } from './text'
 
 /** Entités qu'on peut fusionner. */
 export type MergeableKey = 'marques' | 'fournisseurs' | 'articles'
@@ -13,12 +14,12 @@ export const isMergeable = (key: EntityKey): key is MergeableKey =>
  * donc toutes présentes sur l'appareil : aucune référence ne reste orpheline après la fusion. Exception : les charges
  * sont privées ; celles des autres retrouvent leur article par son nom au paiement (voir services/charges).
  */
-const REFERENCES: Record<MergeableKey, Array<{ key: EntityKey; field: string; label: string }>> = {
-  marques: [{ key: 'articles', field: 'marque_uuid', label: 'article(s)' }],
-  fournisseurs: [{ key: 'articles', field: 'fournisseur_uuid', label: 'article(s)' }],
+const REFERENCES: Record<MergeableKey, Array<{ key: EntityKey; field: string; label: string; labels: string }>> = {
+  marques: [{ key: 'articles', field: 'marque_uuid', label: 'article', labels: 'articles' }],
+  fournisseurs: [{ key: 'articles', field: 'fournisseur_uuid', label: 'article', labels: 'articles' }],
   articles: [
-    { key: 'depenses', field: 'article_uuid', label: 'dépense(s)' },
-    { key: 'charges', field: 'article_uuid', label: 'charge(s) mensuelle(s)' },
+    { key: 'depenses', field: 'article_uuid', label: 'dépense', labels: 'dépenses' },
+    { key: 'charges', field: 'article_uuid', label: 'charge mensuelle', labels: 'charges mensuelles' },
   ],
 }
 
@@ -95,7 +96,7 @@ export function usageCount(key: MergeableKey, uuid: string): number {
 }
 
 export interface MergePlan {
-  /** Lignes qui changeront de référence, par type (« 12 dépense(s) »). */
+  /** Lignes qui changeront de référence, par type (« 12 dépenses »). */
   impacts: string[]
   /** Lignes que l'utilisateur n'a pas le droit de modifier : la fusion est alors refusée. */
   blocked: number
@@ -112,7 +113,7 @@ export function planMerge(key: MergeableKey, keepUuid: string, others: string[])
   for (const ref of REFERENCES[key]) {
     const rows = visible(ref.key).filter((r) => others.includes(r[ref.field]))
     blocked += rows.filter((r) => !canEdit(ref.key, r)).length
-    if (rows.length) impacts.push(`${rows.length} ${ref.label}`)
+    if (rows.length) impacts.push(nb(rows.length, ref.label, ref.labels))
   }
   return { impacts, blocked }
 }

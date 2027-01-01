@@ -30,11 +30,11 @@
         <ion-refresher-content />
       </ion-refresher>
 
-      <ion-note v-if="state.error" color="danger" class="ion-padding ion-text-center" style="display: block">
+      <ion-note v-if="state.error" :color="state.offline ? 'medium' : 'danger'" class="ion-padding ion-text-center" style="display: block">
         {{ state.error }}
       </ion-note>
       <ion-note v-else-if="pendingCount() > 0" class="ion-padding ion-text-center" style="display: block">
-        {{ pendingCount() }} élément(s) en attente de synchronisation
+        {{ nb(pendingCount(), 'élément') }} en attente de synchronisation
       </ion-note>
 
       <!-- Dépenses : mois affiché et total du mois. -->
@@ -67,7 +67,7 @@
       <!-- Revenus : total et évolution sur 6 mois. -->
       <template v-if="entity === 'revenus'">
         <div class="bubo-card total-row">
-          <span class="label">Total des revenus</span>
+          <span class="label">{{ incomeLabel }}</span>
           <span class="value in">{{ fmtShort(monthTotal) }}</span>
         </div>
         <div class="bubo-card">
@@ -111,7 +111,7 @@
       </div>
 
       <h2 v-if="entity === 'emprunts' && rows.length" class="section-title">
-        {{ query.trim() ? 'Résultats' : 'Mes prêts' }} ({{ rows.length }})
+        {{ query.trim() ? 'Résultats' : 'Emprunts et prêts' }} ({{ rows.length }})
       </h2>
 
       <template v-if="rows.length">
@@ -263,7 +263,7 @@
           <ion-icon slot="start" :icon="peopleOutline" color="primary" />
           <ion-label>
             <h3>Par personne</h3>
-            <p>{{ balances.length }} personne(s) avec un reste dû</p>
+            <p>{{ nb(balances.length, 'personne') }} avec un reste dû</p>
           </ion-label>
           <ion-icon slot="end" :icon="showBalances ? chevronUp : chevronDown" color="medium" />
         </ion-item>
@@ -378,12 +378,13 @@ import { isSharedWithMe, leaveEvent, shareError, shareLabel } from '../services/
 import { chargesOf, payCharge, paymentDate, unpayCharge } from '../services/charges'
 import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
-import { entityByKey, fmt, fmtShort, MODES_PAIEMENT, type EntityKey, type Row } from '../services/entities'
+import { entityByKey, fmt, fmtShort, periodeLabel, MODES_PAIEMENT, type EntityKey, type Row } from '../services/entities'
 import { state, lookup, duplicate, remove, restore, update, visible, sync, pendingCount } from '../services/store'
 import { compareRecent, sortByLabel } from '../services/sorting'
 import { periodOf, shiftPeriod } from '../services/stats'
 import { depensesMonth } from '../services/viewState'
 import { canCreate, canEdit, isMine } from '../services/permissions'
+import { nb } from '../services/text'
 
 const props = defineProps<{ entity: EntityKey }>()
 
@@ -433,7 +434,7 @@ const PLACEHOLDERS: Partial<Record<EntityKey, string>> = {
   articles: 'Rechercher un article…',
   revenus: 'Rechercher un revenu…',
   charges: 'Rechercher une charge…',
-  emprunts: 'Rechercher un prêt ou une personne…',
+  emprunts: 'Rechercher un emprunt ou une personne…',
 }
 const searchPlaceholder = computed(() => PLACEHOLDERS[props.entity] ?? 'Rechercher')
 const normalize = (s: string) =>
@@ -442,7 +443,7 @@ const normalize = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-const searchText = (row: Row) => [def.value.label(row, lookup), subtitle(row), row.description].filter(Boolean).join(' ')
+const searchText = (row: Row) => [def.value.label(row, lookup), subtitle(row), row.description, row.date].filter(Boolean).join(' ')
 
 /** Données datées : les plus récentes d'abord ; catalogue : ordre alphabétique. */
 const ordered = computed(() => {
@@ -468,6 +469,14 @@ const monthTotal = computed(() => {
     ? rows.value.filter((r) => String(r.date ?? '').slice(0, 7) === currentMonth)
     : rows.value
   return list.reduce((sum, r) => sum + (def.value.amount ? def.value.amount(r) : 0), 0)
+})
+
+/** « Revenus de janvier » : le total ne porte que sur le mois en cours, alors que la liste montre tous les mois. */
+const incomeLabel = computed(() => {
+  if (query.value.trim()) return 'Total trouvé'
+  const [y, m] = currentMonth.split('-').map(Number)
+  const mois = new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long' })
+  return `Revenus ${/^[aeiou]/.test(mois) ? "d'" : 'de '}${mois}`
 })
 
 /** Revenus des 6 derniers mois (mois en cours compris), pour la courbe. */
@@ -586,7 +595,7 @@ function rowSubtitle(row: Row) {
       .join(' · ')
   }
   if (props.entity === 'charges') return chargeSubtitle(row)
-  if (props.entity === 'revenus') return row.date ? shortDate(String(row.date)) : ''
+  if (props.entity === 'revenus') return String(row.date ?? '').startsWith(currentMonth.slice(0, 4)) ? shortDate(String(row.date)) : periodeLabel(row.date)
   return subtitle(row)
 }
 /** Pastille du mode de paiement (Wave, Orange Money…) devant le sous-titre d'une dépense. */
@@ -661,7 +670,7 @@ function loanSubtitle(row: Row) {
   const sens = sensOf(row) === 'pret' ? 'Prêté' : 'Emprunté'
   const who = names.length ? `${sens} à ${names.join(', ')}` : sens
   const etat = st.settled ? 'Soldé' : st.rembourse > 0 ? `Reste ${fmt(st.reste)}` : 'À rembourser'
-  return [who, row.date, etat].filter(Boolean).join(' · ')
+  return [who, periodeLabel(row.date), etat].filter(Boolean).join(' · ')
 }
 
 /** Charge : échéance du mois (ou jour habituel pendant une recherche), catégorie et note. */

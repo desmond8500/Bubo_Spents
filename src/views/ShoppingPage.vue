@@ -58,9 +58,9 @@
       </div>
 
       <p v-if="restants.length" class="summary">
-        {{ restants.length }} article(s) à acheter
+        {{ nb(restants.length, 'article') }} à acheter
         <template v-if="totalRestant"> · environ {{ fmt(totalRestant) }}</template>
-        <template v-if="urgents"> · {{ urgents }} urgent(s)</template>
+        <template v-if="urgents"> · {{ nb(urgents, 'urgent') }}</template>
       </p>
 
       <div v-if="!groupes.length && !achetes.length" class="empty">
@@ -190,6 +190,7 @@ import { fmt, type Row } from '../services/entities'
 import { lookup, remove, restore, sync } from '../services/store'
 import { canCreate, canEdit } from '../services/permissions'
 import { bought, clearBought, fournisseurOf, groups, label, pending, quickAdd, toggle } from '../services/shopping'
+import { nb } from '../services/text'
 
 const MODE_KEY = 'bubo_spents_achats_mode'
 const readMode = () => {
@@ -309,7 +310,7 @@ async function onRemove(a: Row, ev: Event) {
 
 async function onClear() {
   const { count, undo } = await clearBought()
-  if (count) await toast(`${count} achat(s) retiré(s) de la liste`, [{ text: 'Annuler', role: 'cancel', handler: () => void undo() }])
+  if (count) await toast(`${nb(count, 'achat retiré', 'achats retirés')} de la liste`, [{ text: 'Annuler', role: 'cancel', handler: () => void undo() }])
 }
 
 // --- Enregistrer un achat comme dépense : générale s'il vient du catalogue, sinon perso (modifiable dans le formulaire).

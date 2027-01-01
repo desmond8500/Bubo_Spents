@@ -4,12 +4,15 @@ import { api } from './api'
 import { entities, entityByKey, type EntityKey, type Lookup, type Row } from './entities'
 import { session, setSession } from './session'
 import { settings } from './settings'
+import { nb, syncFailure } from './text'
 import { backupNow, type BackupFile } from './backup'
 
 type State = Record<EntityKey, Row[]> & {
   syncing: boolean
   lastSync: string | null
   error: string | null
+  /** L'erreur vient d'une absence de réseau ou de serveur : rien n'est perdu, l'envoi se fera plus tard. */
+  offline: boolean
 }
 
 export const state = reactive<State>({
@@ -34,6 +37,7 @@ export const state = reactive<State>({
   syncing: false,
   lastSync: null,
   error: null,
+  offline: false,
 })
 
 export const lookup: Lookup = (key, uuid) =>
@@ -206,6 +210,7 @@ export async function sync() {
   if (state.syncing) return
   state.syncing = true
   state.error = null
+  state.offline = false
   try {
     // Copie de sécurité : la synchro remplace les données locales par celles du serveur.
     await backupNow(state, 'sync')
@@ -226,13 +231,15 @@ export async function sync() {
     if (data.moi && session.token) await setSession(session.token, data.moi)
     const refuses = Object.values(data.refuses ?? {}).reduce((n: number, v) => n + Number(v), 0)
     if (refuses > 0) {
-      state.error = `${refuses} modification(s) refusée(s) : droits insuffisants sur des données communes ou partagées.`
+      state.error = `${nb(refuses, 'modification refusée', 'modifications refusées')} : droits insuffisants sur des données communes ou partagées.`
     }
 
     state.lastSync = new Date().toISOString()
     await Preferences.set({ key: 'bubo_spents_last_sync', value: state.lastSync })
   } catch (err: any) {
-    state.error = err?.response?.data?.message ?? err?.message ?? 'Synchronisation impossible'
+    const echec = syncFailure(err)
+    state.error = echec.message
+    state.offline = echec.offline
   } finally {
     state.syncing = false
   }

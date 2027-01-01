@@ -25,7 +25,7 @@
           <ion-icon slot="start" :icon="serverOutline" />
           <ion-label>
             <h3>{{ formatDate(b.createdAt) }}</h3>
-            <p>{{ reasonLabel[b.reason] }} · {{ b.total }} élément(s){{ b.pending ? ` · ${b.pending} non synchronisé(s)` : '' }}</p>
+            <p>{{ reasonLabel[b.reason] }} · {{ nb(b.total, 'élément') }}{{ b.pending ? ` · ${nb(b.pending, 'non synchronisé', 'non synchronisés')}` : '' }}</p>
           </ion-label>
           <span slot="end" class="role-badge">Restaurer</span>
         </ion-item>
@@ -66,6 +66,7 @@ import {
   snapshot, summaryOf, type BackupFile, type BackupInfo,
 } from '../services/backup'
 import { restoreBackup, state } from '../services/store'
+import { nb } from '../services/text'
 
 const isNative = Capacitor.isNativePlatform()
 const fileInput = ref<HTMLInputElement>()
@@ -139,7 +140,7 @@ async function confirmRestore(file: BackupFile) {
   const alert = await alertController.create({
     header: 'Restaurer cette sauvegarde ?',
     message:
-      `${warning}Sauvegarde du ${formatDate(file.createdAt)} : ${s.total} élément(s), dont ${s.pending} non synchronisé(s). ` +
+      `${warning}Sauvegarde du ${formatDate(file.createdAt)} : ${nb(s.total, 'élément')}, dont ${nb(s.pending, 'non synchronisé', 'non synchronisés')}. ` +
       'Les données actuelles de cet appareil seront remplacées (une copie en est faite avant).',
     inputs: [
       {
