@@ -7,7 +7,10 @@
         </ion-button>
       </template>
       <template v-if="evenement" #end>
-        <ion-button aria-label="Modifier" @click="emit('edit', evenement)">
+        <ion-button v-if="!isSharedWithMe(evenement)" aria-label="Partager l'événement" @click="shareOpen = true">
+          <ion-icon slot="icon-only" :icon="personAddOutline" />
+        </ion-button>
+        <ion-button v-if="editable" aria-label="Modifier" @click="emit('edit', evenement)">
           <ion-icon slot="icon-only" :icon="createOutline" />
         </ion-button>
       </template>
@@ -21,6 +24,12 @@
           <p class="meta">{{ [periodeLabel(evenement.date, evenement.date_fin), evenement.lieu].filter(Boolean).join(' · ') }}</p>
         </div>
       </div>
+      <button v-if="partage && !isSharedWithMe(evenement)" type="button" class="shared" @click="shareOpen = true">
+        <ion-icon :icon="peopleOutline" /> {{ partage }}
+      </button>
+      <p v-else-if="partage" class="shared">
+        <ion-icon :icon="peopleOutline" /> {{ partage }}{{ editable ? '' : ' · consultation seule' }}
+      </p>
       <p v-if="evenement.description" class="desc">{{ evenement.description }}</p>
 
       <!-- Budget : part engagée (payé + reste à payer). -->
@@ -96,7 +105,7 @@
         par rapport au prévu.
       </p>
 
-      <event-donut :status="status" />
+      <event-donut :status="status" :shared="!!partage" />
 
       <ion-segment class="tabs" scrollable :value="tab" @ion-change="setTab($event.detail.value)">
         <ion-segment-button value="depenses"><ion-label>Dépenses · {{ status.count }}</ion-label></ion-segment-button>
@@ -113,7 +122,7 @@
           <template v-if="tab === 'a_faire'">Ce qu'il reste à organiser : cochez au fur et à mesure.</template>
           <template v-else>Ce qui pourrait mieux se passer la prochaine fois. Ces points sont repris si vous dupliquez l'événement.</template>
         </p>
-        <form class="quick-add" @submit.prevent="addTask">
+        <form v-if="editable" class="quick-add" @submit.prevent="addTask">
           <input
             v-model="newTask"
             type="text"
@@ -133,11 +142,12 @@
         </div>
 
         <ion-list v-if="currentTasks.length" inset>
-          <ion-item-sliding v-for="t in currentTasks" :key="t.uuid">
+          <ion-item-sliding :disabled="!editable" v-for="t in currentTasks" :key="t.uuid">
             <ion-item button :detail="false" @click="editTask(t)">
               <ion-checkbox
                 slot="start"
                 :checked="!!t.faite"
+                :disabled="!editable"
                 :aria-label="t.faite ? `Décocher ${t.titre}` : `Cocher ${t.titre}`"
                 @click.stop
                 @ion-change="toggleTask(t, $event.detail.checked)"
@@ -168,7 +178,7 @@
       <template v-else-if="tab === 'depenses'">
       <p class="section-title">À payer · {{ prevues.length }}</p>
       <ion-list v-if="prevues.length" inset>
-        <ion-item-sliding v-for="l in prevues" :key="l.uuid">
+        <ion-item-sliding :disabled="!editable" v-for="l in prevues" :key="l.uuid">
           <ion-item button :detail="false" @click="editLine(l)">
             <ion-label>
               <h3>{{ l.designation }}</h3>
@@ -176,7 +186,7 @@
             </ion-label>
             <div slot="end" class="line-end">
               <strong>{{ l.montant_prevu != null ? fmt(Number(l.montant_prevu)) : '—' }}</strong>
-              <ion-button size="small" fill="outline" @click.stop="markPaid(l)">Payé</ion-button>
+              <ion-button v-if="editable" size="small" fill="outline" @click.stop="markPaid(l)">Payé</ion-button>
             </div>
           </ion-item>
           <ion-item-options side="end">
@@ -194,7 +204,7 @@
 
       <p class="section-title">Payées · {{ payees.length }}</p>
       <ion-list v-if="payees.length" inset>
-        <ion-item-sliding v-for="l in payees" :key="l.uuid">
+        <ion-item-sliding :disabled="!editable" v-for="l in payees" :key="l.uuid">
           <ion-item button :detail="false" @click="editLine(l)">
             <ion-icon slot="start" :icon="checkmarkCircle" color="success" />
             <ion-label>
@@ -223,7 +233,7 @@
 
       <template v-else>
         <ion-list v-if="status.participations.length" inset>
-          <ion-item-sliding v-for="p in status.participations" :key="p.uuid">
+          <ion-item-sliding :disabled="!editable" v-for="p in status.participations" :key="p.uuid">
             <ion-item button :detail="false" @click="editGift(p)">
               <div slot="start" class="avatar" :class="{ nature: p.nature === 'nature' }">
                 <ion-icon v-if="p.nature === 'nature'" :icon="giftOutline" />
@@ -250,7 +260,7 @@
         </p>
       </template>
 
-      <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+      <ion-fab v-if="editable" slot="fixed" vertical="bottom" horizontal="end">
         <ion-fab-button
           color="secondary"
           :aria-label="fabLabel"
@@ -281,6 +291,7 @@
         :defaults="giftDefaults"
         @close="giftOpen = false"
       />
+      <event-share :evenement="evenement" :is-open="shareOpen" @close="shareOpen = false" />
     </ion-content>
   </ion-modal>
 </template>
@@ -294,18 +305,26 @@ import {
 } from '@ionic/vue'
 import {
   addOutline, arrowUndoOutline, calendarNumberOutline, checkmarkCircle, chevronBack, createOutline, giftOutline,
-  hourglassOutline, layersOutline, peopleOutline, swapHorizontalOutline, trashOutline, walletOutline, warningOutline,
+  hourglassOutline, layersOutline, peopleOutline, personAddOutline, swapHorizontalOutline, trashOutline, walletOutline, warningOutline,
 } from 'ionicons/icons'
 import EntityForm from './EntityForm.vue'
 import AppHeader from './AppHeader.vue'
 import EventDonut from './EventDonut.vue'
+import EventShare from './EventShare.vue'
 import { fmt, fmtShort, modeLabel, periodeLabel, typeEvenementLabel, type Row } from '../services/entities'
 import { add, lookup, remove, restore, update } from '../services/store'
 import { eventStatus, tasksOf } from '../services/events'
 import { chooseTransfer } from '../services/transfer'
+import { canEdit } from '../services/permissions'
+import { isSharedWithMe, shareLabel } from '../services/sharing'
 
 const props = defineProps<{ evenement: Row | null; isOpen: boolean }>()
 const emit = defineEmits<{ close: []; edit: [row: Row] }>()
+
+/** Événement reçu en consultation : aucune action de modification n'est proposée. */
+const editable = computed(() => !!props.evenement && canEdit('evenements', props.evenement))
+const partage = computed(() => (props.evenement ? shareLabel(props.evenement) : ''))
+const shareOpen = ref(false)
 
 const status = computed(() => (props.evenement ? eventStatus(props.evenement) : null))
 const prevues = computed(() => status.value?.lines.filter((l) => !l.effectuee) ?? [])
@@ -361,6 +380,7 @@ function newTaskForm() {
   taskOpen.value = true
 }
 function editTask(t: Row) {
+  if (!editable.value) return
   taskEditing.value = t
   taskDefaults.value = undefined
   taskOpen.value = true
@@ -398,6 +418,7 @@ function newLine() {
 }
 
 function editLine(l: Row) {
+  if (!editable.value) return
   editing.value = l
   defaults.value = undefined
   formOpen.value = true
@@ -449,7 +470,7 @@ async function unpay(l: Row, ev: Event) {
 const giftOpen = ref(false)
 const giftEditing = ref<Row | null>(null)
 const giftDefaults = ref<Record<string, any> | undefined>(undefined)
-const giftName = (p: Row) => lookup('personnes', p.personne_uuid)?.nom ?? (p.personne_uuid ? 'Personne supprimée' : 'Anonyme')
+const giftName = (p: Row) => lookup('personnes', p.personne_uuid)?.nom ?? (p.personne_uuid ? p.personne_nom ?? 'Personne supprimée' : 'Anonyme')
 const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?'
 
 function newGift() {
@@ -459,6 +480,7 @@ function newGift() {
 }
 
 function editGift(p: Row) {
+  if (!editable.value) return
   giftEditing.value = p
   giftDefaults.value = undefined
   giftOpen.value = true
@@ -486,6 +508,22 @@ async function removeLine(l: Row, ev: Event) {
 </script>
 
 <style scoped>
+.shared {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 16px 12px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(var(--ion-color-primary-rgb), 0.1);
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+button.shared { cursor: pointer; }
+.shared ion-icon { font-size: 18px; color: var(--ion-color-primary); }
 .list-intro { margin-top: 4px; }
 .quick-add {
   display: flex;

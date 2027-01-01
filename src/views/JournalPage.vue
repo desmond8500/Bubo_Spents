@@ -70,6 +70,8 @@ const ACTIONS: Record<string, { label: string; icon: string; color: string }> = 
   logout: { label: 'Déconnexion', icon: logOutOutline, color: 'medium' },
   register: { label: 'Inscription', icon: personAddOutline, color: 'success' },
   role: { label: 'Changement de rôle', icon: shieldCheckmarkOutline, color: 'secondary' },
+  partage: { label: 'Partage', icon: personAddOutline, color: 'primary' },
+  partage_retire: { label: 'Fin de partage', icon: logOutOutline, color: 'medium' },
   export: { label: 'Export', icon: downloadOutline, color: 'medium' },
 }
 
@@ -86,6 +88,11 @@ const ENTITIES: Record<string, string> = {
   remboursements: 'Remboursement',
   personnes: 'Personne',
   recettes: 'Recette',
+  evenements: 'Événement',
+  depenses_evenements: "Dépense d'événement",
+  participations_evenements: 'Participation',
+  taches_evenements: "Liste d'événement",
+  achats: 'Achat à faire',
   users: 'Utilisateur',
 }
 

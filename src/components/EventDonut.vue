@@ -73,7 +73,11 @@ import type { eventStatus } from '../services/events'
  * - Par catégorie : le coût de chaque dépense (montant payé, sinon prévu) par catégorie, 5 plus grosses + « Autres ».
  * Couleurs : palette catégorielle dans un ordre fixe (« Autres » en gris), validée clair et sombre.
  */
-const props = defineProps<{ status: ReturnType<typeof eventStatus> }>()
+const props = defineProps<{
+  status: ReturnType<typeof eventStatus>
+  /** Événement partagé : les paiements ne sont pas forcément les miens. */
+  shared?: boolean
+}>()
 
 const VIEWS = [
   { key: 'financement', label: 'Qui paie ?' },
@@ -108,7 +112,7 @@ const financement = computed<Part[]>(() => {
   const resteParMoi = Math.max(0, cout - couvert - payeParMoi)
   return [
     { key: 'dons', label: 'Participations', value: round(couvert), slot: 1 },
-    { key: 'moi', label: 'Payé par moi', value: round(payeParMoi), slot: 2 },
+    { key: 'moi', label: props.shared ? 'Payé par nous' : 'Payé par moi', value: round(payeParMoi), slot: 2 },
     { key: 'reste', label: 'Reste à payer', value: round(resteParMoi), slot: 3 },
   ].filter((p) => p.value > 0)
 })

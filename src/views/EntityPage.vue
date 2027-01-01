@@ -197,7 +197,11 @@
                   <ion-icon slot="top" :icon="copyOutline" />
                   Dupliquer
                 </ion-item-option>
-                <ion-item-option v-if="canEdit(entity, row)" color="danger" @click="confirmRemove(row, $event)">
+                <ion-item-option v-if="entity === 'evenements' && isSharedWithMe(row)" color="danger" @click="onLeave(row, $event)">
+                  <ion-icon slot="top" :icon="exitOutline" />
+                  Quitter
+                </ion-item-option>
+                <ion-item-option v-else-if="canEdit(entity, row)" color="danger" @click="confirmRemove(row, $event)">
                   <ion-icon slot="icon-only" :icon="trashOutline" />
                 </ion-item-option>
               </ion-item-options>
@@ -291,7 +295,7 @@
 
       <event-view
         v-if="entity === 'evenements'"
-        :evenement="viewing"
+        :evenement="viewing && (lookup('evenements', viewing.uuid) ?? viewing)"
         :is-open="viewOpen"
         @close="viewOpen = false"
         @edit="onEditFromView"
@@ -321,12 +325,12 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import {
   IonPage, IonToolbar, IonButton, IonContent, IonList,
   IonItem, IonLabel, IonIcon, IonNote, IonFab, IonFabButton, IonItemSliding, IonItemOptions, IonItemOption,
-  IonSegment, IonSegmentButton, IonSearchbar, IonRefresher, IonRefresherContent, IonInfiniteScroll, IonInfiniteScrollContent, toastController,
+  IonSegment, IonSegmentButton, IonSearchbar, IonRefresher, IonRefresherContent, IonInfiniteScroll, IonInfiniteScrollContent, alertController, toastController,
 } from '@ionic/vue'
 import { useRouter } from 'vue-router'
 import {
   addOutline, arrowUndoOutline, barChartOutline, basketOutline, calendarOutline, checkmarkDoneOutline, chevronBack, chevronForward,
-  cloudOfflineOutline, copyOutline, ellipsisHorizontal, chevronDown, chevronUp, flashOutline, gameControllerOutline, gitMergeOutline,
+  cloudOfflineOutline, copyOutline, ellipsisHorizontal, exitOutline, chevronDown, chevronUp, flashOutline, gameControllerOutline, gitMergeOutline,
   heartOutline, homeOutline, layersOutline, medkitOutline, moonOutline, peopleOutline, schoolOutline, searchOutline, shirtOutline,
   storefrontOutline, swapHorizontalOutline, trashOutline, busOutline,
 } from 'ionicons/icons'
@@ -340,6 +344,7 @@ import LoanView from '../components/LoanView.vue'
 import EventView from '../components/EventView.vue'
 import { chooseTransfer, isTransferable } from '../services/transfer'
 import { copyLines, eventStatus, eventTotals, removeEvent } from '../services/events'
+import { isSharedWithMe, leaveEvent, shareError, shareLabel } from '../services/sharing'
 import { balancesByPerson, loanStatus, repaymentsOf, sensOf, settleAll, totalsBySens } from '../services/loans'
 import { isMergeable, type MergeableKey } from '../services/merge'
 import { entityByKey, fmt, fmtShort, MODES_PAIEMENT, type EntityKey, type Row } from '../services/entities'
@@ -623,7 +628,7 @@ function eventSubtitle(row: Row) {
         ? `Budget dépassé de ${fmt(-st.marge)}`
         : 'Tout est payé'
   const dons = st.dons + st.donsNature
-  return [def.value.subtitle?.(row, lookup), etat, dons > 0 && `${fmt(dons)} de participations`].filter(Boolean).join(' · ')
+  return [shareLabel(row), def.value.subtitle?.(row, lookup), etat, dons > 0 && `${fmt(dons)} de participations`].filter(Boolean).join(' · ')
 }
 
 const subtitle = (row: Row) => {
@@ -741,6 +746,26 @@ async function toggleRepaid(row: Row, ev: Event) {
   } else {
     onRowClick(row)
   }
+}
+
+/** Quitter un événement partagé avec moi : il reste intact chez son propriétaire, mais lui seul peut me redonner l'accès. */
+async function onLeave(row: Row, ev: Event) {
+  closeSliding(ev)
+  const alert = await alertController.create({
+    header: `Quitter « ${row.nom} » ?`,
+    message: `L'événement disparaîtra de votre liste. ${row.proprietaire?.name ?? 'Son propriétaire'} le garde et pourra vous le partager à nouveau.`,
+    buttons: [{ text: 'Annuler', role: 'cancel' }, { text: 'Quitter', role: 'destructive' }],
+  })
+  await alert.present()
+  if ((await alert.onDidDismiss()).role !== 'destructive') return
+  let message = `Vous avez quitté « ${row.nom} »`
+  try {
+    await leaveEvent(row.uuid)
+  } catch (e) {
+    message = shareError(e)
+  }
+  const toast = await toastController.create({ message, duration: 3500, position: 'bottom' })
+  await toast.present()
 }
 
 /** Supprime tout de suite, avec un bouton pour annuler (plus rapide qu'une confirmation). */

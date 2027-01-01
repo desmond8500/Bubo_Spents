@@ -123,6 +123,20 @@ export async function update(key: EntityKey, uuid: string, data: Record<string, 
   notify(key, [row])
 }
 
+/** Met à jour une ligne avec une information déjà enregistrée par le serveur : rien à renvoyer à la synchro. */
+export async function patchLocal(key: EntityKey, uuid: string, data: Record<string, any>) {
+  const row = state[key].find((r) => r.uuid === uuid)
+  if (!row) return
+  Object.assign(row, data)
+  await persist(key)
+}
+
+/** Oublie des lignes sur cet appareil seulement, sans rien supprimer sur le serveur (événement partagé quitté). */
+export async function forget(key: EntityKey, match: (row: Row) => boolean) {
+  state[key] = state[key].filter((r) => !match(r))
+  await persist(key)
+}
+
 /** Supprime localement. Une ligne déjà connue du serveur est gardée comme "tombstone" jusqu'à la synchro. */
 export async function remove(key: EntityKey, uuid: string) {
   const row = state[key].find((r) => r.uuid === uuid)
@@ -211,7 +225,7 @@ export async function sync() {
     if (data.moi && session.token) await setSession(session.token, data.moi)
     const refuses = Object.values(data.refuses ?? {}).reduce((n: number, v) => n + Number(v), 0)
     if (refuses > 0) {
-      state.error = `${refuses} modification(s) refusée(s) : droits insuffisants sur des données communes.`
+      state.error = `${refuses} modification(s) refusée(s) : droits insuffisants sur des données communes ou partagées.`
     }
 
     state.lastSync = new Date().toISOString()

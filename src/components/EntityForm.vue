@@ -286,7 +286,7 @@ import RefPicker, { type PickerOption } from './RefPicker.vue'
 import { entityByKey, fmt, type EntityKey, type Field, type Row } from '../services/entities'
 import { settings } from '../services/settings'
 import { add, duplicate, lookup, update, visible } from '../services/store'
-import { canCreate } from '../services/permissions'
+import { canCreate, canEdit } from '../services/permissions'
 import { sortByLabel } from '../services/sorting'
 
 const props = defineProps<{
@@ -311,7 +311,8 @@ const def = computed(() => entityByKey(props.entity))
 const refOptions = (f: Field): PickerOption[] => {
   const target = entityByKey(f.ref!)
   return sortByLabel(
-    visible(f.ref!).map((o) => ({ uuid: o.uuid, label: target.label(o, lookup), sub: target.subtitle?.(o, lookup) || undefined })),
+    // Un événement reçu en consultation seule ne peut rien recevoir.
+    visible(f.ref!).filter((o) => f.ref !== 'evenements' || canEdit('evenements', o)).map((o) => ({ uuid: o.uuid, label: target.label(o, lookup), sub: target.subtitle?.(o, lookup) || undefined })),
     (o) => o.label,
   )
 }
@@ -456,6 +457,11 @@ function fieldOptions(f: Field): PickerOption[] {
       return { option, settled: !!st?.settled }
     })
     return rows.sort((a, b) => Number(a.settled) - Number(b.settled)).map((r) => r.option)
+  }
+  // Événement partagé : la personne choisie par un autre utilisateur n'est pas dans les miennes, mais garde son nom.
+  const autre = props.row?.personne_nom
+  if (props.entity === 'participations_evenements' && f.key === 'personne_uuid' && autre && !all.some((o) => o.uuid === props.row!.personne_uuid)) {
+    return [{ uuid: props.row!.personne_uuid, label: autre, sub: 'Ajoutée par une autre personne' }, ...all]
   }
   return all
 }

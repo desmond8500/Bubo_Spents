@@ -46,7 +46,7 @@ function targets(key: ExpenseKey, r: Row): Target[] {
   if (paid && key !== 'depenses_personnelles') list.push({ key: 'depenses_personnelles' })
   const today = new Date().toISOString().slice(0, 10)
   const events = visible('evenements')
-    .filter((e) => !(key === 'depenses_evenements' && e.uuid === r.evenement_uuid))
+    .filter((e) => canEdit('evenements', e) && !(key === 'depenses_evenements' && e.uuid === r.evenement_uuid))
     // À venir d'abord (les plus proches), puis les passés (les plus récents).
     .sort((a, b) => {
       const fa = String(a.date_fin || a.date || '') >= today
@@ -153,7 +153,7 @@ const toast = async (message: string, undo?: () => void, color?: string) => {
 /** Ouvre le choix de destination puis transfère. Renvoie true si la dépense a été déplacée. */
 export async function chooseTransfer(from: ExpenseKey, r: Row): Promise<boolean> {
   if (!canEdit(from, r)) {
-    await toast("Vous ne pouvez pas déplacer cette dépense : elle a été saisie par quelqu'un d'autre.", undefined, 'danger')
+    await toast("Vous n'avez pas le droit de déplacer cette dépense.", undefined, 'danger')
     return false
   }
   const list = targets(from, r)

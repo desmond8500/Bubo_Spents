@@ -64,7 +64,7 @@ L'onglet **Dépenses** a trois parties, en haut de l'écran :
 | --- | --- | --- |
 | **Générales** | Tout le foyer | Achats du foyer, toujours liés à un article du catalogue ; ils diminuent le budget commun |
 | **Personnelles** | Vous seul | Vos dépenses à vous (taxi, coiffeur…), en texte libre ou à partir d'un article |
-| **Événements** | Vous seul | Voir [Événements](#événements) |
+| **Événements** | Vous, et les personnes avec qui vous les partagez | Voir [Événements](#événements) |
 
 Les générales et personnelles s'affichent **un mois à la fois**, avec le nombre de dépenses et le total du mois.
 
@@ -102,6 +102,23 @@ Dépenses > **Événements** sert à préparer un mariage, un baptême, un anniv
   Toucher une part (ou sa ligne dans la légende) affiche son montant et son pourcentage au centre.
 - **Dupliquer** un événement reprend ses dépenses comme prévisions (pratique pour la même fête l'année suivante).
   **Le supprimer** supprime aussi ses dépenses et participations (« Annuler » les remet).
+
+### Partager un événement
+
+Dans la fiche de l'événement, le bouton **Partager** (en haut à droite) demande l'e-mail du compte Bubo Spents de la personne
+et ce qu'elle peut faire :
+
+| Droit | Ce que la personne peut faire |
+| --- | --- |
+| **Peut consulter** | Voir l'événement, ses dépenses, ses participations et ses listes |
+| **Peut modifier** | En plus : ajouter, corriger et supprimer des dépenses, participations et tâches, corriger l'événement |
+
+- Seul le propriétaire peut **supprimer** l'événement, le partager, changer un droit ou retirer un accès.
+- La personne voit le nom des donateurs, mais pas leur téléphone ni vos autres données privées.
+- La liste indique « Partagé avec… » ou « Partagé par… ». Glisser un événement reçu (ou « … ») permet de le **quitter** :
+  rien n'est supprimé chez son propriétaire.
+- Partager demande une connexion. Les changements de chacun arrivent chez l'autre à la synchronisation (bouton ↻ ou tirer la
+  liste) ; si deux personnes modifient la même ligne, la dernière envoyée l'emporte.
 
 ## Revenus
 
@@ -191,7 +208,7 @@ Certaines données sont **communes au foyer**, d'autres **privées** :
 
 | Communes (tout le foyer les voit) | Privées (vous seul) |
 | --- | --- |
-| Budget, dépenses générales, catalogue (articles, catégories, marques, fournisseurs), recettes, achats à faire | Dépenses personnelles, revenus, emprunts et personnes, événements, leurs dépenses et participations |
+| Budget, dépenses générales, catalogue (articles, catégories, marques, fournisseurs), recettes, achats à faire | Dépenses personnelles, revenus, emprunts et personnes, événements, leurs dépenses et participations (sauf si vous [partagez un événement](#partager-un-événement)) |
 
 | Rôle | Sur les données communes |
 | --- | --- |

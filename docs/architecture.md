@@ -78,9 +78,10 @@ Les liens entre tables passent par les `uuid` (`article_uuid`, `evenement_uuid`�
 | `emprunts` | Privée | `sens` (emprunt / prêt), `montant`, `description`, `parts` (personne et montant), `mode_paiement`, `date` |
 | `personnes` | Privée | `nom`, `telephone`, `note` |
 | `remboursements` | Privée | `emprunt_uuid`, `personne_uuid`, `montant`, `date`, `note` |
-| `evenements` | Privée | `nom`, `type`, `date`, `date_fin`, `lieu`, `budget`, `description` |
-| `depenses_evenements` | Privée | `evenement_uuid`, `designation`, `categorie_uuid`, `montant_prevu`, `effectuee`, `montant`, `date`, `mode_paiement`, `note` |
-| `participations_evenements` | Privée | `evenement_uuid`, `personne_uuid`, `nature` (argent / nature), `montant`, `description`, `mode_paiement`, `date`, `note` |
+| `evenements` | Privée, partageable | `nom`, `type`, `date`, `date_fin`, `lieu`, `budget`, `description` |
+| `depenses_evenements` | Suit l'événement | `evenement_uuid`, `designation`, `categorie_uuid`, `montant_prevu`, `effectuee`, `montant`, `date`, `mode_paiement`, `note` |
+| `participations_evenements` | Suit l'événement | `evenement_uuid`, `personne_uuid`, `nature` (argent / nature), `montant`, `description`, `mode_paiement`, `date`, `note` |
+| `taches_evenements` | Suit l'événement | `evenement_uuid`, `liste`, `titre`, `faite`, `echeance`, `note` |
 
 Les totaux (budget du mois, reste à rembourser, reste à payer d'un événement, dons…) ne sont pas stockés : ils sont
 calculés sur l'appareil (`budget.ts`, `loans.ts`, `events.ts`, `shopping.ts`).
@@ -105,6 +106,10 @@ Appliqués deux fois : sur l'appareil pour l'affichage (`services/permissions.ts
 (`SyncController::peutEcrire`).
 
 - **Données privées** : seul leur propriétaire les lit et les écrit.
+- **Événements partagés** (`services/sharing.ts`) : le propriétaire accorde `lecture` ou `modification` à un autre compte. Le
+  serveur renvoie alors l'événement et son contenu à cette personne, avec `droit`, `proprietaire` et, pour le propriétaire
+  seulement, `partages`. Seul le propriétaire supprime l'événement. Une participation saisie par un autre porte
+  `personne_nom`, car les personnes restent privées.
 - **Données communes** : tout le monde lit ; un lecteur n'écrit pas ; un membre crée et modifie ses lignes ; un
   administrateur modifie tout.
 - **Données collaboratives** (`achats`) : tout membre modifie toutes les lignes ; un lecteur lit seulement.
@@ -131,6 +136,8 @@ Résumé ; le détail est dans le [README de Bubo_Server](https://github.com/des
 | `POST /api/forgot-password`, `POST /api/reset-password` | Public | Code par e-mail, puis nouveau mot de passe |
 | `GET /api/me`, `POST /api/logout`, `POST /api/password` | Connecté | Profil, déconnexion, changer le mot de passe |
 | `POST /api/sync` | Connecté | Synchronisation (voir plus haut) |
+| `POST /api/evenements/{uuid}/partages` | Propriétaire | Partager un événement (`email`, `droit`) ou changer un droit |
+| `DELETE /api/evenements/{uuid}/partages/{id}` | Propriétaire, ou soi-même | Retirer un accès, quitter un événement |
 | `GET /api/{entité}` | Connecté | Lecture d'une table |
 | `GET /api/export/{marques\|fournisseurs\|articles}?format=csv\|json` | Connecté | Export du catalogue |
 | `GET /api/users`, `PATCH /api/users/{id}`, `POST /api/users/{id}/password` | Admin | Utilisateurs, rôles, mot de passe temporaire |
