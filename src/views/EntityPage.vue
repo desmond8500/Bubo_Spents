@@ -415,8 +415,8 @@ const pageTitle = computed(() => (inDepenses.value ? 'Dépenses' : def.value.tit
 
 // --- Recherche (sans tenir compte des accents ni de la casse)
 const query = ref('')
-/** Barre de recherche visible d'emblée pour les dépenses et le catalogue, sinon ouverte par la loupe. */
-const SEARCH_OPEN: EntityKey[] = ['depenses', 'depenses_personnelles', 'articles', 'categories', 'marques', 'fournisseurs']
+/** Barre de recherche visible d'emblée pour le catalogue, sinon ouverte par la loupe. */
+const SEARCH_OPEN: EntityKey[] = ['articles', 'categories', 'marques', 'fournisseurs']
 const searchShown = ref(SEARCH_OPEN.includes(props.entity))
 const searchbar = ref<{ $el: HTMLIonSearchbarElement } | null>(null)
 async function toggleSearch() {

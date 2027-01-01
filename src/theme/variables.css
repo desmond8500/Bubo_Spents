@@ -127,23 +127,31 @@ ion-toolbar {
 ion-title { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
 ion-back-button { --color: var(--ion-text-color); --icon-font-size: 26px; }
 .app-header ion-buttons ion-button { --color: var(--ion-text-color); }
-.brand { display: inline-flex; align-items: center; gap: 8px; font-size: 21px; font-weight: 700; color: var(--ion-text-color); }
 .brand-mark { height: 30px; color: var(--ion-color-primary); }
-.app-header .title-bar { --min-height: 44px; }
-.title-wrap { padding: 0 16px 6px; text-align: center; }
+.app-header .brand-mark { flex: none; height: 32px; margin-inline-start: 10px; }
+/* Une seule ligne : mêmes largeurs minimales de chaque côté, pour que le titre reste centré. */
+.app-header .brand-bar { --min-height: 52px; }
+.app-header .brand-bar ion-buttons { min-width: 48px; }
+.app-header .brand-bar ion-buttons[slot='end'] { justify-content: flex-end; }
+.title-wrap { min-width: 0; padding: 4px 6px; text-align: center; }
 .page-title {
   margin: 0;
-  font-size: clamp(24px, 7.6vw, 30px);
+  /* Deux lignes au plus : un nom d'événement peut être long. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 21px;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   color: var(--ion-text-color);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.kicker { display: block; font-size: 16px; font-weight: 600; color: var(--ion-color-medium); }
+.kicker { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--ion-color-medium); }
 /* Les barres ajoutées sous le titre (segments, recherche, mois) prennent les marges de la colonne. */
-.app-header ion-toolbar:not(.brand-bar):not(.title-bar) { --padding-start: 16px; --padding-end: 16px; --padding-top: 4px; --padding-bottom: 4px; }
+.app-header ion-toolbar:not(.brand-bar) { --padding-start: 16px; --padding-end: 16px; --padding-top: 4px; --padding-bottom: 4px; }
 
 /* =====================================================================
  * Onglets : pastille lavande derrière l'onglet actif (icône + libellé)

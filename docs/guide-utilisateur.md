@@ -47,7 +47,7 @@ montre toutes les rubriques.
 - **Rechercher partout** : la loupe du **Résumé** cherche dans les dépenses, charges, revenus, emprunts, personnes, événements
   et leur contenu, achats, articles et recettes, tous mois confondus : par nom, note, catégorie, date ou montant (« 6500 »).
   Toucher un résultat ouvre sa fiche.
-- **Rechercher dans une liste** : barre de recherche des listes (accents et majuscules ignorés). Dans les dépenses, la recherche porte
+- **Rechercher dans une liste** : loupe en haut de l'écran (barre toujours visible dans le catalogue) (accents et majuscules ignorés). Dans les dépenses, la recherche porte
   sur tous les mois.
 - **Ajouter** : dans le Résumé, le bouton **+** (« Ajouter » sur ordinateur) propose dépense personnelle, dépense générale,
   revenu, emprunt ou prêt, achat à faire. Ailleurs, il ajoute directement un élément de l'écran affiché ; un **appui long**

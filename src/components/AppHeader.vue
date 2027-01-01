@@ -1,19 +1,21 @@
 <template>
   <!--
-    En-tête commun des écrans (maquettes « Bubo Spents ») :
-    ligne de marque (retour · hibou + nom · actions), puis le grand titre centré de l'écran.
-    Le contenu par défaut s'ajoute sous le titre (segments, recherche, navigation par mois…).
+    En-tête commun des écrans, sur une seule ligne : retour (ou hibou de la marque) · titre · actions.
+    Le contenu par défaut s'ajoute dessous (segments, recherche, navigation par mois…).
   -->
   <ion-header class="app-header">
     <ion-toolbar class="brand-bar">
       <ion-buttons slot="start">
         <ion-back-button v-if="back" :default-href="back" :text="backText" />
         <ion-back-button v-else-if="backMobile" class="mobile-only" :default-href="backMobile" :text="backText" />
+        <!-- Sur ordinateur, le hibou est déjà dans le rail de gauche. -->
+        <owl-mark v-else-if="!$slots.start" class="brand-mark mobile-only" />
         <slot name="start" />
       </ion-buttons>
-      <ion-title class="brand-title">
-        <span class="brand"><owl-mark class="brand-mark" /><span>Bubo Spents</span></span>
-      </ion-title>
+      <div class="title-wrap">
+        <small v-if="kicker" class="kicker">{{ kicker }}</small>
+        <h1 class="page-title">{{ title }}</h1>
+      </div>
       <ion-buttons slot="end">
         <slot name="end" />
         <ion-button v-if="search" aria-label="Rechercher" @click="emit('search')">
@@ -21,18 +23,12 @@
         </ion-button>
       </ion-buttons>
     </ion-toolbar>
-    <ion-toolbar class="title-bar">
-      <div class="title-wrap">
-        <small v-if="kicker" class="kicker">{{ kicker }}</small>
-        <h1 class="page-title">{{ title }}</h1>
-      </div>
-    </ion-toolbar>
     <slot />
   </ion-header>
 </template>
 
 <script setup lang="ts">
-import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonButton, IonIcon } from '@ionic/vue'
+import { IonHeader, IonToolbar, IonButtons, IonBackButton, IonButton, IonIcon } from '@ionic/vue'
 import { searchOutline } from 'ionicons/icons'
 import OwlMark from './OwlMark.vue'
 

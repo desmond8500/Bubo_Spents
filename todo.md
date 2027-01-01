@@ -24,6 +24,10 @@
 - [x] Téléphone : 4 onglets (Résumé, Dépenses, Emprunts, Achats) et « Plus » ; rail complet sur ordinateur
 - [x] Menu d'ajout rapide : bouton + du Résumé, appui long sur les autres boutons +
 
+## Design
+
+- [x] En-têtes compacts : hibou ou retour, titre et actions sur une seule ligne
+
 ## Clarté
 
 - [x] Messages de synchronisation compréhensibles, dates en français, pluriels accordés
