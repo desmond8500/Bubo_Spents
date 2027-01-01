@@ -9,6 +9,8 @@ export const settings = reactive({
   /** Vide = adresse par défaut (VITE_API_URL). */
   apiUrl: '',
   currency: 'FCFA',
+  /** Apparence de cet appareil : systeme, clair ou sombre (voir services/theme). */
+  theme: 'systeme' as 'systeme' | 'clair' | 'sombre',
   /** Synchronisation automatique toutes les 8 heures. */
   autoSync: true,
   /** Verrouillage par empreinte ou visage (application installée, ou Windows Hello / Touch ID sur le web). */

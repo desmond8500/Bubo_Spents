@@ -1,6 +1,6 @@
 /*
  * Thème « Hibou » (maquettes Bubo Spents, déc. 2026) : indigo de nuit + ambre.
- * Clair : fond crème, cartes blanches bordées. Sombre : bleu nuit, cartes indigo foncé (suit le réglage du téléphone).
+ * Clair : fond crème, cartes blanches bordées. Sombre : bleu nuit, cartes indigo foncé (réglage « Apparence », voir services/theme).
  * Revenus et « à recevoir » = vert (success). Rouge (danger) = ce qui demande attention : retard, budget dépassé,
  * somme à rembourser, urgence, suppression. Une dépense ordinaire garde la couleur du texte.
  * jauges, bouton « + » et badge administrateur = ambre (secondary).
@@ -60,59 +60,58 @@
   --bubo-surface: #ffffff;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root,
-  .ios body,
-  .md body {
-    --ion-color-primary: #a19df5;
-    --ion-color-primary-rgb: 161,157,245;
-    --ion-color-primary-contrast: #15143a;
-    --ion-color-primary-contrast-rgb: 21,20,58;
-    --ion-color-primary-shade: #8e8ad8;
-    --ion-color-primary-tint: #aaa7f6;
-    --ion-color-secondary: #f5a524;
-    --ion-color-secondary-rgb: 245,165,36;
-    --ion-color-secondary-contrast: #ffffff;
-    --ion-color-secondary-contrast-rgb: 255,255,255;
-    --ion-color-secondary-shade: #d89120;
-    --ion-color-secondary-tint: #f6ae3a;
-    --ion-color-success: #6ee39a;
-    --ion-color-success-rgb: 110,227,154;
-    --ion-color-success-contrast: #08240f;
-    --ion-color-success-contrast-rgb: 8,36,15;
-    --ion-color-success-shade: #61c888;
-    --ion-color-success-tint: #7de6a4;
-    --ion-color-danger: #ff6b6b;
-    --ion-color-danger-rgb: 255,107,107;
-    --ion-color-danger-contrast: #2b0907;
-    --ion-color-danger-contrast-rgb: 43,9,7;
-    --ion-color-danger-shade: #e05e5e;
-    --ion-color-danger-tint: #ff7a7a;
-    --ion-color-medium: #a6a4c2;
-    --ion-color-medium-rgb: 166,164,194;
-    --ion-background-color: #111329;
-    --ion-background-color-rgb: 17,19,41;
-    --ion-text-color: #f1f0fa;
-    --ion-text-color-rgb: 241,240,250;
-    --ion-item-background: #1a1c38;
-    --ion-card-background: #1a1c38;
-    --ion-toolbar-background: #111329;
-    --ion-tab-bar-background: #161833;
-    --ion-border-color: #2e3058;
+/* Classe posée sur <html> par services/theme selon le réglage « Apparence ». */
+:root.ion-palette-dark,
+.ion-palette-dark.ios body,
+.ion-palette-dark.md body {
+  --ion-color-primary: #a19df5;
+  --ion-color-primary-rgb: 161,157,245;
+  --ion-color-primary-contrast: #15143a;
+  --ion-color-primary-contrast-rgb: 21,20,58;
+  --ion-color-primary-shade: #8e8ad8;
+  --ion-color-primary-tint: #aaa7f6;
+  --ion-color-secondary: #f5a524;
+  --ion-color-secondary-rgb: 245,165,36;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255,255,255;
+  --ion-color-secondary-shade: #d89120;
+  --ion-color-secondary-tint: #f6ae3a;
+  --ion-color-success: #6ee39a;
+  --ion-color-success-rgb: 110,227,154;
+  --ion-color-success-contrast: #08240f;
+  --ion-color-success-contrast-rgb: 8,36,15;
+  --ion-color-success-shade: #61c888;
+  --ion-color-success-tint: #7de6a4;
+  --ion-color-danger: #ff6b6b;
+  --ion-color-danger-rgb: 255,107,107;
+  --ion-color-danger-contrast: #2b0907;
+  --ion-color-danger-contrast-rgb: 43,9,7;
+  --ion-color-danger-shade: #e05e5e;
+  --ion-color-danger-tint: #ff7a7a;
+  --ion-color-medium: #a6a4c2;
+  --ion-color-medium-rgb: 166,164,194;
+  --ion-background-color: #111329;
+  --ion-background-color-rgb: 17,19,41;
+  --ion-text-color: #f1f0fa;
+  --ion-text-color-rgb: 241,240,250;
+  --ion-item-background: #1a1c38;
+  --ion-card-background: #1a1c38;
+  --ion-toolbar-background: #111329;
+  --ion-tab-bar-background: #161833;
+  --ion-border-color: #2e3058;
 
-    --bubo-lavender: rgba(161, 157, 245, 0.2);
-    --bubo-lavender-text: #c9c7ff;
-    --bubo-avatar: #8984ea;
-    --bubo-hero: #5a56c9;
-    --bubo-hero-border: #8f8bf0;
-    --bubo-admin-bg: #f5b544;
-    --bubo-admin-text: #2a1a00;
-    --bubo-total-bg: rgba(245, 165, 36, 0.12);
-    --bubo-card-shadow: none;
-    --bubo-track: #34365e;
-    --bubo-page: #111329;
-    --bubo-surface: #1a1c38;
-  }
+  --bubo-lavender: rgba(161, 157, 245, 0.2);
+  --bubo-lavender-text: #c9c7ff;
+  --bubo-avatar: #8984ea;
+  --bubo-hero: #5a56c9;
+  --bubo-hero-border: #8f8bf0;
+  --bubo-admin-bg: #f5b544;
+  --bubo-admin-text: #2a1a00;
+  --bubo-total-bg: rgba(245, 165, 36, 0.12);
+  --bubo-card-shadow: none;
+  --bubo-track: #34365e;
+  --bubo-page: #111329;
+  --bubo-surface: #1a1c38;
 }
 
 /* =====================================================================
@@ -350,14 +349,12 @@ button.bubo-card, a.bubo-card { display: block; width: calc(100% - 32px); text-a
 .t-pink { --tone: 214 51 108; }
 .t-amber { --tone: 184 115 10; }
 .t-violet { --tone: 124 77 204; }
-@media (prefers-color-scheme: dark) {
-  .t-indigo { --tone: 165 161 250; }
-  .t-blue { --tone: 120 170 255; }
-  .t-green { --tone: 95 205 125; }
-  .t-pink { --tone: 255 130 170; }
-  .t-amber { --tone: 245 185 80; }
-  .t-violet { --tone: 190 155 255; }
-}
+.ion-palette-dark .t-indigo { --tone: 165 161 250; }
+.ion-palette-dark .t-blue { --tone: 120 170 255; }
+.ion-palette-dark .t-green { --tone: 95 205 125; }
+.ion-palette-dark .t-pink { --tone: 255 130 170; }
+.ion-palette-dark .t-amber { --tone: 245 185 80; }
+.ion-palette-dark .t-violet { --tone: 190 155 255; }
 :is(.avatar, .icon-tile)[class*=' t-'][class*=' t-'] { color: rgb(var(--tone)); background: rgb(var(--tone) / 0.14); }
 .role-badge {
   display: inline-block;

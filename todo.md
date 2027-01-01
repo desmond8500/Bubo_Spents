@@ -26,6 +26,7 @@
 
 ## Design
 
+- [x] Choix du thème : système, clair ou sombre (par appareil)
 - [x] Rouge réservé à ce qui demande attention (retards, dépassements, dettes, suppressions)
 - [x] Icône et couleur par catégorie dans les dépenses, charges, recherche et catalogue
 - [x] En-têtes compacts : hibou ou retour, titre et actions sur une seule ligne

@@ -212,6 +212,9 @@ quantités selon le nombre de personnes.
 
 **Plus > Paramètres** sur téléphone, roue dentée du Résumé sur ordinateur.
 
+**Apparence** : Système (suit l'appareil), Clair ou Sombre. Le choix ne vaut que pour cet appareil ; l'écran de démarrage suit
+toujours le réglage du téléphone.
+
 | Partie | Contenu |
 | --- | --- |
 | **Compte** | Nom et rôle, **changer le mot de passe** (les autres appareils sont déconnectés), se déconnecter |

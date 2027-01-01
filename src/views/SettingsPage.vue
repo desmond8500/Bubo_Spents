@@ -20,8 +20,9 @@
       <ion-list inset>
         <ion-item>
           <ion-icon slot="start" :icon="brushOutline" />
-          <ion-label>Apparence</ion-label>
-          <ion-note slot="end">Système</ion-note>
+          <ion-select v-model="settings.theme" label="Apparence" interface="action-sheet" cancel-text="Annuler">
+            <ion-select-option v-for="t in THEMES" :key="t.value" :value="t.value">{{ t.label }}</ion-select-option>
+          </ion-select>
         </ion-item>
         <ion-item>
           <ion-icon slot="start" :icon="cashOutline" />
@@ -144,7 +145,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import {
-  IonPage, IonContent, IonList, IonItem, IonLabel, IonInput, IonIcon, IonNote, IonToggle, alertController, toastController,
+  IonPage, IonContent, IonList, IonItem, IonLabel, IonInput, IonIcon, IonNote, IonSelect, IonSelectOption, IonToggle, alertController, toastController,
 } from '@ionic/vue'
 import {
   brushOutline, cashOutline, chevronForward, documentTextOutline, fingerPrint, globeOutline, keyOutline, logOutOutline,
@@ -161,6 +162,7 @@ import { clearLocal, pendingCount, state, sync } from '../services/store'
 import { appBuildDate, appVersion } from '../services/updates'
 import { authenticate, biometric, canLock, disableLock, enableLock, refreshBiometry } from '../services/biometric'
 import { nb } from '../services/text'
+import { THEMES } from '../services/theme'
 
 const router = useRouter()
 const initials = computed(() => {

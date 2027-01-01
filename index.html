@@ -12,6 +12,17 @@
     <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#111329" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
+    <!-- Thème choisi dans Paramètres, posé avant le premier affichage (voir src/services/theme.ts). -->
+    <script>
+      ;(function () {
+        var t = null
+        try { t = localStorage.getItem('bubo_spents_theme') } catch (e) {}
+        var dark = t === 'sombre' || (t !== 'clair' && matchMedia('(prefers-color-scheme: dark)').matches)
+        var h = document.documentElement
+        h.classList.toggle('ion-palette-dark', dark)
+        h.style.colorScheme = dark ? 'dark' : 'light'
+      })()
+    </script>
 
     <!-- iPhone / iPad : application installée depuis Safari (Partager > « Sur l'écran d'accueil »). -->
     <meta name="apple-mobile-web-app-capable" content="yes" />

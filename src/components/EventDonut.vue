@@ -209,16 +209,14 @@ const note = computed(() => {
   border-radius: 16px;
   background: rgba(var(--ion-color-primary-rgb), 0.07);
 }
-@media (prefers-color-scheme: dark) {
-  .donut-card {
-    --series-0: #7c7c80;
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --series-5: #e24d8b;
-    --series-6: #0aac23;
-  }
+.ion-palette-dark .donut-card {
+  --series-0: #7c7c80;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
 }
 .donut-head {
   display: flex;

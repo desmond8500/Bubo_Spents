@@ -181,10 +181,8 @@ function addFor(moment?: Moment, slot?: Slot) {
 .shortcut.inline:disabled { cursor: default; opacity: 1; }
 .shortcut.filled { color: #fff; background: var(--ion-color-primary); border-color: var(--ion-color-primary); }
 .shortcut.filled .chev { color: #fff; }
-@media (prefers-color-scheme: dark) {
-  .shortcut.filled { color: var(--ion-color-primary-contrast); }
-  .shortcut.filled .chev { color: var(--ion-color-primary-contrast); }
-}
+.ion-palette-dark .shortcut.filled { color: var(--ion-color-primary-contrast); }
+.ion-palette-dark .shortcut.filled .chev { color: var(--ion-color-primary-contrast); }
 
 .day-nav {
   display: flex;

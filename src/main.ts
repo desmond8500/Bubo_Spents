@@ -6,6 +6,7 @@ import router from './router'
 import { init, startAutoSync, state } from './services/store'
 import { dailyBackup } from './services/backup'
 import { loadSettings } from './services/settings'
+import { startTheme } from './services/theme'
 import { startBiometricLock } from './services/biometric'
 // Statut des emprunts tenu à jour quand on ajoute ou supprime un remboursement.
 import './services/loans'
@@ -19,7 +20,7 @@ import '@ionic/vue/css/typography.css'
 import '@ionic/vue/css/padding.css'
 import '@ionic/vue/css/flex-utils.css'
 import '@ionic/vue/css/display.css'
-import '@ionic/vue/css/palettes/dark.system.css'
+import '@ionic/vue/css/palettes/dark.class.css'
 import './theme/variables.css'
 
 const app = createApp(App).use(IonicVue, { mode: 'ios' }).use(router)
@@ -27,6 +28,7 @@ const app = createApp(App).use(IonicVue, { mode: 'ios' }).use(router)
 const isWebBuild = import.meta.env.PROD && !Capacitor.isNativePlatform()
 
 Promise.all([router.isReady(), loadSettings(), init()]).then(() => {
+  startTheme()
   // Verrouillé avant même le premier affichage si l'empreinte ou le visage est demandé.
   startBiometricLock()
   app.mount('#app')
