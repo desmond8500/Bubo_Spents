@@ -34,6 +34,7 @@ src/
 ├── views/                    Écrans
 │   ├── EntityPage.vue        Liste générique d'une entité (recherche, mois, actions, fusion…)
 │   ├── SummaryPage.vue       Résumé du mois et budget        StatsPage.vue      Statistiques
+│   ├── MorePage.vue          « Plus » : rubriques sans onglet sur téléphone
 │   ├── CatalogPage.vue       Accueil du catalogue            ShoppingPage.vue   Achats à faire
 │   ├── MenuPage.vue          Cuisine : menu du jour           SettingsPage.vue   Paramètres
 │   ├── LoginPage.vue, ForgotPasswordPage.vue                 Connexion, mot de passe oublié

@@ -1,6 +1,6 @@
 <template>
   <ion-page>
-    <app-header title="Statistiques" back="/tabs/resume">
+    <app-header title="Statistiques" :back="back">
       <ion-toolbar>
         <ion-segment :value="mode" @ion-change="onMode">
           <ion-segment-button value="month" layout="icon-start">
@@ -133,6 +133,8 @@ import AppHeader from '../components/AppHeader.vue'
 import { entityByKey, fmt, fmtShort } from '../services/entities'
 import { computeStats, periodOf, shiftPeriod, type StatMode } from '../services/stats'
 import { lookup, visible } from '../services/store'
+
+withDefaults(defineProps<{ back?: string }>(), { back: '/tabs/resume' })
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']
 

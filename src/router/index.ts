@@ -35,10 +35,14 @@ const routes: RouteRecordRaw[] = [
       entityRoute('emprunts', 'emprunts'),
       entityRoute('emprunts/personnes', 'personnes'),
       entityRoute('emprunts/remboursements', 'remboursements'),
-      // Onglet Catalogue : les achats à faire d'abord, puis « Mon catalogue » (articles, catégories…).
-      { path: 'catalogue', component: () => import('../views/ShoppingPage.vue') },
-      { path: 'catalogue/achats', redirect: '/tabs/catalogue' },
-      { path: 'catalogue/liste', component: () => import('../views/CatalogPage.vue') },
+      { path: 'achats', component: () => import('../views/ShoppingPage.vue') },
+      { path: 'catalogue', component: () => import('../views/CatalogPage.vue') },
+      // Anciennes adresses (favoris, historique).
+      { path: 'catalogue/achats', redirect: '/tabs/achats' },
+      { path: 'catalogue/liste', redirect: '/tabs/catalogue' },
+      // Téléphone : rubriques sans onglet. Les statistiques y ont leur adresse, pour que l'onglet Résumé ne les rouvre pas.
+      { path: 'plus', component: () => import('../views/MorePage.vue') },
+      { path: 'plus/stats', component: () => import('../views/StatsPage.vue'), props: { back: '/tabs/plus' } },
       entityRoute('catalogue/articles', 'articles'),
       entityRoute('catalogue/categories', 'categories'),
       entityRoute('catalogue/marques', 'marques'),

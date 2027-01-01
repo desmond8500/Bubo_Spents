@@ -168,7 +168,8 @@ ion-tab-button {
   transition: background-color 0.2s ease;
 }
 ion-tab-button ion-icon { font-size: 24px; margin-bottom: 2px; }
-ion-tab-button.tab-selected { background: var(--bubo-lavender); --color-selected: var(--bubo-lavender-text); font-weight: 700; }
+ion-tab-button.tab-selected,
+ion-tab-button.current { background: var(--bubo-lavender); --color-selected: var(--bubo-lavender-text); font-weight: 700; }
 
 /* =====================================================================
  * Cartes, listes, champs
@@ -431,10 +432,13 @@ ion-content.with-fab { --padding-bottom: 88px; }
 }
 
 /* Blocs propres au téléphone ou à l'ordinateur (seuil du rail vertical). */
-.desk-only, .rail-brand { display: none; }
+ion-tab-button.current { --color: var(--bubo-lavender-text); }
+.desk-only, .rail-brand, .tab-extra { display: none; }
 @media (min-width: 992px) {
   .mobile-only { display: none !important; }
   .desk-only { display: block; }
+  .tab-extra { display: block; }
+  .tab-more { display: none; }
   /* Rail : hibou et nom de l'application en haut (maquette « Tableau de bord financier »). */
   .rail-brand {
     display: flex;

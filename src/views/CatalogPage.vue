@@ -1,19 +1,6 @@
 <template>
   <ion-page>
-    <app-header title="Catalogue">
-      <ion-toolbar>
-        <ion-segment value="catalogue" @ion-change="onSection">
-          <ion-segment-button value="achats" layout="icon-start">
-            <ion-icon :icon="cartOutline" />
-            <ion-label>Achats à faire</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="catalogue" layout="icon-start">
-            <ion-icon :icon="layersOutline" />
-            <ion-label>Mon catalogue</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </ion-toolbar>
-    </app-header>
+    <app-header title="Catalogue" back-mobile="/tabs/plus" />
     <ion-content>
       <ion-list inset>
         <ion-item v-for="link in CATALOG_LINKS" :key="link.to" :router-link="link.to" detail>
@@ -30,18 +17,12 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { IonPage, IonToolbar, IonContent, IonList, IonItem, IonLabel, IonIcon, IonSegment, IonSegmentButton } from '@ionic/vue'
-import { cartOutline, layersOutline } from 'ionicons/icons'
+import { IonPage, IonContent, IonList, IonItem, IonLabel, IonIcon } from '@ionic/vue'
 import AppHeader from '../components/AppHeader.vue'
 import { CATALOG_LINKS } from '../services/catalogLinks'
 import { visible } from '../services/store'
 import { nb } from '../services/text'
 
-const router = useRouter()
-function onSection(ev: CustomEvent) {
-  if (ev.detail.value === 'achats') router.replace('/tabs/catalogue')
-}
 </script>
 
 <style scoped>

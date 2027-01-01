@@ -1,6 +1,6 @@
 <template>
   <ion-page>
-    <app-header title="Cuisine" />
+    <app-header title="Cuisine" back-mobile="/tabs/plus" />
 
     <ion-content class="wide with-fab">
       <div class="top">

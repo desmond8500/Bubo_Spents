@@ -12,7 +12,7 @@
           <ion-icon :icon="cardOutline" />
           <ion-label>Dépenses</ion-label>
         </ion-tab-button>
-        <ion-tab-button tab="revenus" href="/tabs/revenus">
+        <ion-tab-button class="tab-extra" tab="revenus" href="/tabs/revenus">
           <ion-icon :icon="trendingUpOutline" />
           <ion-label>Revenus</ion-label>
         </ion-tab-button>
@@ -20,13 +20,22 @@
           <ion-icon :icon="swapHorizontalOutline" />
           <ion-label>Emprunts</ion-label>
         </ion-tab-button>
-        <ion-tab-button tab="cuisine" href="/tabs/cuisine">
+        <ion-tab-button tab="achats" href="/tabs/achats">
+          <ion-icon :icon="cartOutline" />
+          <ion-label>Achats</ion-label>
+        </ion-tab-button>
+        <ion-tab-button class="tab-extra" tab="cuisine" href="/tabs/cuisine">
           <ion-icon :icon="chefHat" />
           <ion-label>Cuisine</ion-label>
         </ion-tab-button>
-        <ion-tab-button tab="catalogue" href="/tabs/catalogue">
+        <ion-tab-button class="tab-extra" tab="catalogue" href="/tabs/catalogue">
           <ion-icon :icon="cubeOutline" />
           <ion-label>Catalogue</ion-label>
+        </ion-tab-button>
+        <!-- Téléphone et tablette : les rubriques « tab-extra » sont rangées ici. -->
+        <ion-tab-button class="tab-more" :class="{ current: underMore }" tab="plus" href="/tabs/plus">
+          <ion-icon :icon="ellipsisHorizontalCircleOutline" />
+          <ion-label>Plus</ion-label>
         </ion-tab-button>
       </ion-tab-bar>
     </ion-tabs>
@@ -36,10 +45,16 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { IonPage, IonTabs, IonRouterOutlet, IonTabBar, IonTabButton, IonIcon, IonLabel } from '@ionic/vue'
-import { homeOutline, cardOutline, trendingUpOutline, swapHorizontalOutline, cubeOutline } from 'ionicons/icons'
+import { homeOutline, cardOutline, trendingUpOutline, swapHorizontalOutline, cubeOutline, cartOutline, ellipsisHorizontalCircleOutline } from 'ionicons/icons'
 import { chefHat } from '../services/icons'
 import EntityForm from '../components/EntityForm.vue'
 import { quickAdd } from '../services/quickAdd'
 import OwlMark from '../components/OwlMark.vue'
+
+/** « Plus » reste allumé dans les rubriques qu'il contient. */
+const route = useRoute()
+const underMore = computed(() => /^\/tabs\/(revenus|cuisine|catalogue)(\/|$)/.test(route.path))
 </script>

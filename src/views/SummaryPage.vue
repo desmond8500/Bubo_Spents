@@ -194,7 +194,7 @@
             </button>
           </div>
 
-          <button class="bubo-card row-card" type="button" @click="router.push('/tabs/catalogue')">
+          <button class="bubo-card row-card" type="button" @click="router.push('/tabs/achats')">
             <ion-icon class="row-icon" :icon="cartOutline" />
             <strong>Achats à faire</strong>
             <span v-if="achatsUrgents" class="urgent-dot" :aria-label="nb(achatsUrgents, 'urgent')" />
@@ -204,20 +204,6 @@
             <ion-icon class="chev" :icon="chevronForward" />
           </button>
 
-          <div class="shortcut-grid">
-            <router-link class="shortcut" to="/tabs/resume/stats">
-              <ion-icon :icon="barChartOutline" />
-              <span class="row">Statistiques <ion-icon class="chev" :icon="chevronForward" /></span>
-            </router-link>
-            <router-link class="shortcut" to="/settings">
-              <ion-icon :icon="settingsOutline" />
-              <span class="row">Réglages <ion-icon class="chev" :icon="chevronForward" /></span>
-            </router-link>
-            <button class="shortcut" type="button" :disabled="state.syncing" @click="sync">
-              <ion-icon :class="{ spin: state.syncing }" :icon="syncOutline" />
-              <span class="row">Synchro <ion-icon class="chev" :icon="chevronForward" /></span>
-            </button>
-          </div>
         </div>
 
         <div class="col col-side">

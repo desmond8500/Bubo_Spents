@@ -1,6 +1,6 @@
 <template>
   <ion-page>
-    <app-header title="Catalogue">
+    <app-header title="Achats">
       <template #end>
         <ion-button
           :aria-label="mode === 'fournisseur' ? 'Afficher en une seule liste' : 'Ranger par fournisseur'"
@@ -9,18 +9,6 @@
           <ion-icon slot="icon-only" :icon="mode === 'fournisseur' ? listOutline : storefrontOutline" />
         </ion-button>
       </template>
-      <ion-toolbar>
-        <ion-segment value="achats" @ion-change="onSection">
-          <ion-segment-button value="achats" layout="icon-start">
-            <ion-icon :icon="cartOutline" />
-            <ion-label>Achats à faire</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="catalogue" layout="icon-start">
-            <ion-icon :icon="layersOutline" />
-            <ion-label>Mon catalogue</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </ion-toolbar>
     </app-header>
 
     <ion-content class="with-fab">
@@ -146,12 +134,11 @@
       </template>
 
       <!-- Accès au catalogue commun. -->
-      <div class="tiles">
-        <router-link v-for="t in CATALOG_LINKS" :key="t.to" class="shortcut center" :to="t.to">
-          <ion-icon :icon="t.icon" />
-          <span>{{ t.label }}</span>
-        </router-link>
-      </div>
+      <router-link class="bubo-card catalog-link" to="/tabs/catalogue">
+        <ion-icon :icon="cubeOutline" />
+        <span><strong>Catalogue</strong><small>Articles, catégories, marques, fournisseurs</small></span>
+        <ion-icon class="chev" :icon="chevronForward" />
+      </router-link>
 
       <ion-fab v-if="writable" slot="fixed" vertical="bottom" horizontal="end">
         <ion-fab-button v-add-menu aria-label="Nouvel achat" @click="create()">
@@ -173,19 +160,17 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import {
   IonPage, IonToolbar, IonContent, IonList, IonItem, IonLabel, IonNote, IonIcon, IonCheckbox, IonButton, IonFab,
-  IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, IonSegment, IonSegmentButton, IonSelect, IonSelectOption,
+  IonFabButton, IonItemSliding, IonItemOptions, IonItemOption, IonSelect, IonSelectOption,
   IonRefresher, IonRefresherContent, toastController,
 } from '@ionic/vue'
 import {
-  addOutline, bagHandleOutline, cartOutline, chevronDown, chevronForward, chevronUp, layersOutline, listOutline,
+  addOutline, bagHandleOutline, cartOutline, chevronDown, chevronForward, chevronUp, cubeOutline, listOutline,
   locationOutline, receiptOutline, storefrontOutline, trashOutline,
 } from 'ionicons/icons'
 import EntityForm from '../components/EntityForm.vue'
 import AppHeader from '../components/AppHeader.vue'
-import { CATALOG_LINKS } from '../services/catalogLinks'
 import { fmt, type Row } from '../services/entities'
 import { lookup, remove, restore, sync } from '../services/store'
 import { canCreate, canEdit } from '../services/permissions'
@@ -209,12 +194,6 @@ function setMode(v: string) {
   } catch {
     /* stockage indisponible : le choix vaut pour cette visite */
   }
-}
-
-const router = useRouter()
-/** « Mon catalogue » : la liste des articles, catégories, marques et fournisseurs. */
-function onSection(ev: CustomEvent) {
-  if (ev.detail.value === 'catalogue') router.replace('/tabs/catalogue/liste')
 }
 
 async function onRefresh(ev: CustomEvent) {
@@ -423,13 +402,16 @@ ion-checkbox { margin-inline-end: 12px; }
 .price { font-variant-numeric: tabular-nums; }
 .done h3 { text-decoration: line-through; color: var(--ion-color-medium); }
 .bought-toggle { margin: 8px 16px 0; --background: transparent; font-weight: 600; }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 16px 12px; max-width: calc(100% - 96px); }
-.tiles .shortcut { padding: 10px 4px; gap: 6px; }
-.tiles .shortcut span { font-size: 13px; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.catalog-link { display: flex; align-items: center; gap: 14px; margin-top: 16px; margin-inline-end: 96px; color: var(--ion-text-color); text-decoration: none; }
+.catalog-link > ion-icon { flex: none; font-size: 26px; color: var(--ion-color-primary); }
+.catalog-link > .chev { font-size: 20px; color: var(--ion-color-medium); }
+.catalog-link span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.catalog-link strong { font-size: 17px; }
+.catalog-link small { font-size: 13px; color: var(--ion-color-medium); }
 .empty { display: flex; flex-direction: column; align-items: center; }
 .empty p { margin: 4px 0; }
 .empty .hint { font-size: 13px; max-width: 320px; line-height: 1.4; }
 @media (min-width: 768px) {
-  .tiles { max-width: none; }
+  .catalog-link { margin-inline-end: 16px; }
 }
 </style>

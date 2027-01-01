@@ -27,8 +27,14 @@
    (voir [Paramètres](#paramètres)).
 
 L'application marche **sans connexion internet** : tout ce que vous saisissez est gardé sur l'appareil puis envoyé au
-serveur à la synchronisation (tuile « Synchro » du Résumé, en tirant une liste vers le bas, ou automatiquement toutes les
+serveur à la synchronisation (« Plus > Synchroniser », bouton ↻ du Résumé sur ordinateur, en tirant une liste vers le bas, ou automatiquement toutes les
 8 heures tant que l'application est ouverte).
+
+## Se déplacer
+
+Sur téléphone et tablette, la barre du bas mène à **Résumé**, **Dépenses**, **Emprunts** et **Achats**. **Plus** contient les
+revenus, la cuisine, le catalogue, les statistiques, les paramètres et la synchronisation. Sur ordinateur, la barre de gauche
+montre toutes les rubriques.
 
 ## Gestes communs
 
@@ -64,7 +70,7 @@ mois ou par année, pour les dépenses générales (tout le foyer) ou personnell
 
 ## Dépenses
 
-L'onglet **Dépenses** a trois parties, en haut de l'écran :
+L'onglet **Dépenses** a quatre parties, en haut de l'écran :
 
 | Partie | Visible par | Contenu |
 | --- | --- | --- |
@@ -175,8 +181,8 @@ Le catalogue est **commun au foyer** :
 
 ## Achats à faire
 
-L'onglet **Catalogue** s'ouvre sur les **Achats à faire** (raccourci « Achats à faire » dans le Résumé) : la liste de
-courses du foyer. « Mon catalogue » et les tuiles en bas de la liste mènent aux articles, catégories, marques et fournisseurs.
+L'onglet **Achats** est la liste de courses du foyer (aussi accessible par « Achats à faire » dans le Résumé). Le lien
+**Catalogue**, en bas de la liste, mène aux articles, catégories, marques et fournisseurs.
 
 - **Ajout rapide** en haut : « 2 savons », « riz x3 »… Un article du catalogue au même nom est repris avec son fournisseur
   et son prix. Le « + » ouvre le formulaire complet : article ou texte libre, quantité, prix estimé, fournisseur, urgent, note.
@@ -199,7 +205,7 @@ quantités selon le nombre de personnes.
 
 ## Paramètres
 
-Tuile « Réglages » du Résumé.
+**Plus > Paramètres** sur téléphone, roue dentée du Résumé sur ordinateur.
 
 | Partie | Contenu |
 | --- | --- |

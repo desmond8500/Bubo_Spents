@@ -643,7 +643,7 @@ export const entities: EntityDef[] = [
     noun: { label: 'achat' },
     shared: true,
     collaborative: true,
-    back: '/tabs/catalogue/achats',
+    back: '/tabs/achats',
     fields: [
       // Un article du catalogue préremplit la désignation, le fournisseur et le prix estimé ; sinon, du texte libre.
       { key: 'article_uuid', label: 'Article du catalogue', type: 'ref', ref: 'articles', section: 'Quoi' },

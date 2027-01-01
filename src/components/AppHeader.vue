@@ -8,6 +8,7 @@
     <ion-toolbar class="brand-bar">
       <ion-buttons slot="start">
         <ion-back-button v-if="back" :default-href="back" :text="backText" />
+        <ion-back-button v-else-if="backMobile" class="mobile-only" :default-href="backMobile" :text="backText" />
         <slot name="start" />
       </ion-buttons>
       <ion-title class="brand-title">
@@ -42,6 +43,8 @@ withDefaults(
     kicker?: string
     /** Adresse du bouton retour (pas de bouton si absent). */
     back?: string
+    /** Retour affiché seulement sur téléphone et tablette (rubriques rangées sous « Plus »). */
+    backMobile?: string
     backText?: string
     /** Affiche la loupe à droite ; l'écran gère l'événement « search ». */
     search?: boolean

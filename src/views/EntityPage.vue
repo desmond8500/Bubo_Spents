@@ -1,6 +1,6 @@
 <template>
   <ion-page>
-    <app-header :title="pageTitle" :back="def.back" :search="!!def.searchable" @search="toggleSearch">
+    <app-header :title="pageTitle" :back="def.back" :back-mobile="entity === 'revenus' ? '/tabs/plus' : undefined" :search="!!def.searchable" @search="toggleSearch">
       <template #end>
         <ion-button v-if="mergeable" aria-label="Fusionner des doublons" @click="openMerge()">
           <ion-icon slot="icon-only" :icon="gitMergeOutline" />
