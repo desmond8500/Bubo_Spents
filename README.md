@@ -32,6 +32,7 @@ npm run apk        # APK Android de debug (JDK 21 et SDK Android requis)
 
 ## Documentation
 
+- [Extension Firefox](extension-firefox/README.md) : importer des articles depuis le site d'une boutique (Auchan Sénégal…)
 | | |
 | --- | --- |
 | [Guide d'utilisation](docs/guide-utilisateur.md) | Chaque écran, les gestes, les rôles |

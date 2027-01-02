@@ -1,0 +1,43 @@
+name: Extension Firefox
+
+# La version publiée est celle de extension-firefox/manifest.json.
+# Le tag commence par « firefox- » pour ne pas lancer la construction de l'APK (tags v*).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Vérification et paquet
+        run: |
+          npx --yes web-ext@10 lint -s extension-firefox
+          npm run build:firefox
+          echo "VERSION=$(node -p "require('./extension-firefox/manifest.json').version")" >> "$GITHUB_ENV"
+
+      # Firefox n'installe durablement que les extensions signées par Mozilla.
+      - name: Signature Mozilla
+        if: env.AMO_JWT_ISSUER != ''
+        run: |
+          npx --yes web-ext@10 sign -s extension-firefox -a signed --channel unlisted \
+            --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+          mv signed/*.xpi "dist-firefox/bubo-spents-firefox-v$VERSION.xpi"
+
+      - name: Release
+        run: |
+          gh release create "firefox-v$VERSION" dist-firefox/* --target "$GITHUB_SHA" --latest=false \
+            --title "Extension Firefox v$VERSION" --notes "Import d'articles depuis les sites de boutiques. Installation : voir extension-firefox/README.md."

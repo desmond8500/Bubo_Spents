@@ -83,6 +83,7 @@ Faire des APIs pour télécharger :
 ## Catalogue
 
 - [x] Fusionner les doublons de marques, fournisseurs et articles
+- [x] Extension Firefox : importer des articles depuis le site d'une boutique
 
 ## Cuisine
 

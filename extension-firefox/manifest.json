@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Bubo Spents – Import d'articles",
+  "short_name": "Bubo Import",
+  "version": "1.0.0",
+  "description": "Ajoute à votre catalogue Bubo Spents les articles affichés sur Auchan Sénégal et d'autres boutiques en ligne.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "import-articles@bubo-spents",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["authenticationInfo", "websiteContent"]
+      }
+    }
+  },
+  "icons": { "48": "icons/48.png", "96": "icons/96.png", "128": "icons/128.png" },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://*.auchan.sn/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "background": { "scripts": ["background.js"] },
+  "action": { "default_title": "Importer des articles dans Bubo Spents", "default_icon": "icons/48.png" },
+  "sidebar_action": {
+    "default_title": "Bubo Spents",
+    "default_panel": "panel.html",
+    "default_icon": "icons/48.png",
+    "open_at_install": false
+  },
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'" }
+}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bubo Spents – Import d'articles</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="icons/48.png" alt="" width="32" height="32" />
+      <h1>Importer des articles</h1>
+      <button id="reload" type="button" class="icon" title="Relire la page" aria-label="Relire la page">↻</button>
+    </header>
+
+    <form id="login" hidden>
+      <p>Connectez-vous avec votre compte Bubo Spents.</p>
+      <label>E-mail <input name="email" type="email" autocomplete="username" required /></label>
+      <label>Mot de passe <input name="password" type="password" autocomplete="current-password" required /></label>
+      <details>
+        <summary>Serveur</summary>
+        <label>Adresse de l'API <input name="api" type="url" required /></label>
+      </details>
+      <button class="primary" type="submit">Se connecter</button>
+    </form>
+
+    <main id="main" hidden>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <button id="allow" type="button" class="secondary" hidden></button>
+
+      <section id="options" hidden>
+        <label>Catégorie <select id="categorie"></select></label>
+        <label>Fournisseur <select id="fournisseur"></select></label>
+        <label class="check"><input id="photos" type="checkbox" checked /> Importer les photos</label>
+      </section>
+
+      <div id="listbar" class="bar" hidden>
+        <label class="check"><input id="all" type="checkbox" /> <span id="count"></span></label>
+      </div>
+      <ul id="products"></ul>
+
+      <section id="elsewhere" hidden>
+        <h2>Choisis sur d'autres pages</h2>
+        <ul id="others"></ul>
+      </section>
+    </main>
+
+    <footer id="footer" hidden>
+      <p id="status" role="status"></p>
+      <button id="import" type="button" class="primary" disabled>Importer</button>
+      <p class="account"><span id="who"></span> <button id="logout" type="button" class="link">Se déconnecter</button></p>
+    </footer>
+    <p id="error" class="error" role="alert" hidden></p>
+  </body>
+</html>

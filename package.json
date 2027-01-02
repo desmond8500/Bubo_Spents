@@ -12,7 +12,8 @@
     "apk": "node scripts/build-android.mjs",
     "android": "node scripts/build-android.mjs --open",
     "assets": "capacitor-assets generate --android",
-    "assets:ios": "node scripts/build-ios-pwa-assets.mjs"
+    "assets:ios": "node scripts/build-ios-pwa-assets.mjs",
+    "build:firefox": "npx --yes web-ext@10 build -s extension-firefox -a dist-firefox -i README.md -n \"bubo-spents-firefox-v{version}.zip\" --overwrite-dest"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^9.1.2",
